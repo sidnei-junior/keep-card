@@ -2,7 +2,9 @@
 
 Consumes keep-card events from RabbitMQ and sends notifications to customers and merchants.
 
-> **Current stage:** skeleton. "Sending" a notification just logs the event. Real email/push providers come later.
+> **Paused.** keep-card moved to a modular monolith ([ADR 0002](../../docs/adr/0002-modular-monolith.md)); this service is kept for reference and is not part of the current roadmap. RabbitMQ only starts with `docker compose --profile notification up -d`.
+>
+> **Stage when paused:** skeleton. "Sending" a notification just logs the event.
 
 Language choice: [ADR 0001](../../docs/adr/0001-notification-service-language.md) (Go).
 

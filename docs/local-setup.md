@@ -20,9 +20,27 @@ Then apply it (this stops Docker Desktop; start it again afterwards):
 wsl --shutdown
 ```
 
-## RabbitMQ
+## PostgreSQL
 
-The local message broker is defined in [`docker-compose.yml`](../docker-compose.yml).
+The API database is defined in [`docker-compose.yml`](../docker-compose.yml).
+
+| What | Value |
+| --- | --- |
+| JDBC URL | `jdbc:postgresql://localhost:5432/keepcard` |
+| User / password | `keepcard` / `keepcard` |
+
+| Action | Command |
+| --- | --- |
+| Start | `docker compose up -d` |
+| Check status | `docker compose ps` (wait for `healthy`) |
+| Logs | `docker compose logs -f postgres` |
+| SQL shell | `docker compose exec postgres psql -U keepcard` |
+| Stop (keeps data) | `docker compose down` |
+| Reset (deletes all data) | `docker compose down -v` |
+
+## RabbitMQ (paused notification-service only)
+
+RabbitMQ is only used by the paused `services/notification-service`, so it sits behind the `notification` [compose profile](https://docs.docker.com/compose/how-tos/profiles/) and does not start by default. Prefix the commands below with `--profile notification`, e.g. `docker compose --profile notification up -d`.
 
 | What | Value |
 | --- | --- |
@@ -33,15 +51,15 @@ The local message broker is defined in [`docker-compose.yml`](../docker-compose.
 
 | Action | Command |
 | --- | --- |
-| Start | `docker compose up -d` |
-| Check status | `docker compose ps` (wait for `healthy`) |
-| Logs | `docker compose logs -f rabbitmq` |
-| Stop (keeps data) | `docker compose down` |
-| Reset (deletes all exchanges, queues and messages) | `docker compose down -v` |
+| Start | `docker compose --profile notification up -d` |
+| Check status | `docker compose --profile notification ps` (wait for `healthy`) |
+| Logs | `docker compose --profile notification logs -f rabbitmq` |
+| Stop (keeps data) | `docker compose --profile notification down` |
+| Reset (deletes all exchanges, queues and messages) | `docker compose --profile notification down -v` |
 
 ## Creating the topology through the UI
 
-Follow the [base architecture](./architecture/README.md#messaging). In the Management UI:
+This is the topology of the paused event-driven design. In the Management UI:
 
 1. **Exchange** — *Exchanges* tab → *Add a new exchange*:
    - Name: `keepcard.events`, Type: `topic`, Durability: `Durable`.
