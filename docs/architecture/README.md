@@ -1,76 +1,108 @@
-# keep-card — Base Architecture
+# keep-card — Architecture
 
 ## Overview
 
-keep-card is a loyalty card platform: customers collect stamps on recurring purchases and redeem rewards once they reach the required amount.
+keep-card is a loyalty card platform: customers collect stamps on purchases and redeem rewards once they have enough stamps.
 
-The system follows an **event-driven architecture**. Services own their data and communicate asynchronously through **RabbitMQ**. Synchronous HTTP is used only between clients and services.
+The system is a **modular monolith**: a single Spring Boot API split into business modules with explicit boundaries, plus two frontends.
 
-![Base architecture](./base.png)
+```mermaid
+flowchart LR
+  admin[admin<br/>Next.js + React] -- HTTP --> api
+  customer[customer<br/>Flutter mobile + web] -- HTTP --> api
+  subgraph api[api — Spring Boot + Spring Modulith]
+    identity
+    inventory
+    card
+  end
+  card -- public API --> inventory
+  card -- public API --> identity
+  card -. events .-> inventory
+  api --> db[(PostgreSQL)]
+```
 
-> Source file: [`base.excalidraw`](./base.excalidraw). Open it at [excalidraw.com](https://excalidraw.com) to edit.
+**Legend:** solid line = synchronous call · dashed line = internal event
 
-**Legend:** dashed line = sync HTTP · solid line = async event
+> The previous event-driven drawing ([`base.png`](./base.png), source [`base.excalidraw`](./base.excalidraw)) describes the paused microservices design and will be redrawn for the modular monolith.
 
-## Clients
+## Apps
 
-| Client | Description |
+| App | Path | Stack | Users |
+| --- | --- | --- | --- |
+| `api` | `apps/api` | Java, Spring Boot, Spring Modulith, PostgreSQL | — |
+| `admin` | `apps/admin` | Next.js + React | Store staff: products, stock, cards, purchases, rewards |
+| `customer` | `apps/customer` | Flutter (mobile + web) | Customers: sign up, check stamps, redeem rewards |
+
+`services/notification-service` (Go) is **paused**; see [ADR 0001](../adr/0001-notification-service-language.md).
+
+## Modules
+
+Each module is a top-level package of the API. Other modules may only use its **public API** (the types in the module's root package); everything in subpackages is internal.
+
+### identity
+
+Users and authentication.
+
+- Sign-up and login for customers; admin accounts for store staff.
+- Roles: `CUSTOMER`, `ADMIN`.
+
+### inventory
+
+Product catalog and stock.
+
+- Product fields include `stampValue`: how much of a stamp one unit is worth, in **hundredths of a stamp** (`100` = 1 stamp, `70` = 0.7 stamp).
+- Stock decreases when a purchase is registered or a reward is redeemed, and is adjusted when a purchase is edited.
+
+### card
+
+The core domain: cards, purchases, the stamp ledger, rewards and redemptions. They live in one module so the stamp balance can be checked and updated in a single transaction.
+
+- **Cards** have a unique `number` and are created **without an owner** by an admin. An admin later links an ownerless card to an existing user (one user, many cards).
+- **Purchases** are registered on a card. Each one credits `sum(stampValue × quantity)` stamps. Purchases are **editable** (e.g. a product was exchanged).
+- **Stamp ledger:** every change is an entry linked to its card — credit (purchase), reversal (purchase edit) or debit (redemption). Entries are never overwritten.
+- **Balance** belongs to the **user**: the sum of the ledger entries of all their cards.
+- **Rewards** point to an inventory product and have a stamp cost.
+- **Redemptions** are only allowed for users with linked cards and enough balance.
+
+## Layers
+
+Every module follows the same layers:
+
+| Layer | Responsibility |
 | --- | --- |
-| `customer-app` | Used by customers to sign up, log in, check stamps and redeem rewards. |
-| `merchant-dashboard` | Used by merchants to register purchases and manage products. |
+| `domain` | Entities and pure business rules, no framework dependencies |
+| `application` | Use cases and the **ports** (interfaces) they need |
+| `infra` | Port implementations: persistence, adapters to other modules |
+| `presentation` | HTTP controllers, request validation, status codes |
 
-## Services
+Use cases receive their dependencies through the constructor, typed by the ports, so unit tests use in-memory fakes and implementations can be swapped without touching use cases.
 
-### identity-service
+## Module communication
 
-Handles user sign-up and authentication (issues JWTs).
-
-- **HTTP:** `POST /signup`, `POST /login`
-- **Database:** `identity-db` → `users`
-- **Publishes:** `user.created`
-- **Consumes:** —
-
-### card-service
-
-Core domain: loyalty cards, purchases (stamps) and reward redemptions. Purchases and redemptions live in the same service so the stamp balance can be checked and updated atomically.
-
-- **HTTP:** `GET /cards/me`, `POST /purchases`, `POST /redemptions`
-- **Database:** `card-db` → `cards`, `purchases`, `redemptions`, `products_replica`
-- **Publishes:** `purchase.registered`, `reward.redeemed`
-- **Consumes:** `user.created` (creates an empty card), `product.*` (keeps `products_replica` up to date)
-
-### inventory-service
-
-Product catalog and stock management.
-
-- **HTTP:** `POST /products`
-- **Database:** `inventory-db` → `products`, `stock`
-- **Publishes:** `product.created`, `product.updated`, `stock.low`
-- **Consumes:** `purchase.registered` (decreases stock)
-
-### notification-service
-
-Sends notifications to customers and merchants through an external Email / Push provider.
-
-- **HTTP:** —
-- **Database:** `notification-db` → `sent_notifications`
-- **Publishes:** —
-- **Consumes:** `user.created`, `purchase.registered`, `reward.redeemed`, `stock.low`
-
-## Messaging
-
-All events go through a single **topic exchange**: `keepcard.events`. Each consumer service has its own queue, so the same event can reach several services.
-
-| Queue | Consumer | Bindings |
+| Style | When | Example |
 | --- | --- | --- |
-| `card.events` | `card-service` | `user.created`, `product.*` |
-| `inventory.purchases` | `inventory-service` | `purchase.registered` |
-| `notification.all` | `notification-service` | `user.created`, `purchase.registered`, `reward.redeemed`, `stock.low` |
+| **Direct call** through the other module's public API | The caller needs an answer | `card` reads a product's `stampValue` from `inventory` |
+| **Internal event** (Spring application events) | Side effects in another module | `card` publishes `PurchaseRegistered`; `inventory` decreases stock |
 
-**Event naming convention:** `<entity>.<past-tense-verb>`, e.g. `user.created`, `reward.redeemed`.
+Events are published inside the transaction and stored by Spring Modulith's **event publication registry** (outbox), so a listener failure does not lose the event.
+
+| Event | Publisher | Listener | Effect |
+| --- | --- | --- | --- |
+| `PurchaseRegistered` | `card` | `inventory` | Decrease stock |
+| `PurchaseUpdated` | `card` | `inventory` | Adjust stock by the difference |
+| `RewardRedeemed` | `card` | `inventory` | Decrease stock of the reward product |
+
+**Event naming convention:** `<Entity><PastTenseVerb>`, e.g. `PurchaseRegistered`.
+
+Module boundaries are verified by a test with `ApplicationModules.verify()`: accessing another module's internals breaks the build.
 
 ## Key decisions
 
-- **Database per service:** no service reads another service's database. Data is shared only through events.
-- **Read model (`products_replica`):** `card-service` keeps a local copy of only the product fields it needs, fed by `product.*` events. This avoids a synchronous call to `inventory-service` when registering a purchase.
-- **Eventual consistency:** a newly created product may take a few milliseconds to show up in `card-service`. This is acceptable for a loyalty card domain.
+| Decision | Reason |
+| --- | --- |
+| Modular monolith instead of microservices | One process and one deploy, cheap to host; modules can still be extracted later. See [ADR 0002](../adr/0002-modular-monolith.md). |
+| One PostgreSQL database, tables owned by modules | Simple operations; a module never queries another module's tables. |
+| Stamps as integers in hundredths | Avoids floating point errors, like money in cents. |
+| Ledger instead of a balance column | Purchase edits and redemptions stay auditable. |
+| Block purchase edits that would make the balance negative | Rewards already redeemed cannot be taken back. |
+| Balance per user, not per card | Linking a card adds its stamps to what the user already has. |
