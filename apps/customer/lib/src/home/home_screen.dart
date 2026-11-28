@@ -3,20 +3,16 @@ import 'package:material_ui/material_ui.dart';
 import '../api/health_client.dart';
 import '../theme/tokens.dart';
 
-/// First screen: a welcome message and the API status, until the card features arrive.
-class HomeScreen extends StatefulWidget {
-  /// Creates the screen; [loadStatus] is called once when it is shown.
-  const HomeScreen({super.key, required this.loadStatus});
+/// Home of a logged-in customer: greeting and logout, until the card features arrive.
+class HomeScreen extends StatelessWidget {
+  /// Creates the screen.
+  const HomeScreen({super.key, required this.name, required this.onLogOut});
 
-  /// Loads the API status shown in the badge.
-  final Future<ApiStatus> Function() loadStatus;
+  /// Name of the logged-in customer.
+  final String name;
 
-  @override
-  State<HomeScreen> createState() => _HomeScreenState();
-}
-
-class _HomeScreenState extends State<HomeScreen> {
-  late final Future<ApiStatus> _status = widget.loadStatus();
+  /// Called when the customer taps "Sair".
+  final VoidCallback onLogOut;
 
   @override
   Widget build(BuildContext context) {
@@ -26,13 +22,19 @@ class _HomeScreenState extends State<HomeScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 28, 20, 20),
           children: [
-            Text('keep·card', style: textTheme.headlineMedium),
-            const SizedBox(height: 4),
-            Text('Seus carimbos e prêmios num lugar só.', style: textTheme.bodyLarge),
-            const SizedBox(height: 20),
-            FutureBuilder<ApiStatus>(
-              future: _status,
-              builder: (context, snapshot) => ApiStatusBadge(status: snapshot.data),
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Olá,', style: textTheme.bodyMedium?.copyWith(color: KeepCardColors.inkMuted)),
+                      Text(name, style: textTheme.headlineMedium),
+                    ],
+                  ),
+                ),
+                TextButton(onPressed: onLogOut, child: const Text('Sair')),
+              ],
             ),
             const SizedBox(height: 20),
             Card(
@@ -41,10 +43,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Em construção', style: textTheme.titleLarge),
+                    Text('Seus carimbos', style: textTheme.titleLarge),
                     const SizedBox(height: 4),
                     Text(
-                      'Cadastro, cards e prêmios chegam nas próximas versões.',
+                      'Quando a loja registrar suas compras, seus carimbos aparecem aqui.',
                       style: textTheme.bodyMedium?.copyWith(color: KeepCardColors.inkMuted),
                     ),
                   ],
@@ -73,28 +75,25 @@ class ApiStatusBadge extends StatelessWidget {
       ApiStatus.down => ('API offline', KeepCardColors.alert),
       null => ('Verificando API…', KeepCardColors.line),
     };
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Semantics(
-        liveRegion: true,
-        child: DecoratedBox(
-          decoration: const ShapeDecoration(
-            color: KeepCardColors.surface,
-            shape: StadiumBorder(side: BorderSide(color: KeepCardColors.line)),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                DecoratedBox(
-                  decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
-                  child: const SizedBox.square(dimension: 10),
-                ),
-                const SizedBox(width: 8),
-                Text(label, style: Theme.of(context).textTheme.labelLarge),
-              ],
-            ),
+    return Semantics(
+      liveRegion: true,
+      child: DecoratedBox(
+        decoration: const ShapeDecoration(
+          color: KeepCardColors.surface,
+          shape: StadiumBorder(side: BorderSide(color: KeepCardColors.line)),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DecoratedBox(
+                decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
+                child: const SizedBox.square(dimension: 10),
+              ),
+              const SizedBox(width: 8),
+              Text(label, style: Theme.of(context).textTheme.labelLarge),
+            ],
           ),
         ),
       ),

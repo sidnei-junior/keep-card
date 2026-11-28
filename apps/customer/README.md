@@ -10,6 +10,7 @@ keep-card app for customers, built with [Flutter](https://flutter.dev/) for Andr
 | UI | Material 3 (`material_ui`) with the style guide theme in [`lib/src/theme/`](./lib/src/theme/) |
 | Fonts | Fraunces and Nunito, bundled in [`assets/fonts/`](./assets/fonts/) (SIL Open Font License) |
 | HTTP | `package:http` |
+| Session | JWT from the API kept with `flutter_secure_storage`; restored and checked against `/api/auth/me` at startup |
 
 ## Requirements
 
@@ -59,6 +60,7 @@ lib/main.dart          entry point
 lib/src/app.dart       MaterialApp with the theme
 lib/src/config.dart    --dart-define settings
 lib/src/api/           API clients
+lib/src/auth/          sign-up, login, session (AuthController) and their screens
 lib/src/home/          home screen
 lib/src/theme/         style guide tokens and ThemeData
 ```
@@ -94,7 +96,7 @@ flutter drive --driver=test_driver/integration_test.dart --target=integration_te
   -d web-server --browser-name=chrome --headless --dart-define=API_BASE_URL=http://127.0.0.1:1
 ```
 
-That expects "API offline". To test against the running API, use `--web-hostname=localhost --dart-define=API_BASE_URL=http://localhost:8080 --dart-define=E2E_EXPECT_API_ONLINE=true`.
+That expects "API offline" on the login screen. To test against the running API, including a real sign-up, use `--web-hostname=localhost --dart-define=API_BASE_URL=http://localhost:8080 --dart-define=E2E_EXPECT_API_ONLINE=true`.
 
 ### CI
 
