@@ -68,9 +68,9 @@ VS Code users: install the recommended extensions from [`.vscode/extensions.json
 
 ## Local setup
 
-See [docs/architecture](./docs/architecture/README.md) for an overview of the system and [docs/local-setup.md](./docs/local-setup.md) to run the local infrastructure (Docker, RabbitMQ).
+See [docs/architecture](./docs/architecture/README.md) for an overview of the system and [docs/local-setup.md](./docs/local-setup.md) to run the local infrastructure (Docker, PostgreSQL).
 
-Each service lists its own requirements and commands in its README. Go services use [golangci-lint](https://golangci-lint.run/) and [Task](https://taskfile.dev/) (`task --list` inside the service folder).
+Each app in [`apps/`](./apps/README.md) lists its own requirements, commands and quality gates in its README. The paused Go service uses [golangci-lint](https://golangci-lint.run/) and [Task](https://taskfile.dev/).
 
 ## Git hooks
 
