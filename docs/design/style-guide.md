@@ -46,4 +46,4 @@ Text must keep a 4.5:1 contrast ratio; `ink-muted` is the lightest color allowed
 | App | Where the tokens live |
 | --- | --- |
 | `admin` | Tailwind theme in [`apps/admin/src/app/globals.css`](../../apps/admin/src/app/globals.css); fonts via `next/font` |
-| `customer` | Flutter `ThemeData` (Material 3) built from the same tokens; fonts via `google_fonts` |
+| `customer` | [`apps/customer/lib/src/theme/`](../../apps/customer/lib/src/theme/): `KeepCardColors` and a Material 3 `ThemeData`; fonts bundled as assets |

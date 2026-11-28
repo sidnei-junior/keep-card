@@ -48,6 +48,7 @@ Check it at http://localhost:8080/actuator/health. The module structure is at ht
 | `DATABASE_URL` | `jdbc:postgresql://localhost:5432/keepcard` | JDBC URL |
 | `DATABASE_USERNAME` | `keepcard` | Database user |
 | `DATABASE_PASSWORD` | `keepcard` | Database password |
+| `CORS_ALLOWED_ORIGIN_PATTERNS` | `http://localhost:[*]` | Comma-separated origins allowed to call the API from a browser (customer web, admin) |
 
 ## Commands
 
