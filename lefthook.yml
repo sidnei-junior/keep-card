@@ -11,6 +11,11 @@ pre-commit:
       glob: "*.{ts,tsx,mjs,mts,css,json}"
       run: npm run lint && npm run format:check && npm run typecheck
 
+    customer-lint:
+      root: apps/customer/
+      glob: "*.dart"
+      run: dart format --output=none --set-exit-if-changed . && flutter analyze
+
     notification-service-lint:
       root: services/notification-service/
       glob: "*.go"
@@ -33,6 +38,11 @@ pre-push:
       root: apps/admin/
       glob: "*.{ts,tsx,mjs,mts,css,json}"
       run: npm test
+
+    customer-test:
+      root: apps/customer/
+      glob: "*.dart"
+      run: flutter test
 
     notification-service-test:
       root: services/notification-service/

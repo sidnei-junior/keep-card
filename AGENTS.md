@@ -60,6 +60,16 @@ Same spirit: no inline or tutorial comments. Use a TSDoc comment only when an ex
 - UI copy is Brazilian Portuguese; code is English. Follow the [style guide](./docs/design/style-guide.md) tokens, never raw hex values in components.
 - Quality gates are listed in [apps/admin/README.md](./apps/admin/README.md#quality-gates).
 
+## Customer (Flutter) testing
+
+- Import widgets from `package:material_ui/material_ui.dart` (Flutter 3.50+), not `package:flutter/material.dart`.
+- Dart doc comments (`///`) on every public member (`public_member_api_docs`); no other comments.
+- Unit and widget tests in `apps/customer/test/` mirror `lib/`; use a list of record cases and a `for` loop when there is more than one scenario.
+- Inject I/O (e.g. `http.Client`, loader functions) so tests use `MockClient` or fakes, never the network.
+- Integration tests live in `apps/customer/integration_test/` and run on Chrome with `flutter drive`.
+- Colors and fonts come from `KeepCardColors` / `KeepCardFonts`, never raw values in widgets.
+- Quality gates are listed in [apps/customer/README.md](./apps/customer/README.md#quality-gates).
+
 ## Conventions
 
 - **Language:** code, commits, branch names and checklists in English; issue and PR descriptions in English and Brazilian Portuguese (EN + PT-BR).

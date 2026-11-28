@@ -85,9 +85,9 @@ lefthook install
 
 | Hook | What it runs | When |
 | --- | --- | --- |
-| `pre-commit` | Lint per app: `./gradlew lint` (API), `npm run lint`, `format:check` and `typecheck` (admin), `task lint` (Go service) | Only if the commit has source files from that app |
+| `pre-commit` | Lint per app: `./gradlew lint` (API), `npm run lint`, `format:check` and `typecheck` (admin), `dart format` check and `flutter analyze` (customer), `task lint` (Go service) | Only if the commit has source files from that app |
 | `commit-msg` | [Conventional Commits check](./.lefthook/commit-msg/conventional-commits.sh), header ≤ 72 characters | Always (`Merge`, `Revert`, `fixup!` and `squash!` are allowed) |
-| `pre-push` | Unit tests: `./gradlew test` (API), `npm test` (admin), `task test` (Go service) | Only if the pushed commits touch files of that app |
+| `pre-push` | Unit tests: `./gradlew test` (API), `npm test` (admin), `flutter test` (customer), `task test` (Go service) | Only if the pushed commits touch files of that app |
 
 Integration and E2E tests are not run by hooks, since they need Docker or a browser; CI runs them.
 
