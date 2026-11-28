@@ -1,15 +1,15 @@
-﻿# admin
+# admin
 
 keep-card back office for store staff, built with [Next.js](https://nextjs.org/) (App Router) and Tailwind CSS. See [ADR 0003](../../docs/adr/0003-frontends.md) and the [style guide](../../docs/design/style-guide.md).
 
 ## Stack
 
-| What | Choice |
-| --- | --- |
-| Framework | Next.js 16 (App Router, Cache Components), React 19 |
-| Language | TypeScript |
-| Styling | Tailwind CSS 4 with the style guide tokens in [`src/app/globals.css`](./src/app/globals.css) |
-| Fonts | Fraunces and Nunito via `next/font` |
+| What      | Choice                                                                                       |
+| --------- | -------------------------------------------------------------------------------------------- |
+| Framework | Next.js 16 (App Router, Cache Components), React 19                                          |
+| Language  | TypeScript                                                                                   |
+| Styling   | Tailwind CSS 4 with the style guide tokens in [`src/app/globals.css`](./src/app/globals.css) |
+| Fonts     | Fraunces and Nunito via `next/font`                                                          |
 
 ## Requirements
 
@@ -31,20 +31,20 @@ Open http://localhost:3000.
 
 Copy `.env.example` to `.env.local` to override defaults.
 
-| Variable | Default | Description |
-| --- | --- | --- |
+| Variable       | Default                 | Description                           |
+| -------------- | ----------------------- | ------------------------------------- |
 | `API_BASE_URL` | `http://localhost:8080` | API base URL, read on the server only |
 
 The admin talks to the API from the server (Server Components and Server Actions), so the API URL is never exposed to the browser.
 
 ## Commands
 
-| Command | Description |
-| --- | --- |
-| `npm run dev` | Development server |
-| `npm run build` | Production build |
-| `npm start` | Serve the production build |
-| `npm run lint` | ESLint |
+| Command         | Description                |
+| --------------- | -------------------------- |
+| `npm run dev`   | Development server         |
+| `npm run build` | Production build           |
+| `npm start`     | Serve the production build |
+| `npm run lint`  | ESLint                     |
 
 ## Project layout
 
@@ -53,3 +53,30 @@ src/app/          routes (App Router): layout.tsx, page.tsx, globals.css
 src/components/   shared UI (sidebar, API status)
 src/lib/          configuration and API clients
 ```
+
+## Quality gates
+
+Rules every change to the admin must meet. `npm run check` runs all but the E2E tests.
+
+| Gate                   | Tool                                                                                        | Rule                                                                                    |
+| ---------------------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Lint                   | ESLint (`next/core-web-vitals`, `next/typescript`, plus `no-console` and type-only imports) | Zero issues                                                                             |
+| Formatting             | Prettier with the Tailwind plugin (class sorting)                                           | No diff; fix with `npm run format`                                                      |
+| Types                  | `tsc --noEmit` (strict)                                                                     | Zero errors                                                                             |
+| Unit / component tests | Vitest + Testing Library (jsdom)                                                            | Files `src/**/*.test.ts(x)`                                                             |
+| Coverage               | Vitest v8                                                                                   | **≥ 80%** lines, branches, functions and statements over `src/lib` and `src/components` |
+| E2E                    | Playwright (Chromium)                                                                       | Specs in `e2e/`, against a production build                                             |
+
+### Commands
+
+| Command                                   | Description                                                    |
+| ----------------------------------------- | -------------------------------------------------------------- |
+| `npm run lint`                            | ESLint                                                         |
+| `npm run format` / `npm run format:check` | Format / check formatting                                      |
+| `npm run typecheck`                       | TypeScript                                                     |
+| `npm test`                                | Unit and component tests                                       |
+| `npm run test:coverage`                   | Tests with the coverage minimum                                |
+| `npm run test:e2e`                        | Playwright E2E (first time: `npx playwright install chromium`) |
+| `npm run check`                           | Lint, format, types and coverage                               |
+
+E2E tests build the app and start it on port 3100. By default they point it at an unreachable API and expect "API offline"; set `E2E_API_BASE_URL=http://localhost:8080` with the API running to test against it.

@@ -30,6 +30,10 @@ Clear names are the documentation: prefer named constants and well-named variabl
 
 The same rule applies to Java: **only Javadoc** on packages (`package-info.java`), public types and public methods. No inline comments inside method bodies and no comments that restate the code.
 
+### TypeScript
+
+Same spirit: no inline or tutorial comments. Use a TSDoc comment only when an exported function or component needs to explain *why*; names and types should say *what*.
+
 ## Go testing
 
 - Use the standard library only (`testing`); no assertion libraries such as testify.
@@ -47,6 +51,14 @@ The same rule applies to Java: **only Javadoc** on packages (`package-info.java`
 - Tests that need Spring and PostgreSQL (Testcontainers) are tagged `@Tag("integration")`.
 - Keep `ModularityTests` passing: modules only use each other's public API.
 - Quality gates (formatter, Error Prone, Checkstyle, coverage minimum) are listed in [apps/api/README.md](./apps/api/README.md#quality-gates).
+
+## Admin (Next.js) testing
+
+- `apps/admin` uses Next.js 16, which differs from older versions: read `apps/admin/node_modules/next/dist/docs/` before writing Next.js code (see [apps/admin/AGENTS.md](./apps/admin/AGENTS.md)).
+- Vitest + Testing Library for units and components; `it.each` when there is more than one scenario; query by role and accessible name.
+- Playwright E2E specs live in `apps/admin/e2e/`.
+- UI copy is Brazilian Portuguese; code is English. Follow the [style guide](./docs/design/style-guide.md) tokens, never raw hex values in components.
+- Quality gates are listed in [apps/admin/README.md](./apps/admin/README.md#quality-gates).
 
 ## Conventions
 

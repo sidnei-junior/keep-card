@@ -85,11 +85,11 @@ lefthook install
 
 | Hook | What it runs | When |
 | --- | --- | --- |
-| `pre-commit` | `./gradlew lint` (API) and `task lint` (Go service) | Only if the commit has `.java`/`.kts` (API) or `.go` files from that app |
+| `pre-commit` | Lint per app: `./gradlew lint` (API), `npm run lint`, `format:check` and `typecheck` (admin), `task lint` (Go service) | Only if the commit has source files from that app |
 | `commit-msg` | [Conventional Commits check](./.lefthook/commit-msg/conventional-commits.sh), header ≤ 72 characters | Always (`Merge`, `Revert`, `fixup!` and `squash!` are allowed) |
-| `pre-push` | Unit tests: `./gradlew test` (API) and `task test` (Go service) | Only if the pushed commits touch files of that app |
+| `pre-push` | Unit tests: `./gradlew test` (API), `npm test` (admin), `task test` (Go service) | Only if the pushed commits touch files of that app |
 
-Integration tests are not run by hooks, since they need Docker; CI runs them.
+Integration and E2E tests are not run by hooks, since they need Docker or a browser; CI runs them.
 
 `git commit --no-verify` skips the hooks. Use it only in emergencies — CI runs the same checks anyway.
 
