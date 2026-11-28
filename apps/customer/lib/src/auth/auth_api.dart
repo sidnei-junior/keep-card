@@ -18,6 +18,9 @@ enum AuthError {
   /// The API rejected the data sent.
   invalidData,
 
+  /// Google sign-in failed or is not configured on the API.
+  googleFailed,
+
   /// The API could not be reached or answered unexpectedly.
   unavailable,
 }
@@ -71,6 +74,18 @@ class AuthApi {
     return Session.fromAuthResponse(body);
   }
 
+  /// Exchanges a Google ID token for a keep-card session, creating the account on first use.
+  Future<Session> signInWithGoogle(String idToken) async {
+    final body = await _send(
+      () => _http.post(
+        Uri.parse('$baseUrl/api/auth/google'),
+        headers: const {'Content-Type': 'application/json'},
+        body: jsonEncode({'idToken': idToken}),
+      ),
+    );
+    return Session.fromAuthResponse(body);
+  }
+
   /// Checks that [session] is still valid and returns it with the current account data.
   Future<Session> refreshAccount(Session session) async {
     final body = await _send(
@@ -97,6 +112,8 @@ class AuthApi {
     return switch ((response.statusCode, code)) {
       (409, _) => AuthError.emailAlreadyRegistered,
       (401, 'invalid-credentials') => AuthError.invalidCredentials,
+      (401, 'invalid-google-token') => AuthError.googleFailed,
+      (503, 'google-sign-in-disabled') => AuthError.googleFailed,
       (401, _) => AuthError.unauthorized,
       (400, _) => AuthError.invalidData,
       _ => AuthError.unavailable,

@@ -54,6 +54,7 @@ Check it at http://localhost:8080/actuator/health.
 | `ADMIN_TOKEN_TTL` | `12h` | Lifetime of admin tokens |
 | `ADMIN_EMAIL` | empty | Email of the first admin, created at startup if missing |
 | `ADMIN_PASSWORD` | empty | Password of that admin (only used when it is created) |
+| `GOOGLE_CLIENT_IDS` | empty | Google OAuth client ids accepted as ID token audience; empty disables Google sign-in ([setup](../../docs/google-sign-in.md)) |
 
 ## Endpoints
 
@@ -63,6 +64,7 @@ Errors use [problem details](https://www.rfc-editor.org/rfc/rfc9457) (`applicati
 | --- | --- | --- |
 | `POST /api/auth/signup` | Public | Create a customer account (`name`, `email`, `password` of 8 to 72 characters); returns `accessToken`, `expiresAt` and `account` |
 | `POST /api/auth/login` | Public | Log in with `email` and `password`; same response |
+| `POST /api/auth/google` | Public | Sign in or sign up with a Google `idToken`; same response. `503` when Google sign-in is not configured |
 | `GET /api/auth/me` | Bearer token | The current account |
 | `GET /api/customers/me` | Bearer token | The customer profile created at sign-up (`id`, `name`); 404 for a moment right after sign-up |
 | `GET /actuator/health` | Public | Health check |

@@ -29,6 +29,9 @@ public class AccountEntity {
     @Column(name = "password_hash")
     private @Nullable String passwordHash;
 
+    @Column(name = "google_subject", unique = true)
+    private @Nullable String googleSubject;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Role role;
@@ -45,6 +48,7 @@ public class AccountEntity {
         this.name = account.name();
         this.email = account.email();
         this.passwordHash = account.passwordHash();
+        this.googleSubject = account.googleSubject();
         this.role = account.role();
         this.createdAt = account.createdAt();
     }
@@ -65,6 +69,6 @@ public class AccountEntity {
      * @return the account
      */
     public Account toDomain() {
-        return new Account(id, name, email, passwordHash, role, createdAt);
+        return new Account(id, name, email, passwordHash, googleSubject, role, createdAt);
     }
 }

@@ -32,6 +32,11 @@ public class JpaAccountRepository implements AccountRepository {
     }
 
     @Override
+    public Optional<Account> findByGoogleSubject(String googleSubject) {
+        return jpa.findByGoogleSubject(googleSubject).map(AccountEntity::toDomain);
+    }
+
+    @Override
     public Optional<Account> findById(UUID id) {
         return jpa.findById(id).map(AccountEntity::toDomain);
     }

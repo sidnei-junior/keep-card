@@ -14,4 +14,12 @@ public interface AccountJpaRepository extends JpaRepository<AccountEntity, UUID>
      * @return the entity, if any
      */
     Optional<AccountEntity> findByEmail(String email);
+
+    /**
+     * Finds an account by its linked Google subject.
+     *
+     * @param googleSubject Google account id
+     * @return the entity, if any
+     */
+    Optional<AccountEntity> findByGoogleSubject(String googleSubject);
 }

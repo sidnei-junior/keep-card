@@ -90,3 +90,7 @@ This is the topology of the paused event-driven design. In the Management UI:
 4. Open a queue → *Get messages* to read it. Use *Ack mode: Reject requeue true* to peek without removing it, or *Automatic ack* to consume it.
 
 Tip: publish with routing key `product.created` and check that only `card.events` receives it — that is the `*` wildcard in action.
+
+## Google sign-in
+
+See [google-sign-in.md](./google-sign-in.md) to create the Google OAuth clients and configure the API and the customer app.

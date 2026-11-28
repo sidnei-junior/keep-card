@@ -43,4 +43,11 @@ public final class AuthRequests {
      */
     public record LogInRequest(
             @NotBlank String email, @NotBlank String password) {}
+
+    /**
+     * Body of {@code POST /api/auth/google}.
+     *
+     * @param idToken Google ID token obtained by the app
+     */
+    public record GoogleSignInRequest(@NotBlank String idToken) {}
 }
