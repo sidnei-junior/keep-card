@@ -95,3 +95,15 @@ flutter drive --driver=test_driver/integration_test.dart --target=integration_te
 ```
 
 That expects "API offline". To test against the running API, use `--web-hostname=localhost --dart-define=API_BASE_URL=http://localhost:8080 --dart-define=E2E_EXPECT_API_ONLINE=true`.
+
+### CI
+
+[`customer.yml`](../../.github/workflows/customer.yml) runs on every pull request and on pushes to `main`, only when `apps/customer/` or the workflow changes. It pins the Flutter version in `FLUTTER_VERSION`.
+
+| Job | Runs |
+| --- | --- |
+| Format and analyze | `dart format` check and `flutter analyze` |
+| Tests and coverage | `flutter test --coverage` and the 80% minimum |
+| Integration (Chrome) | `flutter drive` on headless Chrome, expecting "API offline" |
+| Build web and Android | `flutter build web` and `flutter build apk --debug` |
+| `customer-gate` | Always; the required check in `main` branch protection |
