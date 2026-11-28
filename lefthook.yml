@@ -6,6 +6,11 @@ pre-commit:
       glob: "*.{java,kts}"
       run: ./gradlew lint --quiet
 
+    admin-lint:
+      root: apps/admin/
+      glob: "*.{ts,tsx,mjs,mts,css,json}"
+      run: npm run lint && npm run format:check && npm run typecheck
+
     notification-service-lint:
       root: services/notification-service/
       glob: "*.go"
@@ -23,6 +28,11 @@ pre-push:
       root: apps/api/
       glob: "*.{java,kts}"
       run: ./gradlew test --quiet
+
+    admin-test:
+      root: apps/admin/
+      glob: "*.{ts,tsx,mjs,mts,css,json}"
+      run: npm test
 
     notification-service-test:
       root: services/notification-service/
