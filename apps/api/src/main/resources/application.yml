@@ -27,6 +27,9 @@ management:
         enabled: true
 
 keepcard:
+  admin:
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}
   auth:
     jwt-secret: ${JWT_SECRET:local-development-secret-change-me-in-production}
     customer-token-ttl: ${CUSTOMER_TOKEN_TTL:30d}
