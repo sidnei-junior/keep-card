@@ -1,0 +1,23 @@
+package com.keepcard.card.infra;
+
+import com.keepcard.card.application.CreateAccountCustomer;
+import com.keepcard.card.application.CustomerRepository;
+import com.keepcard.card.application.GetAccountCustomer;
+import java.time.Clock;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+/** Composition root of the card module: wires use cases to their adapters. */
+@Configuration(proxyBeanMethods = false)
+public class CardConfiguration {
+
+    @Bean
+    CreateAccountCustomer createAccountCustomer(CustomerRepository customers, Clock clock) {
+        return new CreateAccountCustomer(customers, clock);
+    }
+
+    @Bean
+    GetAccountCustomer getAccountCustomer(CustomerRepository customers) {
+        return new GetAccountCustomer(customers);
+    }
+}
