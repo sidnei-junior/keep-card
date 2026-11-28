@@ -1,6 +1,6 @@
 # ADR 0001 — Language for notification-service
 
-- **Status:** Accepted
+- **Status:** Accepted, paused — the service is on hold since the move to a modular monolith ([ADR 0002](./0002-modular-monolith.md))
 - **Date:** 2026-11-12
 
 ## Context
