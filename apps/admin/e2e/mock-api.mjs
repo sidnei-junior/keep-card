@@ -1,0 +1,51 @@
+import { createServer } from "node:http";
+
+const port = Number(process.env.MOCK_API_PORT ?? 3199);
+
+const accounts = {
+  "admin@store.test": {
+    password: "admin-secret",
+    account: { id: "a-1", name: "Admin E2E", email: "admin@store.test", role: "ADMIN" },
+  },
+  "ana@example.com": {
+    password: "secret123",
+    account: { id: "c-1", name: "Ana", email: "ana@example.com", role: "CUSTOMER" },
+  },
+};
+
+const tokens = new Map(Object.values(accounts).map(({ account }) => [`token-${account.id}`, account]));
+
+function send(response, status, body) {
+  response.writeHead(status, { "Content-Type": "application/json" });
+  response.end(JSON.stringify(body));
+}
+
+async function readJson(request) {
+  const chunks = [];
+  for await (const chunk of request) {
+    chunks.push(chunk);
+  }
+  return JSON.parse(Buffer.concat(chunks).toString() || "{}");
+}
+
+createServer(async (request, response) => {
+  if (request.method === "GET" && request.url === "/actuator/health") {
+    return send(response, 200, { status: "UP" });
+  }
+  if (request.method === "POST" && request.url === "/api/auth/login") {
+    const { email, password } = await readJson(request);
+    const entry = accounts[email];
+    if (!entry || entry.password !== password) {
+      return send(response, 401, { status: 401, code: "invalid-credentials" });
+    }
+    const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+    return send(response, 200, { accessToken: `token-${entry.account.id}`, expiresAt, account: entry.account });
+  }
+  if (request.method === "GET" && request.url === "/api/auth/me") {
+    const account = tokens.get((request.headers.authorization ?? "").replace("Bearer ", ""));
+    return account ? send(response, 200, account) : send(response, 401, { status: 401 });
+  }
+  return send(response, 404, { status: 404 });
+}).listen(port, () => {
+  process.stdout.write(`mock API listening on ${port}\n`);
+});

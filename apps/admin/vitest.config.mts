@@ -15,7 +15,7 @@ export default defineConfig({
     include: ["src/**/*.test.{ts,tsx}"],
     coverage: {
       provider: "v8",
-      include: ["src/lib/**", "src/components/**"],
+      include: ["src/lib/**", "src/components/**", "src/proxy.ts", "src/app/**/actions.ts"],
       thresholds: {
         lines: minimumCoverage,
         functions: minimumCoverage,
