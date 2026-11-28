@@ -1,6 +1,11 @@
 pre-commit:
   parallel: true
   commands:
+    api-lint:
+      root: apps/api/
+      glob: "*.{java,kts}"
+      run: ./gradlew lint --quiet
+
     notification-service-lint:
       root: services/notification-service/
       glob: "*.go"
@@ -12,7 +17,13 @@ commit-msg:
       runner: sh
 
 pre-push:
+  parallel: true
   commands:
+    api-test:
+      root: apps/api/
+      glob: "*.{java,kts}"
+      run: ./gradlew test --quiet
+
     notification-service-test:
       root: services/notification-service/
       glob: "*.go"
