@@ -95,4 +95,4 @@ Integration tests are not run by hooks, since they need Docker; CI runs them.
 
 ## Continuous integration
 
-GitHub Actions workflows live in [`.github/workflows/`](./.github/workflows/), one per service and check (e.g. `notification-service-lint.yml`). Each workflow runs only when its service changes, and a `*-gate` job reports the final result so it can be a required check in `main` branch protection. See each service's README for its CI checks.
+GitHub Actions workflows live in [`.github/workflows/`](./.github/workflows/), one per app (e.g. `api.yml`). Workflows run on every pull request (including stacked PRs) and on pushes to `main`, but their jobs only run when their app changes, and a `*-gate` job reports the final result so it can be a required check in `main` branch protection. See each app's README for its CI checks.

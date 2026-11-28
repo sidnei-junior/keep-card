@@ -102,3 +102,13 @@ Rules every change to the API must meet. `./gradlew check` runs all of them.
 | --- | --- | --- |
 | Unit | Domain rules and use cases with in-memory fakes; module structure (`ModularityTests`) | No |
 | Integration | Spring context, HTTP endpoints and persistence against PostgreSQL via Testcontainers, tagged `@Tag("integration")` | Yes |
+
+### CI
+
+[`api.yml`](../../.github/workflows/api.yml) runs on every pull request and on pushes to `main`, only when `apps/api/` or the workflow changes:
+
+| Job | Runs |
+| --- | --- |
+| `Lint` | `./gradlew lint` |
+| `Tests and coverage` | Unit and integration tests, JaCoCo report and the coverage minimum; reports are uploaded as the `api-reports` artifact |
+| `api-gate` | Always; passes when the jobs above passed or were skipped. This is the required check in `main` branch protection |
