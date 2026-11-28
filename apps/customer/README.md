@@ -62,3 +62,36 @@ lib/src/api/           API clients
 lib/src/home/          home screen
 lib/src/theme/         style guide tokens and ThemeData
 ```
+
+## Quality gates
+
+Rules every change to the customer app must meet.
+
+| Gate | Tool | Rule |
+| --- | --- | --- |
+| Formatting | `dart format` (page width 120) | No diff |
+| Static analysis | `flutter analyze` with `flutter_lints`, strict casts/inference/raw types and extra rules in [`analysis_options.yaml`](./analysis_options.yaml) (including `public_member_api_docs`) | Zero issues, infos included |
+| Unit and widget tests | `flutter_test` | Files in `test/`, mirroring `lib/` |
+| Coverage | [`tool/check_coverage.dart`](./tool/check_coverage.dart) over `coverage/lcov.info` | **≥ 80%** line coverage over `lib/` |
+| Integration (E2E) | `integration_test` on Chrome via `flutter drive` | Files in `integration_test/` |
+
+### Commands
+
+| Command | Description |
+| --- | --- |
+| `dart format --output=none --set-exit-if-changed .` | Check formatting |
+| `flutter analyze` | Static analysis |
+| `flutter test` | Unit and widget tests |
+| `flutter test --coverage && dart run tool/check_coverage.dart` | Tests with the coverage minimum |
+| See below | Integration test on Chrome |
+
+### Integration test (web)
+
+Needs [ChromeDriver](https://developer.chrome.com/docs/chromedriver) matching your Chrome version, e.g. `npx @puppeteer/browsers install chromedriver@stable`. Start it with `chromedriver --port=4444`, then:
+
+```bash
+flutter drive --driver=test_driver/integration_test.dart --target=integration_test/app_test.dart \
+  -d web-server --browser-name=chrome --headless --dart-define=API_BASE_URL=http://127.0.0.1:1
+```
+
+That expects "API offline". To test against the running API, use `--web-hostname=localhost --dart-define=API_BASE_URL=http://localhost:8080 --dart-define=E2E_EXPECT_API_ONLINE=true`.

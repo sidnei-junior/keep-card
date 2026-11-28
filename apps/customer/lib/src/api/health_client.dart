@@ -3,7 +3,13 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 /// Whether the API answered its health check.
-enum ApiStatus { up, down }
+enum ApiStatus {
+  /// The API reported `UP`.
+  up,
+
+  /// The API was unreachable, slow or not healthy.
+  down,
+}
 
 /// Checks the API's actuator health endpoint.
 class HealthClient {
