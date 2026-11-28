@@ -5,6 +5,9 @@
     "github.vscode-github-actions",
     "pomdtr.excalidraw-editor",
     "golang.go",
-    "task.vscode-task"
+    "task.vscode-task",
+    "vscjava.vscode-java-pack",
+    "vmware.vscode-boot-dev-pack",
+    "vscjava.vscode-gradle"
   ]
 }

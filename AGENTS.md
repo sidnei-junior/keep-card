@@ -26,6 +26,10 @@ Do **not** write:
 
 Clear names are the documentation: prefer named constants and well-named variables over a comment, e.g. `ch.Consume(queue, consumerTag, autoAck, exclusive, noLocal, noWait, nil)` instead of `false, // autoAck`.
 
+### Java
+
+The same rule applies to Java: **only Javadoc** on packages (`package-info.java`), public types and public methods. No inline comments inside method bodies and no comments that restate the code.
+
 ## Go testing
 
 - Use the standard library only (`testing`); no assertion libraries such as testify.
