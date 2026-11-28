@@ -80,3 +80,14 @@ Rules every change to the admin must meet. `npm run check` runs all but the E2E 
 | `npm run check`                           | Lint, format, types and coverage                               |
 
 E2E tests build the app and start it on port 3100. By default they point it at an unreachable API and expect "API offline"; set `E2E_API_BASE_URL=http://localhost:8080` with the API running to test against it.
+
+### CI
+
+[`admin.yml`](../../.github/workflows/admin.yml) runs on every pull request and on pushes to `main`, only when `apps/admin/` or the workflow changes:
+
+| Job                    | Runs                                                                     |
+| ---------------------- | ------------------------------------------------------------------------ |
+| Lint, format and types | `npm run lint`, `npm run format:check`, `npm run typecheck`              |
+| Tests and coverage     | `npm run test:coverage`                                                  |
+| E2E                    | Playwright against a production build; the report is uploaded on failure |
+| `admin-gate`           | Always; the required check in `main` branch protection                   |
