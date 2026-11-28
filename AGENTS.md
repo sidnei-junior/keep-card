@@ -39,6 +39,15 @@ The same rule applies to Java: **only Javadoc** on packages (`package-info.java`
 - Tests that need real infrastructure (RabbitMQ via testcontainers-go) go in files tagged `//go:build integration`.
 - Each service's quality gates (linters, coverage minimum) are listed in its README.
 
+## Java testing
+
+- JUnit 5 with AssertJ (both come with Spring Boot's test starter); no other assertion libraries.
+- Use `@ParameterizedTest` when there is more than one scenario for the same behavior.
+- Unit-test domain rules and use cases with in-memory fakes of the ports; no Spring context.
+- Tests that need Spring and PostgreSQL (Testcontainers) are tagged `@Tag("integration")`.
+- Keep `ModularityTests` passing: modules only use each other's public API.
+- Quality gates (formatter, Error Prone, Checkstyle, coverage minimum) are listed in [apps/api/README.md](./apps/api/README.md#quality-gates).
+
 ## Conventions
 
 - **Language:** code, commits, branch names and checklists in English; issue and PR descriptions in English and Brazilian Portuguese (EN + PT-BR).

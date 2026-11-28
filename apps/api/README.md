@@ -53,8 +53,7 @@ Check it at http://localhost:8080/actuator/health. The module structure is at ht
 
 | Command | Description |
 | --- | --- |
-| `./gradlew build` | Compile and run all tests (requires Docker) |
-| `./gradlew test` | Run tests |
+| `./gradlew build` | Compile and run all quality gates (requires Docker) |
 | `./gradlew bootRun` | Run the API |
 | `./gradlew bootTestRun` | Run the API with a Testcontainers PostgreSQL |
 
@@ -72,3 +71,34 @@ src/main/resources/
 ```
 
 Each module is a direct subpackage of `com.keepcard`. Types in the module's root package are its **public API**; subpackages (`domain`, `application`, `infra`, `presentation`) are internal. [`ModularityTests`](./src/test/java/com/keepcard/ModularityTests.java) fails the build if a module reaches into another module's internals.
+
+## Quality gates
+
+Rules every change to the API must meet. `./gradlew check` runs all of them.
+
+| Gate | Tool | Rule |
+| --- | --- | --- |
+| Formatting | [Spotless](https://github.com/diffplug/spotless) with palantir-java-format (Java) and ktlint (`*.gradle.kts`) | No diff; fix with `./gradlew spotlessApply` |
+| Bug patterns | [Error Prone](https://errorprone.info/) | Zero warnings (`-Werror`, with `-Xlint:all`) |
+| Javadoc and style | [Checkstyle](https://checkstyle.org/) ([`config/checkstyle/checkstyle.xml`](./config/checkstyle/checkstyle.xml)) | Javadoc on packages, public types and public methods; zero issues |
+| Module boundaries | Spring Modulith `ApplicationModules.verify()` | No module uses another module's internals |
+| Tests | JUnit 5 + AssertJ | Unit tests without Docker; integration tests tagged `@Tag("integration")` |
+| Coverage | JaCoCo | **≥ 80%** line coverage over `src/main` (unit + integration, `ApiApplication` excluded) |
+
+### Commands
+
+| Command | Description |
+| --- | --- |
+| `./gradlew lint` | Formatting check, Checkstyle and compilation with Error Prone |
+| `./gradlew spotlessApply` | Format code |
+| `./gradlew test` | Unit tests (no Docker) |
+| `./gradlew integrationTest` | Integration tests (requires Docker) |
+| `./gradlew jacocoTestReport` | Coverage report in `build/reports/jacoco/test/html` |
+| `./gradlew check` | Everything above plus the coverage minimum |
+
+### Test types
+
+| Type | Scope | Needs Docker |
+| --- | --- | --- |
+| Unit | Domain rules and use cases with in-memory fakes; module structure (`ModularityTests`) | No |
+| Integration | Spring context, HTTP endpoints and persistence against PostgreSQL via Testcontainers, tagged `@Tag("integration")` | Yes |

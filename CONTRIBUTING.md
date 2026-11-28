@@ -85,9 +85,9 @@ lefthook install
 
 | Hook | What it runs | When |
 | --- | --- | --- |
-| `pre-commit` | `task lint` in each affected service | Only if the commit has `.go` files from that service |
+| `pre-commit` | `./gradlew lint` (API) and `task lint` (Go service) | Only if the commit has `.java`/`.kts` (API) or `.go` files from that app |
 | `commit-msg` | [Conventional Commits check](./.lefthook/commit-msg/conventional-commits.sh), header ≤ 72 characters | Always (`Merge`, `Revert`, `fixup!` and `squash!` are allowed) |
-| `pre-push` | `task test` (unit tests) in each affected service | Only if the pushed commits touch `.go` files from that service |
+| `pre-push` | Unit tests: `./gradlew test` (API) and `task test` (Go service) | Only if the pushed commits touch files of that app |
 
 Integration tests are not run by hooks, since they need Docker; CI runs them.
 
