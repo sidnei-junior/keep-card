@@ -29,4 +29,12 @@ public interface AccountRepository {
      * @return the account, if any
      */
     Optional<Account> findById(UUID id);
+
+    /**
+     * Finds the account linked to a Google account.
+     *
+     * @param googleSubject Google account id
+     * @return the account, if any
+     */
+    Optional<Account> findByGoogleSubject(String googleSubject);
 }

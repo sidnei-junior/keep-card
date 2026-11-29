@@ -60,6 +60,9 @@ class AuthController extends ChangeNotifier {
   Future<void> logIn({required String email, required String password}) async =>
       _signIn(await _api.logIn(email: email, password: password));
 
+  /// Signs in with a Google ID token; throws [AuthException] on failure.
+  Future<void> signInWithGoogle(String idToken) async => _signIn(await _api.signInWithGoogle(idToken));
+
   /// Forgets the session.
   Future<void> logOut() => _signOutLocally();
 

@@ -5,6 +5,7 @@ String authErrorMessage(AuthError error) => switch (error) {
   AuthError.invalidCredentials => 'E-mail ou senha incorretos.',
   AuthError.emailAlreadyRegistered => 'Este e-mail já tem conta. Que tal entrar?',
   AuthError.unauthorized => 'Sua sessão expirou. Entre de novo.',
+  AuthError.googleFailed => 'Não foi possível entrar com o Google. Tente de novo.',
   AuthError.invalidData => 'Confira os dados informados.',
   AuthError.unavailable => 'Não foi possível conectar. Tente de novo em instantes.',
 };

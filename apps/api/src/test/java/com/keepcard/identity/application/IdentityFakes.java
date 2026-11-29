@@ -37,6 +37,13 @@ final class IdentityFakes {
             return Optional.ofNullable(byId.get(id));
         }
 
+        @Override
+        public Optional<Account> findByGoogleSubject(String googleSubject) {
+            return byId.values().stream()
+                    .filter(account -> googleSubject.equals(account.googleSubject()))
+                    .findFirst();
+        }
+
         int size() {
             return byId.size();
         }

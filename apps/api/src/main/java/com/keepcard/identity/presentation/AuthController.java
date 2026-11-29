@@ -2,7 +2,9 @@ package com.keepcard.identity.presentation;
 
 import com.keepcard.identity.application.GetAccount;
 import com.keepcard.identity.application.LogIn;
+import com.keepcard.identity.application.SignInWithGoogle;
 import com.keepcard.identity.application.SignUp;
+import com.keepcard.identity.presentation.AuthRequests.GoogleSignInRequest;
 import com.keepcard.identity.presentation.AuthRequests.LogInRequest;
 import com.keepcard.identity.presentation.AuthRequests.SignUpRequest;
 import com.keepcard.identity.presentation.AuthResponses.AccountResponse;
@@ -27,6 +29,7 @@ public class AuthController {
     private final SignUp signUp;
     private final LogIn logIn;
     private final GetAccount getAccount;
+    private final SignInWithGoogle signInWithGoogle;
 
     /**
      * Creates the controller.
@@ -34,11 +37,13 @@ public class AuthController {
      * @param signUp sign-up use case
      * @param logIn login use case
      * @param getAccount current account use case
+     * @param signInWithGoogle Google sign-in use case
      */
-    public AuthController(SignUp signUp, LogIn logIn, GetAccount getAccount) {
+    public AuthController(SignUp signUp, LogIn logIn, GetAccount getAccount, SignInWithGoogle signInWithGoogle) {
         this.signUp = signUp;
         this.logIn = logIn;
         this.getAccount = getAccount;
+        this.signInWithGoogle = signInWithGoogle;
     }
 
     /**
@@ -62,6 +67,17 @@ public class AuthController {
     @PostMapping("/login")
     public AuthResponse logIn(@Valid @RequestBody LogInRequest request) {
         return AuthResponse.from(logIn.handle(request.email(), request.password()));
+    }
+
+    /**
+     * Signs in or signs up with a Google ID token obtained by the app.
+     *
+     * @param request the Google ID token
+     * @return the token and the account
+     */
+    @PostMapping("/google")
+    public AuthResponse signInWithGoogle(@Valid @RequestBody GoogleSignInRequest request) {
+        return AuthResponse.from(signInWithGoogle.handle(request.idToken()));
     }
 
     /**

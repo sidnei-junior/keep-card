@@ -92,6 +92,17 @@ class AuthApiTests {
                 .isEqualTo("invalid-credentials");
     }
 
+    @Test
+    void googleSignInAnswersUnavailableWhenNotConfigured() {
+        assertThat(post("/api/auth/google", """
+                        {"idToken": "any"}
+                        """))
+                .hasStatus(HttpStatus.SERVICE_UNAVAILABLE)
+                .bodyJson()
+                .extractingPath("$.code")
+                .isEqualTo("google-sign-in-disabled");
+    }
+
     @ParameterizedTest
     @CsvSource({"''", "Bearer not-a-jwt"})
     void requiresAValidToken(String authorization) {

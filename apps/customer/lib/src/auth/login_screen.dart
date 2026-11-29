@@ -5,18 +5,28 @@ import '../home/home_screen.dart';
 import 'auth_controller.dart';
 import 'auth_form.dart';
 import 'auth_messages.dart';
+import 'google/google_sign_in_gateway.dart';
+import 'google/google_sign_in_section.dart';
 import 'signup_screen.dart';
 
 /// Login with email and password, with a link to create an account.
 class LoginScreen extends StatefulWidget {
   /// Creates the screen.
-  const LoginScreen({super.key, required this.controller, required this.loadStatus});
+  const LoginScreen({
+    super.key,
+    required this.controller,
+    required this.loadStatus,
+    this.google = const DisabledGoogleSignIn(),
+  });
 
   /// Runs the login.
   final AuthController controller;
 
   /// Loads the API status shown at the bottom.
   final Future<ApiStatus> Function() loadStatus;
+
+  /// Google sign-in, hidden when not available.
+  final GoogleSignInGateway google;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -58,6 +68,8 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
       ],
       footer: [
+        GoogleSignInSection(gateway: widget.google, controller: widget.controller),
+        const SizedBox(height: 12),
         TextButton(
           onPressed: () =>
               Navigator.of(context)

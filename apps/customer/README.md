@@ -40,6 +40,7 @@ Values are passed at build time with `--dart-define`.
 | Define | Default | Description |
 | --- | --- | --- |
 | `API_BASE_URL` | `http://localhost:8080` | API base URL (`10.0.2.2` reaches the host from the Android emulator) |
+| `GOOGLE_WEB_CLIENT_ID` | empty | Google OAuth web client id; empty hides "Entrar com Google" ([setup](../../docs/google-sign-in.md)) |
 
 The web app calls the API from the browser, so the API must allow its origin (`CORS_ALLOWED_ORIGIN_PATTERNS` in the [API configuration](../api/README.md#configuration)).
 
@@ -60,7 +61,7 @@ lib/main.dart          entry point
 lib/src/app.dart       MaterialApp with the theme
 lib/src/config.dart    --dart-define settings
 lib/src/api/           API clients
-lib/src/auth/          sign-up, login, session (AuthController) and their screens
+lib/src/auth/          sign-up, login, Google sign-in, session (AuthController) and their screens
 lib/src/home/          home screen
 lib/src/theme/         style guide tokens and ThemeData
 ```
