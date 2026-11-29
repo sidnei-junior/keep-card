@@ -39,7 +39,7 @@ Or, without docker compose, against a throwaway Testcontainers PostgreSQL:
 ./gradlew bootTestRun
 ```
 
-Check it at http://localhost:8080/actuator/health. The module structure is at http://localhost:8080/actuator/modulith.
+Check it at http://localhost:8080/actuator/health.
 
 ## Configuration
 
@@ -49,6 +49,23 @@ Check it at http://localhost:8080/actuator/health. The module structure is at ht
 | `DATABASE_USERNAME` | `keepcard` | Database user |
 | `DATABASE_PASSWORD` | `keepcard` | Database password |
 | `CORS_ALLOWED_ORIGIN_PATTERNS` | `http://localhost:[*]` | Comma-separated origins allowed to call the API from a browser (customer web, admin) |
+| `JWT_SECRET` | development-only value | HMAC key for access tokens, at least 32 bytes. **Must be set in production** |
+| `CUSTOMER_TOKEN_TTL` | `30d` | Lifetime of customer tokens |
+| `ADMIN_TOKEN_TTL` | `12h` | Lifetime of admin tokens |
+
+## Endpoints
+
+Errors use [problem details](https://www.rfc-editor.org/rfc/rfc9457) (`application/problem+json`) with a `code` property.
+
+| Method and path | Auth | Description |
+| --- | --- | --- |
+| `POST /api/auth/signup` | Public | Create a customer account (`name`, `email`, `password` of 8 to 72 characters); returns `accessToken`, `expiresAt` and `account` |
+| `POST /api/auth/login` | Public | Log in with `email` and `password`; same response |
+| `GET /api/auth/me` | Bearer token | The current account |
+| `GET /actuator/health` | Public | Health check |
+| `GET /actuator/modulith` | Admin | Module structure |
+
+Send the token as `Authorization: Bearer <accessToken>`.
 
 ## Commands
 
