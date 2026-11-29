@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keepcard_customer/src/api/health_client.dart';
 import 'package:keepcard_customer/src/home/home_screen.dart';
@@ -25,29 +23,14 @@ void main() {
     }
   });
 
-  group('HomeScreen', () {
-    testWidgets('loads the status once and shows it', (tester) async {
-      final completer = Completer<ApiStatus>();
-      var calls = 0;
+  testWidgets('HomeScreen greets the customer and logs out', (tester) async {
+    var loggedOut = false;
+    await tester.pumpWidget(_wrap(HomeScreen(name: 'Ana', onLogOut: () => loggedOut = true)));
 
-      await tester.pumpWidget(
-        _wrap(
-          HomeScreen(
-            loadStatus: () {
-              calls++;
-              return completer.future;
-            },
-          ),
-        ),
-      );
-      expect(find.text('Verificando API…'), findsOneWidget);
+    expect(find.text('Ana'), findsOneWidget);
+    expect(find.text('Seus carimbos'), findsOneWidget);
 
-      completer.complete(ApiStatus.down);
-      await tester.pumpAndSettle();
-
-      expect(find.text('API offline'), findsOneWidget);
-      expect(find.text('Em construção'), findsOneWidget);
-      expect(calls, 1);
-    });
+    await tester.tap(find.text('Sair'));
+    expect(loggedOut, isTrue);
   });
 }
