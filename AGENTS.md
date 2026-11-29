@@ -4,7 +4,7 @@ Guidelines for AI coding agents working on keep-card. Human contributors follow 
 
 ## Project
 
-Monorepo for a loyalty card platform built as a **modular monolith**: a Spring Boot + Spring Modulith API (`apps/api`), a Next.js admin (`apps/admin`) and a Flutter customer app (`apps/customer`). API modules talk through public APIs and internal events, never through each other's internals or tables. Architecture: [docs/architecture](./docs/architecture/README.md). Decisions: [docs/adr](./docs/adr/). Local infrastructure: [docs/local-setup.md](./docs/local-setup.md).
+Monorepo for a loyalty card platform built as a **modular monolith**: a Spring Boot + Spring Modulith API (`apps/api`), a Next.js admin (`apps/admin`) and a Flutter customer app (`apps/customer`). API modules talk through public APIs and internal events, never through each other's internals or tables. Architecture: [docs/architecture](./docs/architecture/README.md). Decisions: [docs/adr](./docs/adr/). Local infrastructure: [docs/local-setup.md](./docs/local-setup.md). Production: [docs/production.md](./docs/production.md).
 
 `services/notification-service` (Go) is **paused**; do not extend it unless asked.
 
