@@ -41,6 +41,18 @@ Or, without docker compose, against a throwaway Testcontainers PostgreSQL:
 
 Check it at http://localhost:8080/actuator/health.
 
+### Container image
+
+The [Dockerfile](./Dockerfile) builds the boot jar with JDK 25 and runs it on JRE 25 as a non-root user, with the jar split into layers so dependency layers are reused between releases. The JVM uses 75% of the container memory limit and the serial GC; the API fits in a 768 MB container (about 300 MB used at idle). The health check calls `/actuator/health/readiness`.
+
+```bash
+docker build -t keepcard-api .
+docker run --rm -p 8080:8080 -m 768m \
+  -e DATABASE_URL=jdbc:postgresql://host.docker.internal:5432/keepcard \
+  -e JWT_SECRET=<at least 32 bytes> \
+  keepcard-api
+```
+
 ## Configuration
 
 | Variable | Default | Description |
