@@ -52,6 +52,8 @@ Check it at http://localhost:8080/actuator/health.
 | `JWT_SECRET` | development-only value | HMAC key for access tokens, at least 32 bytes. **Must be set in production** |
 | `CUSTOMER_TOKEN_TTL` | `30d` | Lifetime of customer tokens |
 | `ADMIN_TOKEN_TTL` | `12h` | Lifetime of admin tokens |
+| `ADMIN_EMAIL` | empty | Email of the first admin, created at startup if missing |
+| `ADMIN_PASSWORD` | empty | Password of that admin (only used when it is created) |
 
 ## Endpoints
 
@@ -64,6 +66,7 @@ Errors use [problem details](https://www.rfc-editor.org/rfc/rfc9457) (`applicati
 | `GET /api/auth/me` | Bearer token | The current account |
 | `GET /actuator/health` | Public | Health check |
 | `GET /actuator/modulith` | Admin | Module structure |
+| `/api/admin/**` | Admin | Back-office endpoints (from the next milestones) |
 
 Send the token as `Authorization: Bearer <accessToken>`.
 

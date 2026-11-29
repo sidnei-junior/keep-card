@@ -2,6 +2,7 @@ package com.keepcard.identity.infra;
 
 import com.keepcard.identity.application.AccountEvents;
 import com.keepcard.identity.application.AccountRepository;
+import com.keepcard.identity.application.EnsureAdmin;
 import com.keepcard.identity.application.GetAccount;
 import com.keepcard.identity.application.LogIn;
 import com.keepcard.identity.application.PasswordHasher;
@@ -33,5 +34,10 @@ public class IdentityConfiguration {
     @Bean
     GetAccount getAccount(AccountRepository accounts) {
         return new GetAccount(accounts);
+    }
+
+    @Bean
+    EnsureAdmin ensureAdmin(AccountRepository accounts, PasswordHasher passwordHasher, Clock clock) {
+        return new EnsureAdmin(accounts, passwordHasher, clock);
     }
 }

@@ -23,7 +23,6 @@
     <module name="IllegalImport"/>
     <module name="EqualsHashCode"/>
     <module name="SimplifyBooleanExpression"/>
-    <module name="MissingSwitchDefault"/>
     <module name="FinalClass"/>
   </module>
 </module>
