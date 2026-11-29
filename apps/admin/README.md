@@ -37,6 +37,13 @@ Copy `.env.example` to `.env.local` to override defaults.
 
 The admin talks to the API from the server (Server Components and Server Actions), so the API URL is never exposed to the browser.
 
+## Authentication
+
+- `/login` calls `POST /api/auth/login` from a Server Action and accepts only `ADMIN` accounts.
+- The API token is kept in the httpOnly cookie `keepcard_admin_token`, which expires with the token.
+- [`src/proxy.ts`](./src/proxy.ts) sends visitors without the cookie to `/login` (optimistic check); `requireAdmin` in [`src/lib/auth.ts`](./src/lib/auth.ts) validates the token with `GET /api/auth/me` on the server.
+- The first admin is created by the API from `ADMIN_EMAIL` and `ADMIN_PASSWORD` (see [apps/api](../api/README.md#configuration)).
+
 ## Commands
 
 | Command         | Description                |
@@ -49,7 +56,8 @@ The admin talks to the API from the server (Server Components and Server Actions
 ## Project layout
 
 ```
-src/app/          routes (App Router): layout.tsx, page.tsx, globals.css
+src/app/          routes (App Router): (dashboard)/ for logged-in pages, login/, globals.css
+src/proxy.ts      redirects visitors without a session to /login
 src/components/   shared UI (sidebar, API status)
 src/lib/          configuration and API clients
 ```
@@ -79,7 +87,7 @@ Rules every change to the admin must meet. `npm run check` runs all but the E2E 
 | `npm run test:e2e`                        | Playwright E2E (first time: `npx playwright install chromium`) |
 | `npm run check`                           | Lint, format, types and coverage                               |
 
-E2E tests build the app and start it on port 3100. By default they point it at an unreachable API and expect "API offline"; set `E2E_API_BASE_URL=http://localhost:8080` with the API running to test against it.
+E2E tests build the app and start it on port 3100 together with a small mock API ([`e2e/mock-api.mjs`](./e2e/mock-api.mjs)) that knows an admin (`admin@store.test` / `admin-secret`) and a customer. To test against the real API instead, start it with `ADMIN_EMAIL` and `ADMIN_PASSWORD` and set `E2E_API_BASE_URL=http://localhost:8080`, `E2E_ADMIN_EMAIL` and `E2E_ADMIN_PASSWORD`.
 
 ### CI
 

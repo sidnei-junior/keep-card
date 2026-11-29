@@ -1,8 +1,9 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 const upcomingSections = ["Produtos", "Estoque", "Cards", "Compras", "Prêmios"];
 
-export function Sidebar() {
+export function Sidebar({ children }: { children?: ReactNode }) {
   return (
     <nav
       aria-label="Menu principal"
@@ -28,6 +29,7 @@ export function Sidebar() {
           <span className="text-xs font-semibold text-cream/80">em breve</span>
         </span>
       ))}
+      {children ? <div className="mt-auto pt-6">{children}</div> : null}
     </nav>
   );
 }
