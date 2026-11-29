@@ -64,6 +64,7 @@ Errors use [problem details](https://www.rfc-editor.org/rfc/rfc9457) (`applicati
 | `POST /api/auth/signup` | Public | Create a customer account (`name`, `email`, `password` of 8 to 72 characters); returns `accessToken`, `expiresAt` and `account` |
 | `POST /api/auth/login` | Public | Log in with `email` and `password`; same response |
 | `GET /api/auth/me` | Bearer token | The current account |
+| `GET /api/customers/me` | Bearer token | The customer profile created at sign-up (`id`, `name`); 404 for a moment right after sign-up |
 | `GET /actuator/health` | Public | Health check |
 | `GET /actuator/modulith` | Admin | Module structure |
 | `/api/admin/**` | Admin | Back-office endpoints (from the next milestones) |
