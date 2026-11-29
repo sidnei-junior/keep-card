@@ -89,6 +89,10 @@ tasks.named("checkstyleTest") {
     enabled = false
 }
 
+tasks.bootJar {
+    archiveFileName = "api.jar"
+}
+
 tasks.test {
     useJUnitPlatform {
         excludeTags(integrationTag)
