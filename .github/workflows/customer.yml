@@ -10,7 +10,7 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   FLUTTER_VERSION: 3.50.1
@@ -100,6 +100,47 @@ jobs:
           cache: true
       - run: flutter build web
       - run: flutter build apk --debug
+
+  pages-build:
+    name: Build for GitHub Pages
+    needs: [changes, analyze, test, integration, build]
+    if: github.event_name == 'push' && needs.changes.outputs.customer == 'true' && vars.API_HOST != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - name: Build the release web app
+        env:
+          API_HOST: ${{ vars.API_HOST }}
+          GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
+          BASE_HREF: /${{ github.event.repository.name }}/
+        run: >-
+          flutter build web --release --base-href "$BASE_HREF"
+          --dart-define=API_BASE_URL="https://$API_HOST"
+          --dart-define=GOOGLE_WEB_CLIENT_ID="$GOOGLE_WEB_CLIENT_ID"
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: apps/customer/build/web
+
+  pages-deploy:
+    name: Deploy to GitHub Pages
+    needs: pages-build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: deploy-pages
+      cancel-in-progress: false
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
 
   customer-gate:
     name: customer-gate
