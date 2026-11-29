@@ -110,3 +110,4 @@ That expects "API offline" on the login screen. To test against the running API,
 | Integration (Chrome) | `flutter drive` on headless Chrome, expecting "API offline" |
 | Build web and Android | `flutter build web` and `flutter build apk --debug` |
 | `customer-gate` | Always; the required check in `main` branch protection |
+| Build for GitHub Pages / Deploy to GitHub Pages | On pushes to `main` after every other job passes: a release web build with `--base-href /keep-card/`, `API_BASE_URL=https://<API_HOST>` and `GOOGLE_WEB_CLIENT_ID`, published to https://sidnei-junior.github.io/keep-card/. Skipped until the `API_HOST` repository variable exists ([production guide](../../docs/production.md)) |
