@@ -12,12 +12,12 @@ flowchart LR
   customer[customer<br/>Flutter mobile + web] -- HTTP --> api
   subgraph api[api — Spring Boot + Spring Modulith]
     identity
-    inventory
+    catalog
     card
   end
-  card -- public API --> inventory
+  card -- public API --> catalog
   card -- public API --> identity
-  card -. events .-> inventory
+  identity -. events .-> card
   api --> db[(PostgreSQL)]
 ```
 
@@ -30,8 +30,8 @@ flowchart LR
 | App | Path | Stack | Users |
 | --- | --- | --- | --- |
 | `api` | `apps/api` | Java, Spring Boot, Spring Modulith, PostgreSQL | — |
-| `admin` | `apps/admin` | Next.js + React | Store staff: products, stock, cards, purchases, rewards |
-| `customer` | `apps/customer` | Flutter (mobile + web) | Customers: sign up, check stamps, redeem rewards |
+| `admin` | `apps/admin` | Next.js + React | Store staff: products, cards, purchases, redemptions |
+| `customer` | `apps/customer` | Flutter (mobile + web) | Customers: sign up, check stamps, see the rewards they can get |
 
 `services/notification-service` (Go) is **paused**; see [ADR 0001](../adr/0001-notification-service-language.md).
 
@@ -48,27 +48,28 @@ Accounts and authentication.
 - The first admin account is created from environment variables when the API starts.
 - Publishes `AccountRegistered` (account id, name, email) when a customer account is created.
 
-### inventory
+### catalog
 
-Product catalog and stock.
+The products the store sells. There is **no stock control**: the store only registers products and, on each purchase, how many units were bought. See [ADR 0005](../adr/0005-catalog-without-stock.md).
 
-- Product fields include `stampValue`: how much of a stamp one unit is worth, in **hundredths of a stamp** (`100` = 1 stamp, `70` = 0.7 stamp).
-- Stock decreases when a purchase is registered or a reward is redeemed, and is adjusted when a purchase is edited.
+- A **Product** has a `name`, a `price` in **cents** (`650` = R$ 6.50), a `stampValue` and an `active` flag; inactive products cannot be added to new purchases.
+- `stampValue` is how much of a stamp one unit earns, in **hundredths of a stamp** (`100` = 1 stamp, `70` = 0.7 stamp).
+- `rewardCost` is optional: when set, the product **is a reward** and costs that many stamps (in hundredths too); when empty, it cannot be redeemed. Each product has its own cost.
 
 ### card
 
-The core domain: customers, cards, purchases, the stamp ledger, rewards and redemptions. They live in one module so the stamp balance can be checked and updated in a single transaction.
+The core domain: customers, cards, purchases, the stamp ledger and redemptions. They live in one module so the stamp balance can be checked and updated in a single transaction.
 
 - **Customers** are the people the store knows, with a `name` and an optional `accountId`:
   - A customer **with an account** is created when `AccountRegistered` arrives.
   - An **anonymous customer** (no account) is created by an admin when issuing a card: a card always needs at least a customer name.
   - **Linking:** an admin links an anonymous customer to an existing account; the customer keeps its history and records `accountId` and `linkedAt`. An account can therefore have several customers (its own plus any linked anonymous ones).
 - **Cards** have a unique `number` and belong to a customer (one customer, many cards).
-- **Purchases** are registered on a card. Each one credits `sum(stampValue × quantity)` stamps. Purchases are **editable** (e.g. a product was exchanged).
+- **Purchases** are registered by an admin on a card, with items (product + quantity). Each one credits `sum(stampValue × quantity)` stamps. Items keep a **copy** of the product price and `stampValue` at purchase time, so later catalog changes do not rewrite history or reports. Purchases are **editable** (e.g. a product was exchanged).
 - **Stamp ledger:** every change is an entry linked to its card — credit (purchase), reversal (purchase edit) or debit (redemption). Entries are never overwritten.
 - **Balance** belongs to the **account**: the sum of the ledger entries of all cards of all customers linked to it. An anonymous customer's balance is the sum of its own cards.
-- **Rewards** point to an inventory product and have a stamp cost.
-- **Redemptions** are only allowed for customers linked to an account and with enough balance.
+- **Rewards** are the catalog products with a `rewardCost`. The customer app lists the ones the customer can afford.
+- **Redemptions** are made by an **admin** in the admin app (the customer shows the app at the counter); they are only allowed for customers linked to an account and with enough balance, and debit `rewardCost` from the ledger.
 
 ```mermaid
 erDiagram
@@ -96,17 +97,14 @@ Use cases receive their dependencies through the constructor, typed by the ports
 
 | Style | When | Example |
 | --- | --- | --- |
-| **Direct call** through the other module's public API | The caller needs an answer | `card` reads a product's `stampValue` from `inventory` |
-| **Internal event** (Spring application events) | Side effects in another module | `card` publishes `PurchaseRegistered`; `inventory` decreases stock |
+| **Direct call** through the other module's public API | The caller needs an answer | `card` reads a product's price, `stampValue` and `rewardCost` from `catalog` |
+| **Internal event** (Spring application events) | Side effects in another module | `identity` publishes `AccountRegistered`; `card` creates the customer |
 
 Events are published inside the transaction and stored by Spring Modulith's **event publication registry** (outbox), so a listener failure does not lose the event.
 
 | Event | Publisher | Listener | Effect |
 | --- | --- | --- | --- |
 | `AccountRegistered` | `identity` | `card` | Create the account's customer |
-| `PurchaseRegistered` | `card` | `inventory` | Decrease stock |
-| `PurchaseUpdated` | `card` | `inventory` | Adjust stock by the difference |
-| `RewardRedeemed` | `card` | `inventory` | Decrease stock of the reward product |
 
 **Event naming convention:** `<Entity><PastTenseVerb>`, e.g. `PurchaseRegistered`.
 
@@ -123,4 +121,7 @@ Module boundaries are verified by a test with `ApplicationModules.verify()`: acc
 | Block purchase edits that would make the balance negative | Rewards already redeemed cannot be taken back. |
 | Balance per account, not per card | Linking an anonymous customer adds its stamps to what the account already has. |
 | Account (identity) separate from Customer (card) | Customers can collect stamps before creating an account; identity stays focused on authentication. |
+| No stock control | The store only needs stamps; products are registered and purchases record quantities. See [ADR 0005](../adr/0005-catalog-without-stock.md). |
+| Price and `stampValue` copied into purchase items | History and future recurrence reports stay correct after catalog changes. |
+| Redemption done by the admin | No "ghost" redemptions: stamps are only debited when the product is handed over. |
 | JWT signed by the API | Same mechanism for the mobile app, the web app and the admin; Google sign-in exchanges a Google ID token for our JWT. |
