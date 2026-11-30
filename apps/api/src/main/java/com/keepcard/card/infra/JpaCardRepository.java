@@ -1,0 +1,39 @@
+package com.keepcard.card.infra;
+
+import com.keepcard.card.application.CardRepository;
+import com.keepcard.card.domain.Card;
+import java.util.List;
+import org.springframework.stereotype.Repository;
+
+/** {@link CardRepository} backed by PostgreSQL through JPA, with numbers from {@code card_number_seq}. */
+@Repository
+public class JpaCardRepository implements CardRepository {
+
+    private final CardJpaRepository jpa;
+
+    /**
+     * Creates the repository.
+     *
+     * @param jpa Spring Data repository
+     */
+    public JpaCardRepository(CardJpaRepository jpa) {
+        this.jpa = jpa;
+    }
+
+    @Override
+    public long nextNumber() {
+        return jpa.nextNumber();
+    }
+
+    @Override
+    public void save(Card card) {
+        jpa.save(CardEntity.from(card));
+    }
+
+    @Override
+    public List<Card> findAll() {
+        return jpa.findAllByOrderByNumberDesc().stream()
+                .map(CardEntity::toDomain)
+                .toList();
+    }
+}
