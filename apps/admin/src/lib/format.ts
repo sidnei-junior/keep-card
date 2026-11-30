@@ -32,3 +32,15 @@ export function parseHundredths(text: string): number | undefined {
   const [whole, fraction = ""] = trimmed.split(/[.,]/u);
   return Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
 }
+
+const cardNumberDigits = 5;
+const date = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeZone: "America/Sao_Paulo" });
+
+/** Card numbers are sequential; `42` reads as `#00042`, longer numbers keep all their digits. */
+export function formatCardNumber(cardNumber: number): string {
+  return `#${String(cardNumber).padStart(cardNumberDigits, "0")}`;
+}
+
+export function formatDate(isoInstant: string): string {
+  return date.format(new Date(isoInstant));
+}

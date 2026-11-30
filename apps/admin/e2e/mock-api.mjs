@@ -20,6 +20,21 @@ const products = new Map(
   ].map((product) => [product.id, product]),
 );
 
+const cards = [
+  {
+    id: "k-2",
+    number: 2,
+    issuedAt: "2026-11-30T15:00:00Z",
+    customer: { id: "c-1", name: "Ana", email: "ana@example.com", anonymous: false },
+  },
+  {
+    id: "k-1",
+    number: 1,
+    issuedAt: "2026-11-29T15:00:00Z",
+    customer: { id: "c-9", name: "Bia Balcão", email: null, anonymous: true },
+  },
+];
+
 const tokens = new Map(Object.values(accounts).map(({ account }) => [`token-${account.id}`, account]));
 
 function send(response, status, body) {
@@ -60,6 +75,9 @@ createServer(async (request, response) => {
     if (account.role !== "ADMIN") {
       return send(response, 403, { status: 403 });
     }
+  }
+  if (request.method === "GET" && request.url === "/api/admin/cards") {
+    return send(response, 200, cards);
   }
   if (request.method === "GET" && request.url === "/api/admin/products") {
     return send(response, 200, [...products.values()]);

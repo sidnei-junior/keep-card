@@ -6,9 +6,10 @@ import { NavLink, NavLinks, type NavSection } from "./nav-link";
 const sections: NavSection[] = [
   { href: "/", label: "Painel" },
   { href: "/products", label: "Produtos" },
+  { href: "/cards", label: "Cards" },
 ];
 
-const upcomingSections = ["Cards", "Compras", "Resgates"];
+const upcomingSections = ["Compras", "Resgates"];
 
 export function Sidebar({ children }: { children?: ReactNode }) {
   return (

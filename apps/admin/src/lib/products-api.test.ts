@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ApiUnavailableError, getProduct, listProducts, saveProduct } from "./products-api";
+import { ApiUnavailableError } from "./admin-api";
+import { getProduct, listProducts, saveProduct } from "./products-api";
 import { readSessionToken } from "./session";
 
 vi.mock("server-only", () => ({}));

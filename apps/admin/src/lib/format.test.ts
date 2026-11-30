@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatPrice, formatPriceInput, formatStamps, parseHundredths } from "./format";
+import { formatCardNumber, formatDate, formatPrice, formatPriceInput, formatStamps, parseHundredths } from "./format";
 
 describe("formatPrice", () => {
   it.each([
@@ -47,5 +47,24 @@ describe("parseHundredths", () => {
 
   it.each(["", "abc", "-1", "3,555", "1.234,56", "3,", ",5"])("rejects %j", (text) => {
     expect(parseHundredths(text)).toBeUndefined();
+  });
+});
+
+describe("formatCardNumber", () => {
+  it.each([
+    { cardNumber: 1, text: "#00001" },
+    { cardNumber: 42, text: "#00042" },
+    { cardNumber: 123456, text: "#123456" },
+  ])("formats $cardNumber as $text", ({ cardNumber, text }) => {
+    expect(formatCardNumber(cardNumber)).toBe(text);
+  });
+});
+
+describe("formatDate", () => {
+  it.each([
+    { instant: "2026-11-30T15:00:00Z", text: "30/11/2026" },
+    { instant: "2026-12-01T02:00:00Z", text: "30/11/2026" },
+  ])("shows $instant in Brazilian time as $text", ({ instant, text }) => {
+    expect(formatDate(instant)).toBe(text);
   });
 });
