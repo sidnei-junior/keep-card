@@ -31,4 +31,13 @@ public interface CustomerRepository {
      * @return the customers that exist, in no particular order
      */
     List<Customer> findAllById(Collection<UUID> ids);
+
+    /**
+     * Finds customers whose name contains the query, ignoring case, in alphabetical order.
+     *
+     * @param query part of the name, taken literally
+     * @param limit most results
+     * @return the customers
+     */
+    List<Customer> searchByName(String query, int limit);
 }

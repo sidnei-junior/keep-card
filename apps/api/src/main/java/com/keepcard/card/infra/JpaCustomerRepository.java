@@ -4,8 +4,10 @@ import com.keepcard.card.application.CustomerRepository;
 import com.keepcard.card.domain.Customer;
 import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Repository;
 
 /** {@link CustomerRepository} backed by PostgreSQL through JPA. */
@@ -36,5 +38,17 @@ public class JpaCustomerRepository implements CustomerRepository {
     @Override
     public List<Customer> findAllById(Collection<UUID> ids) {
         return jpa.findAllById(ids).stream().map(CustomerEntity::toDomain).toList();
+    }
+
+    @Override
+    public List<Customer> searchByName(String query, int limit) {
+        var escaped = query.strip()
+                .toLowerCase(Locale.ROOT)
+                .replace("\\", "\\\\")
+                .replace("%", "\\%")
+                .replace("_", "\\_");
+        return jpa.searchByName("%" + escaped + "%", Limit.of(limit)).stream()
+                .map(CustomerEntity::toDomain)
+                .toList();
     }
 }

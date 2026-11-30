@@ -6,6 +6,7 @@ import com.keepcard.card.application.CustomerRepository;
 import com.keepcard.card.application.GetAccountCustomer;
 import com.keepcard.card.application.IssueCard;
 import com.keepcard.card.application.ListCards;
+import com.keepcard.card.application.SearchCustomers;
 import com.keepcard.identity.AccountDirectory;
 import java.time.Clock;
 import org.springframework.context.annotation.Bean;
@@ -33,5 +34,10 @@ public class CardConfiguration {
     @Bean
     ListCards listCards(CardRepository cards, CustomerRepository customers, AccountDirectory accounts) {
         return new ListCards(cards, customers, accounts);
+    }
+
+    @Bean
+    SearchCustomers searchCustomers(CustomerRepository customers, AccountDirectory accounts) {
+        return new SearchCustomers(customers, accounts);
     }
 }

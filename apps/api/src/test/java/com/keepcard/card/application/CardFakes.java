@@ -9,6 +9,7 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -37,6 +38,16 @@ final class CardFakes {
         @Override
         public List<Customer> findAllById(Collection<UUID> ids) {
             return ids.stream().map(byId::get).filter(Objects::nonNull).toList();
+        }
+
+        @Override
+        public List<Customer> searchByName(String query, int limit) {
+            var needle = query.strip().toLowerCase(Locale.ROOT);
+            return byId.values().stream()
+                    .filter(customer -> customer.name().toLowerCase(Locale.ROOT).contains(needle))
+                    .sorted(Comparator.comparing(customer -> customer.name().toLowerCase(Locale.ROOT)))
+                    .limit(limit)
+                    .toList();
         }
     }
 
