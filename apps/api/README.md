@@ -79,9 +79,12 @@ Errors use [problem details](https://www.rfc-editor.org/rfc/rfc9457) (`applicati
 | `POST /api/auth/google` | Public | Sign in or sign up with a Google `idToken`; same response. `503` when Google sign-in is not configured |
 | `GET /api/auth/me` | Bearer token | The current account |
 | `GET /api/customers/me` | Bearer token | The customer profile created at sign-up (`id`, `name`); 404 for a moment right after sign-up |
+| `GET /api/admin/products` | Admin | Every product, active ones first, then by name |
+| `GET /api/admin/products/{id}` | Admin | One product; `404 product-not-found` |
+| `POST /api/admin/products` | Admin | Create a product (`name`, `price` in cents, `stampValue` in hundredths of a stamp, optional `rewardCost` in hundredths of a stamp, `active`); `201` with `Location`. `409 product-name-taken` when the name is in use, ignoring case |
+| `PUT /api/admin/products/{id}` | Admin | Replace a product's fields, same body; products are deactivated, never deleted |
 | `GET /actuator/health` | Public | Health check |
 | `GET /actuator/modulith` | Admin | Module structure |
-| `/api/admin/**` | Admin | Back-office endpoints (from the next milestones) |
 
 Send the token as `Authorization: Bearer <accessToken>`.
 
