@@ -22,7 +22,7 @@ test("visitors are sent to the login page", async ({ page }) => {
 test("admin logs in, sees the dashboard and logs out", async ({ page }) => {
   await logIn(page, admin.email, admin.password);
 
-  await expect(page.getByRole("heading", { level: 1, name: "Painel" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Painel", exact: true })).toBeVisible();
   await expect(page.getByRole("status")).toHaveText("API online");
   await expect(page.getByTestId("admin-name")).toBeVisible();
 

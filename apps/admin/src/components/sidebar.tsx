@@ -1,9 +1,9 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { type ReactNode, Suspense } from "react";
 
-import { NavLink } from "./nav-link";
+import { NavLink, NavLinks, type NavSection } from "./nav-link";
 
-const sections = [
+const sections: NavSection[] = [
   { href: "/", label: "Painel" },
   { href: "/products", label: "Produtos" },
 ];
@@ -19,11 +19,13 @@ export function Sidebar({ children }: { children?: ReactNode }) {
       <Link href="/" className="px-3 pb-6 font-display text-[26px] font-bold text-cream no-underline">
         keep·card
       </Link>
-      {sections.map(({ href, label }) => (
-        <NavLink key={href} href={href}>
-          {label}
-        </NavLink>
-      ))}
+      <Suspense
+        fallback={sections.map((section) => (
+          <NavLink key={section.href} section={section} current={false} />
+        ))}
+      >
+        <NavLinks sections={sections} />
+      </Suspense>
       {upcomingSections.map((section) => (
         <span
           key={section}
