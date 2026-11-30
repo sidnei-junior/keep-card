@@ -4,7 +4,7 @@ Each folder is one deployable app of the modular monolith. See [docs/architectur
 
 | Folder | Stack | Description |
 | --- | --- | --- |
-| `api` | Java, Spring Boot, Spring Modulith | Backend: `identity`, `inventory` and `card` modules |
+| `api` | Java, Spring Boot, Spring Modulith | Backend: `identity`, `catalog` and `card` modules |
 | `admin` | Next.js + React | Back office for store staff |
 | `customer` | Flutter (mobile + web) | Customer app |
 

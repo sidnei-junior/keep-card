@@ -99,8 +99,8 @@ Send the token as `Authorization: Bearer <accessToken>`.
 src/main/java/com/keepcard/
   ApiApplication.java   entry point
   identity/             module: users, roles, authentication
-  inventory/            module: products, stamp value, stock
-  card/                 module: cards, purchases, stamp ledger, rewards, redemptions
+  catalog/              module: products, price, stamp value, reward cost
+  card/                 module: customers, cards, purchases, stamp ledger, redemptions
 src/main/resources/
   application.yml
   db/migration/         Flyway migrations

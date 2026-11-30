@@ -18,7 +18,7 @@ Mocks: [style mocks canvas](https://claude.ai/artifact/UuJf2sGjHmKV1bYhJqhQ4F) (
 | `accent-soft` | `#F1DCC8` | Badges and chips on light surfaces |
 | `on-accent` | `#FFF8EE` | Text and icons on `accent` |
 | `sidebar` | `#4A2C1D` | Admin navigation background |
-| `alert` | `#A3401A` | Low stock, errors |
+| `alert` | `#A3401A` | Errors and warnings |
 | `success` | `#5B6E4A` | Success states |
 
 Text must keep a 4.5:1 contrast ratio; `ink-muted` is the lightest color allowed for text on `cream` or `surface`.
