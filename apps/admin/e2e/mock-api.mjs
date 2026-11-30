@@ -69,6 +69,23 @@ createServer(async (request, response) => {
     const product = products.get(productId);
     return product ? send(response, 200, product) : send(response, 404, { status: 404, code: "product-not-found" });
   }
+  const creating = request.method === "POST" && request.url === "/api/admin/products";
+  if (creating || (request.method === "PUT" && productId)) {
+    const id = creating ? `p-${products.size + 1}` : productId;
+    if (!creating && !products.has(id)) {
+      return send(response, 404, { status: 404, code: "product-not-found" });
+    }
+    const { name, price, stampValue, rewardCost = null, active } = await readJson(request);
+    const nameTaken = [...products.values()].some(
+      (product) => product.id !== id && product.name.toLowerCase() === name.trim().toLowerCase(),
+    );
+    if (nameTaken) {
+      return send(response, 409, { status: 409, code: "product-name-taken" });
+    }
+    const product = { id, name: name.trim(), price, stampValue, rewardCost, active };
+    products.set(id, product);
+    return send(response, creating ? 201 : 200, product);
+  }
   return send(response, 404, { status: 404 });
 }).listen(port, () => {
   process.stdout.write(`mock API listening on ${port}\n`);

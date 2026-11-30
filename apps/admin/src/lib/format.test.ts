@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatPrice, formatStamps } from "./format";
+import { formatPrice, formatPriceInput, formatStamps, parseHundredths } from "./format";
 
 describe("formatPrice", () => {
   it.each([
@@ -20,5 +20,32 @@ describe("formatStamps", () => {
     { hundredths: 1025, text: "10,25" },
   ])("formats $hundredths hundredths as $text", ({ hundredths, text }) => {
     expect(formatStamps(hundredths)).toBe(text);
+  });
+});
+
+describe("formatPriceInput", () => {
+  it.each([
+    { cents: 0, text: "0,00" },
+    { cents: 350, text: "3,50" },
+    { cents: 123456, text: "1234,56" },
+  ])("formats $cents cents as $text", ({ cents, text }) => {
+    expect(formatPriceInput(cents)).toBe(text);
+  });
+});
+
+describe("parseHundredths", () => {
+  it.each([
+    { text: "0", value: 0 },
+    { text: "3", value: 300 },
+    { text: "3,5", value: 350 },
+    { text: "3.50", value: 350 },
+    { text: " 0,7 ", value: 70 },
+    { text: "1234,56", value: 123456 },
+  ])("reads $text as $value", ({ text, value }) => {
+    expect(parseHundredths(text)).toBe(value);
+  });
+
+  it.each(["", "abc", "-1", "3,555", "1.234,56", "3,", ",5"])("rejects %j", (text) => {
+    expect(parseHundredths(text)).toBeUndefined();
   });
 });

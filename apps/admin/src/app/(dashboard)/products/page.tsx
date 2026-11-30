@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 
 import { ProductTable } from "@/components/product-table";
@@ -36,9 +37,19 @@ function ProductListFallback() {
 export default function ProductsPage() {
   return (
     <>
-      <div className="flex flex-col gap-1">
-        <h1 className="font-display text-4xl font-bold">Produtos</h1>
-        <p className="text-ink-muted">Preço, carimbos por unidade e quais produtos podem ser resgatados como prêmio.</p>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-col gap-1">
+          <h1 className="font-display text-4xl font-bold">Produtos</h1>
+          <p className="text-ink-muted">
+            Preço, carimbos por unidade e quais produtos podem ser resgatados como prêmio.
+          </p>
+        </div>
+        <Link
+          href="/products/new"
+          className="inline-flex min-h-12 items-center rounded-full bg-accent px-6 font-extrabold text-on-accent no-underline hover:bg-accent-strong"
+        >
+          Novo produto
+        </Link>
       </div>
       <Suspense fallback={<ProductListFallback />}>
         <ProductList />
