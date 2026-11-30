@@ -1,0 +1,68 @@
+import Link from "next/link";
+
+import { formatPrice, formatStamps } from "@/lib/format";
+import type { Product } from "@/lib/products-api";
+
+const headerClass = "px-4 py-3 text-left text-sm font-extrabold text-ink-muted";
+const cellClass = "border-t border-line px-4 py-3";
+
+export function ProductTable({ products }: { products: Product[] }) {
+  if (products.length === 0) {
+    return (
+      <section className="rounded-card border border-line bg-surface p-6">
+        <h2 className="font-display text-xl font-bold">Nenhum produto ainda</h2>
+        <p className="mt-1 text-ink-muted">Cadastre o primeiro produto para lançar compras e prêmios.</p>
+      </section>
+    );
+  }
+  return (
+    <div className="overflow-x-auto rounded-card border border-line bg-surface">
+      <table className="w-full border-collapse">
+        <thead>
+          <tr>
+            <th scope="col" className={headerClass}>
+              Nome
+            </th>
+            <th scope="col" className={`${headerClass} text-right`}>
+              Preço
+            </th>
+            <th scope="col" className={`${headerClass} text-right`}>
+              Carimbos
+            </th>
+            <th scope="col" className={`${headerClass} text-right`}>
+              Prêmio
+            </th>
+            <th scope="col" className={headerClass}>
+              Status
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {products.map((product) => (
+            <tr key={product.id} className={product.active ? undefined : "text-ink-muted"}>
+              <th scope="row" className={`${cellClass} text-left font-bold`}>
+                <Link href={`/products/${product.id}`} className="text-accent hover:text-accent-strong">
+                  {product.name}
+                </Link>
+              </th>
+              <td className={`${cellClass} text-right tabular-nums`}>{formatPrice(product.price)}</td>
+              <td className={`${cellClass} text-right tabular-nums`}>{formatStamps(product.stampValue)}</td>
+              <td className={`${cellClass} text-right tabular-nums`}>
+                {product.rewardCost === null ? "—" : `${formatStamps(product.rewardCost)} carimbos`}
+              </td>
+              <td className={cellClass}>
+                <span
+                  className={`inline-flex rounded-full px-3 py-1 text-sm font-bold ${
+                    product.active ? "bg-accent-soft text-ink" : "border border-line text-ink-muted"
+                  }`}
+                >
+                  {product.active ? "Ativo" : "Inativo"}
+                </span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}

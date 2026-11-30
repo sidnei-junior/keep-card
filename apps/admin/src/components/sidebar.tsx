@@ -1,7 +1,14 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-const upcomingSections = ["Produtos", "Estoque", "Cards", "Compras", "Prêmios"];
+import { NavLink } from "./nav-link";
+
+const sections = [
+  { href: "/", label: "Painel" },
+  { href: "/products", label: "Produtos" },
+];
+
+const upcomingSections = ["Cards", "Compras", "Resgates"];
 
 export function Sidebar({ children }: { children?: ReactNode }) {
   return (
@@ -12,13 +19,11 @@ export function Sidebar({ children }: { children?: ReactNode }) {
       <Link href="/" className="px-3 pb-6 font-display text-[26px] font-bold text-cream no-underline">
         keep·card
       </Link>
-      <Link
-        href="/"
-        aria-current="page"
-        className="flex min-h-11 items-center rounded-xl bg-cream px-3 font-extrabold text-sidebar no-underline"
-      >
-        Painel
-      </Link>
+      {sections.map(({ href, label }) => (
+        <NavLink key={href} href={href}>
+          {label}
+        </NavLink>
+      ))}
       {upcomingSections.map((section) => (
         <span
           key={section}
