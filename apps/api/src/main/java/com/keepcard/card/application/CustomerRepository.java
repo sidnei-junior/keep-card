@@ -1,6 +1,8 @@
 package com.keepcard.card.application;
 
 import com.keepcard.card.domain.Customer;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -21,4 +23,12 @@ public interface CustomerRepository {
      * @return the customer, if any
      */
     Optional<Customer> findById(UUID id);
+
+    /**
+     * Finds several customers in one query.
+     *
+     * @param ids customer ids
+     * @return the customers that exist, in no particular order
+     */
+    List<Customer> findAllById(Collection<UUID> ids);
 }

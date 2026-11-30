@@ -29,10 +29,11 @@ class CardPersistenceTests {
     @Test
     void issuedCardsGetIncreasingNumbersAndAreStoredWithTheirCustomer() {
         var first = issueCard.toNewCustomer("Bia");
-        var second = issueCard.toCustomer(first.customer().id());
+        var second = issueCard.toCustomer(first.owner().customer().id());
 
         assertThat(second.card().number()).isGreaterThan(first.card().number());
-        assertThat(customers.findById(first.customer().id())).contains(first.customer());
+        assertThat(customers.findById(first.owner().customer().id()))
+                .contains(first.owner().customer());
         assertThat(cards.findAll()).contains(first.card(), second.card());
         assertThat(cards.findAll().indexOf(second.card()))
                 .isLessThan(cards.findAll().indexOf(first.card()));

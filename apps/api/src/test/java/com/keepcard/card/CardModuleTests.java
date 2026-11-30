@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.keepcard.TestcontainersConfiguration;
 import com.keepcard.card.application.CustomerRepository;
+import com.keepcard.identity.AccountDirectory;
 import com.keepcard.identity.AccountRegistered;
 import java.util.UUID;
 import org.junit.jupiter.api.Tag;
@@ -12,6 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
 import org.springframework.modulith.test.ApplicationModuleTest;
 import org.springframework.modulith.test.Scenario;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 @Tag("integration")
 @ApplicationModuleTest
@@ -20,6 +22,9 @@ class CardModuleTests {
 
     @Autowired
     private CustomerRepository customers;
+
+    @MockitoBean
+    private AccountDirectory accounts;
 
     @Test
     void createsTheCustomerWhenAnAccountIsRegistered(Scenario scenario) {

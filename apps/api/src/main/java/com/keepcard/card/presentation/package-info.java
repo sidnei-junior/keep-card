@@ -1,4 +1,4 @@
-/** Card HTTP API for customers under {@code /api/customers}. */
+/** Card HTTP API: customers under {@code /api/customers}, admins under {@code /api/admin/cards}. */
 @NullMarked
 package com.keepcard.card.presentation;
 

@@ -2,7 +2,9 @@ package com.keepcard.card.application;
 
 import com.keepcard.card.domain.Card;
 import com.keepcard.card.domain.Customer;
+import com.keepcard.identity.AccountDirectory;
 import java.time.Clock;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -11,6 +13,7 @@ public class IssueCard {
 
     private final CardRepository cards;
     private final CustomerRepository customers;
+    private final AccountDirectory accounts;
     private final Clock clock;
 
     /**
@@ -18,11 +21,13 @@ public class IssueCard {
      *
      * @param cards card storage
      * @param customers customer storage
+     * @param accounts identity's account directory, for the owner's email
      * @param clock time source
      */
-    public IssueCard(CardRepository cards, CustomerRepository customers, Clock clock) {
+    public IssueCard(CardRepository cards, CustomerRepository customers, AccountDirectory accounts, Clock clock) {
         this.cards = cards;
         this.customers = customers;
+        this.accounts = accounts;
         this.clock = clock;
     }
 
@@ -34,7 +39,7 @@ public class IssueCard {
      * @throws CustomerNotFoundException when the id does not exist
      */
     @Transactional
-    public IssuedCard toCustomer(UUID customerId) {
+    public CardWithOwner toCustomer(UUID customerId) {
         var customer = customers.findById(customerId).orElseThrow(() -> new CustomerNotFoundException(customerId));
         return issue(customer);
     }
@@ -46,23 +51,16 @@ public class IssueCard {
      * @return the card and its new owner
      */
     @Transactional
-    public IssuedCard toNewCustomer(String name) {
+    public CardWithOwner toNewCustomer(String name) {
         var customer = Customer.anonymous(name, clock.instant());
         customers.save(customer);
         return issue(customer);
     }
 
-    private IssuedCard issue(Customer customer) {
+    private CardWithOwner issue(Customer customer) {
         var card = Card.issue(cards.nextNumber(), customer, clock.instant());
         cards.save(card);
-        return new IssuedCard(card, customer);
+        return new CardWithOwner(
+                card, CustomerView.of(List.of(customer), accounts).getFirst());
     }
-
-    /**
-     * A newly issued card with its owner.
-     *
-     * @param card the card
-     * @param customer the owner
-     */
-    public record IssuedCard(Card card, Customer customer) {}
 }

@@ -2,11 +2,15 @@ package com.keepcard.card.application;
 
 import com.keepcard.card.domain.Card;
 import com.keepcard.card.domain.Customer;
+import com.keepcard.identity.AccountDirectory;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -28,6 +32,25 @@ final class CardFakes {
         @Override
         public Optional<Customer> findById(UUID id) {
             return Optional.ofNullable(byId.get(id));
+        }
+
+        @Override
+        public List<Customer> findAllById(Collection<UUID> ids) {
+            return ids.stream().map(byId::get).filter(Objects::nonNull).toList();
+        }
+    }
+
+    static final class InMemoryAccountDirectory implements AccountDirectory {
+
+        final Map<UUID, String> emails = new HashMap<>();
+        final List<Collection<UUID>> queries = new ArrayList<>();
+
+        @Override
+        public Map<UUID, String> emailsOf(Collection<UUID> accountIds) {
+            queries.add(List.copyOf(accountIds));
+            var found = new HashMap<UUID, String>();
+            accountIds.stream().filter(emails::containsKey).forEach(id -> found.put(id, emails.get(id)));
+            return found;
         }
     }
 
