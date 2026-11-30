@@ -13,6 +13,13 @@ const accounts = {
   },
 };
 
+const products = new Map(
+  [
+    { id: "p-1", name: "Dindin Uva", price: 300, stampValue: 70, rewardCost: null, active: true },
+    { id: "p-2", name: "Dindin Morango", price: 300, stampValue: 70, rewardCost: 1000, active: true },
+  ].map((product) => [product.id, product]),
+);
+
 const tokens = new Map(Object.values(accounts).map(({ account }) => [`token-${account.id}`, account]));
 
 function send(response, status, body) {
@@ -44,6 +51,23 @@ createServer(async (request, response) => {
   if (request.method === "GET" && request.url === "/api/auth/me") {
     const account = tokens.get((request.headers.authorization ?? "").replace("Bearer ", ""));
     return account ? send(response, 200, account) : send(response, 401, { status: 401 });
+  }
+  if (request.url?.startsWith("/api/admin/")) {
+    const account = tokens.get((request.headers.authorization ?? "").replace("Bearer ", ""));
+    if (!account) {
+      return send(response, 401, { status: 401 });
+    }
+    if (account.role !== "ADMIN") {
+      return send(response, 403, { status: 403 });
+    }
+  }
+  if (request.method === "GET" && request.url === "/api/admin/products") {
+    return send(response, 200, [...products.values()]);
+  }
+  const productId = request.url?.match(/^\/api\/admin\/products\/([^/]+)$/)?.[1];
+  if (request.method === "GET" && productId) {
+    const product = products.get(productId);
+    return product ? send(response, 200, product) : send(response, 404, { status: 404, code: "product-not-found" });
   }
   return send(response, 404, { status: 404 });
 }).listen(port, () => {

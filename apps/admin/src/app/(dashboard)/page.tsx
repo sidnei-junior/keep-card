@@ -16,7 +16,7 @@ export default function DashboardPage() {
       </div>
       <section className="rounded-card border border-line bg-surface p-6">
         <h2 className="font-display text-xl font-bold">Em construção</h2>
-        <p className="mt-1 text-ink-muted">As telas chegam a cada milestone: estoque, cards, compras e prêmios.</p>
+        <p className="mt-1 text-ink-muted">As telas chegam a cada milestone: cards, compras e resgates.</p>
       </section>
     </>
   );
