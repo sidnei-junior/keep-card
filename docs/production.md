@@ -1,11 +1,11 @@
 # Production
 
-keep-card runs in production for about R$ 30 per month, without a custom domain yet.
+keep-card runs in production for about US$ 7 per month (the Hetzner server; Vercel and GitHub Pages are free), without a custom domain yet.
 
 | Piece | Where | URL |
 | --- | --- | --- |
-| API + PostgreSQL | Hetzner Cloud VPS (Ashburn), [`deploy/`](../deploy/README.md) | `https://api.<ip-with-dashes>.sslip.io` |
-| Admin | Vercel (Hobby, free) | `https://<project>.vercel.app` |
+| API + PostgreSQL | Hetzner Cloud CX23 VPS (Falkenstein), [`deploy/`](../deploy/README.md) | https://api.178-105-109-207.sslip.io |
+| Admin | Vercel (Hobby, free) | https://keepcard-admin.vercel.app |
 | Customer web app | GitHub Pages (free) | https://sidnei-junior.github.io/keep-card/ |
 
 [sslip.io](https://sslip.io) resolves `api.203-0-113-10.sslip.io` to `203.0.113.10`, so Caddy gets a real Let's Encrypt certificate without buying a domain. When a domain is bought, point a DNS record at the server and change `API_HOST`.
@@ -37,7 +37,7 @@ ssh-keygen -t ed25519 -C keepcard-deploy -N "" -f ~/.ssh/keepcard_deploy
 
 1. Create a [Hetzner Cloud](https://console.hetzner.cloud/) account and a project `keep-card`.
 2. Add your personal SSH public key under **Security → SSH keys** (used to log in as `root`).
-3. **Add server**: location **Ashburn**, image **Ubuntu 24.04**, the smallest shared x86 type with at least 2 GB RAM, IPv4 on, your SSH key selected.
+3. **Add server**: type **Cost-Optimized x86 CX23** (2 vCPU, 4 GB RAM, about US$ 7.09/month with IPv4), location **Falkenstein**, image **Ubuntu 24.04**, IPv4 on, your SSH key selected. The US locations only offer the newer CPX types, about three times the price.
 4. In **Cloud config**, paste [`deploy/cloud-init.yml`](../deploy/cloud-init.yml) with `DEPLOY_PUBLIC_KEY` replaced by the content of `~/.ssh/keepcard_deploy.pub`.
 5. Optional, about 20% of the server price: enable **Backups** for daily server snapshots kept off the machine, on top of the daily `pg_dump`.
 6. Wait a few minutes for cloud-init, then check: `ssh root@<ip> cloud-init status --wait` should print `status: done`.
@@ -102,4 +102,4 @@ Add `https://sidnei-junior.github.io` to the web client's **Authorized JavaScrip
 | Copy a backup to your machine | `scp deploy@<ip>:/opt/keepcard/backups/<file> .` |
 | Server updates | Security updates install automatically; reboot from the Hetzner console when Ubuntu asks for it |
 
-The API uses about 300 MB of its 768 MB limit; PostgreSQL, Caddy and the OS fit in the rest of the 2 GB, with 2 GB of swap as a safety net.
+The API uses about 300 MB of its 768 MB limit; PostgreSQL, Caddy and the OS use well under 1 GB of the 4 GB, with 2 GB of swap as a safety net. Requests from Brazil add about 200 ms of latency to Germany.
