@@ -1,0 +1,83 @@
+package com.keepcard.catalog.domain;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.time.Instant;
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+
+class ProductTest {
+
+    private static final Instant NOW = Instant.parse("2026-11-30T12:00:00Z");
+    private static final Instant LATER = NOW.plusSeconds(60);
+
+    @Test
+    void createsWithTrimmedNameAndSameTimes() {
+        var product = Product.create(new Product.Details("  Dindin Uva ", 300, 70, null, true), NOW);
+
+        assertThat(product.details().name()).isEqualTo("Dindin Uva");
+        assertThat(product.createdAt()).isEqualTo(NOW);
+        assertThat(product.updatedAt()).isEqualTo(NOW);
+    }
+
+    @Test
+    void updateKeepsIdAndCreationTime() {
+        var product = Product.create(new Product.Details("Dindin Uva", 300, 70, null, true), NOW);
+
+        var updated = product.update(new Product.Details("Dindin Morango", 350, 100, 1000, false), LATER);
+
+        assertThat(updated.id()).isEqualTo(product.id());
+        assertThat(updated.createdAt()).isEqualTo(NOW);
+        assertThat(updated.updatedAt()).isEqualTo(LATER);
+        assertThat(updated.details().name()).isEqualTo("Dindin Morango");
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+            nullValues = "null",
+            value = {"1000, true, true", "1000, false, false", "null, true, false"})
+    void isRedeemableWhenActiveWithRewardCost(@Nullable Integer rewardCost, boolean active, boolean redeemable) {
+        var product = Product.create(new Product.Details("Dindin Uva", 300, 70, rewardCost, active), NOW);
+
+        assertThat(product.isRedeemable()).isEqualTo(redeemable);
+    }
+
+    @Test
+    void acceptsFreeProductsThatEarnNoStamps() {
+        assertThat(new Product.Details("Copo de água", 0, 0, null, true).stampValue())
+                .isZero();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "   "})
+    void rejectsBlankNames(String name) {
+        assertThatThrownBy(() -> new Product.Details(name, 300, 70, null, true))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void rejectsNamesThatAreTooLong() {
+        var name = "x".repeat(Product.MAX_NAME_LENGTH + 1);
+
+        assertThatThrownBy(() -> new Product.Details(name, 300, 70, null, true))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+            nullValues = "null",
+            value = {"-1, 70, null", "300, -1, null", "300, 70, 0", "300, 70, -5"})
+    void rejectsInvalidNumbers(int price, int stampValue, @Nullable Integer rewardCost) {
+        assertThatThrownBy(() -> new Product.Details("Dindin Uva", price, stampValue, rewardCost, true))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void nameKeyIgnoresCaseAndSpaces() {
+        assertThat(Product.nameKey(" Dindin UVA ")).isEqualTo(Product.nameKey("dindin uva"));
+    }
+}
