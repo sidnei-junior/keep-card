@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ApiUnavailableError, getProduct, listProducts } from "./products-api";
+import { ApiUnavailableError, getProduct, listProducts, saveProduct } from "./products-api";
 import { readSessionToken } from "./session";
 
 vi.mock("server-only", () => ({}));
@@ -77,5 +77,67 @@ describe("products API", () => {
     vi.stubGlobal("fetch", vi.fn(fetch));
 
     await expect(call()).rejects.toBeInstanceOf(ApiUnavailableError);
+  });
+});
+
+describe("saveProduct", () => {
+  const input = { name: "Dindin Uva", price: 300, stampValue: 70, rewardCost: null, active: true };
+
+  beforeEach(() => {
+    vi.mocked(readSessionToken).mockResolvedValue("token-1");
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it.each([
+    { name: "creates", id: undefined, url: "http://localhost:8080/api/admin/products", method: "POST" },
+    { name: "updates", id: "p-1", url: "http://localhost:8080/api/admin/products/p-1", method: "PUT" },
+  ])("$name a product", async ({ id, url, method }) => {
+    const fetchMock = vi.fn(() => Promise.resolve(json(uva, id ? 200 : 201)));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(saveProduct(input, id)).resolves.toEqual({ ok: true, product: uva });
+    expect(fetchMock).toHaveBeenCalledWith(
+      url,
+      expect.objectContaining({
+        method,
+        body: JSON.stringify(input),
+        headers: { "Content-Type": "application/json", Authorization: "Bearer token-1" },
+      }),
+    );
+  });
+
+  it.each([
+    { status: 400, error: "invalid" },
+    { status: 404, error: "not-found" },
+    { status: 409, error: "name-taken" },
+    { status: 500, error: "unavailable" },
+  ])("maps $status to $error", async ({ status, error }) => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(json({}, status))),
+    );
+
+    await expect(saveProduct(input)).resolves.toEqual({ ok: false, error });
+  });
+
+  it("reports network failures as unavailable", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.reject(new TypeError("fetch failed"))),
+    );
+
+    await expect(saveProduct(input)).resolves.toEqual({ ok: false, error: "unavailable" });
+  });
+
+  it("still sends expired sessions to login", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(json({}, 401))),
+    );
+
+    await expect(saveProduct(input)).rejects.toThrow("redirect:/login");
   });
 });
