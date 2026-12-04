@@ -31,6 +31,34 @@ void main() {
     expect(cards.single.stampCapacity, 10);
   });
 
+  test('myRewards reads the balance and the rewards', () async {
+    http.Request? sent;
+    final api = _api((request) async {
+      sent = request;
+      return http.Response(
+        jsonEncode({
+          'available': 1100,
+          'rewards': [
+            {'productId': 'p-2', 'name': 'Picolé', 'cost': 1050, 'missing': 0},
+            {'productId': 'p-3', 'name': 'Pote', 'cost': 5000, 'missing': 3900},
+          ],
+        }),
+        200,
+      );
+    });
+
+    final rewards = await api.myRewards('token-Ana');
+
+    expect(sent?.url.toString(), 'http://api.test/api/rewards/me');
+    expect(sent?.headers['Authorization'], 'Bearer token-Ana');
+    expect(rewards.available, 1100);
+    expect(
+      [for (final reward in rewards.rewards) (reward.name, reward.affordable)],
+      [('Picolé', true), ('Pote', false)],
+    );
+    expect(rewards.rewards.last.missing, 3900);
+  });
+
   final failures = <({String name, Future<http.Response> Function(http.Request) handler, bool unauthorized})>[
     (name: 'expired session', handler: (_) async => http.Response('', 401), unauthorized: true),
     (name: 'server error', handler: (_) async => http.Response('', 500), unauthorized: false),
@@ -38,11 +66,12 @@ void main() {
   ];
 
   for (final failure in failures) {
-    test('myCards reports a ${failure.name}', () async {
-      await expectLater(
-        _api(failure.handler).myCards('token-Ana'),
-        throwsA(isA<CardsException>().having((error) => error.unauthorized, 'unauthorized', failure.unauthorized)),
+    test('myCards and myRewards report a ${failure.name}', () async {
+      final matcher = throwsA(
+        isA<CardsException>().having((error) => error.unauthorized, 'unauthorized', failure.unauthorized),
       );
+      await expectLater(_api(failure.handler).myCards('token-Ana'), matcher);
+      await expectLater(_api(failure.handler).myRewards('token-Ana'), matcher);
     });
   }
 }

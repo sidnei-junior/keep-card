@@ -3,15 +3,22 @@ import 'package:material_ui/material_ui.dart';
 import '../api/health_client.dart';
 import '../cards/cards_api.dart';
 import '../cards/my_cards_section.dart';
+import '../cards/rewards_section.dart';
 import '../theme/tokens.dart';
 
 /// Widest the home content grows; on tablets and desktop browsers it stays a centered phone-like column.
 const maxContentWidth = 480.0;
 
-/// Home of a logged-in customer: greeting, logout and the customer's cards.
+/// Home of a logged-in customer: greeting, logout, the customer's cards and the rewards.
 class HomeScreen extends StatelessWidget {
   /// Creates the screen.
-  const HomeScreen({super.key, required this.name, required this.onLogOut, required this.loadCards});
+  const HomeScreen({
+    super.key,
+    required this.name,
+    required this.onLogOut,
+    required this.loadCards,
+    required this.loadRewards,
+  });
 
   /// Name of the logged-in customer.
   final String name;
@@ -21,6 +28,9 @@ class HomeScreen extends StatelessWidget {
 
   /// Loads the customer's cards for the "Meus cards" section.
   final Future<List<MyCard>> Function() loadCards;
+
+  /// Loads the rewards for the "Prêmios" section.
+  final Future<MyRewards> Function() loadRewards;
 
   @override
   Widget build(BuildContext context) {
@@ -50,6 +60,8 @@ class HomeScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 24),
                 MyCardsSection(loadCards: loadCards),
+                const SizedBox(height: 24),
+                RewardsSection(loadRewards: loadRewards),
               ],
             ),
           ),
