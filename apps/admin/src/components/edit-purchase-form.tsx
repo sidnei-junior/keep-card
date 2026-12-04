@@ -11,6 +11,7 @@ import {
 import type { ProductOption } from "@/lib/purchase-form";
 import type { Purchase } from "@/lib/purchases-api";
 
+import { ErrorToast } from "./error-toast";
 import { inputClass, ownerDetail, primaryButtonClass, secondaryButtonClass } from "./customer-search";
 import { newLine, PurchaseLines, useLines } from "./purchase-lines";
 
@@ -37,11 +38,7 @@ function CancelPurchase({ id }: { id: string }) {
     <section className="flex max-w-2xl flex-col gap-3 rounded-card border border-line bg-surface p-4">
       <h2 className="font-display text-xl font-bold">Cancelar compra</h2>
       <p className="text-ink-muted">A compra continua no histórico como cancelada e os carimbos dela são estornados.</p>
-      {state.error ? (
-        <p role="alert" className="font-bold text-alert">
-          {state.error}
-        </p>
-      ) : null}
+      <ErrorToast state={state} />
       {confirming ? (
         <form action={cancelAction} className="flex flex-wrap gap-3">
           <button type="submit" disabled={pending} className={primaryButtonClass}>
@@ -103,11 +100,7 @@ export function EditPurchaseForm({
             className={inputClass}
           />
         </div>
-        {state.error ? (
-          <p id={errorId} role="alert" className="font-bold text-alert">
-            {state.error}
-          </p>
-        ) : null}
+        <ErrorToast state={state} id={errorId} />
         <div className="flex flex-wrap gap-3">
           <button
             type="submit"

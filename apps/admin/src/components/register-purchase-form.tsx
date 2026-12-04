@@ -15,6 +15,7 @@ import {
   secondaryButtonClass,
   useCustomerSearch,
 } from "./customer-search";
+import { ErrorToast } from "./error-toast";
 import { PurchaseLines, useLines } from "./purchase-lines";
 
 function Registered({
@@ -182,11 +183,7 @@ function RegisterPurchaseFields({
         </label>
         <input id={dateId} name="purchasedOn" type="date" defaultValue={today} max={today} className={inputClass} />
       </div>
-      {state.error ? (
-        <p id={errorId} role="alert" className="font-bold text-alert">
-          {state.error}
-        </p>
-      ) : null}
+      <ErrorToast state={state} id={errorId} />
       <div className="flex flex-wrap gap-3">
         <button
           type="submit"
