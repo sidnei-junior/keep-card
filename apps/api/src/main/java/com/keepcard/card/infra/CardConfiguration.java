@@ -1,6 +1,7 @@
 package com.keepcard.card.infra;
 
 import com.keepcard.card.application.CardRepository;
+import com.keepcard.card.application.ChangePurchase;
 import com.keepcard.card.application.CreateAccountCustomer;
 import com.keepcard.card.application.CustomerCards;
 import com.keepcard.card.application.CustomerRepository;
@@ -85,5 +86,17 @@ public class CardConfiguration {
     @Bean
     ListPurchases listPurchases(PurchaseRepository purchases, CustomerRepository customers, AccountDirectory accounts) {
         return new ListPurchases(purchases, customers, accounts);
+    }
+
+    @Bean
+    ChangePurchase changePurchase(
+            CustomerRepository customers,
+            PurchaseRepository purchases,
+            StampLedger ledger,
+            PurchaseLines lines,
+            CustomerCards customerCards,
+            AccountDirectory accounts,
+            Clock clock) {
+        return new ChangePurchase(customers, purchases, ledger, lines, customerCards, accounts, clock);
     }
 }

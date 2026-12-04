@@ -34,6 +34,11 @@ public class JpaPurchaseRepository implements PurchaseRepository {
     }
 
     @Override
+    public Optional<UUID> findCustomerOf(UUID id) {
+        return jpa.findCustomerIdById(id);
+    }
+
+    @Override
     public List<Purchase> findByCustomer(UUID customerId) {
         return jpa.findByCustomerIdOrderByPurchasedOnDescCreatedAtDesc(customerId).stream()
                 .map(PurchaseEntity::toDomain)

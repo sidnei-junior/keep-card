@@ -1,8 +1,8 @@
 package com.keepcard.card.presentation;
 
 import com.keepcard.card.application.CardStamps;
+import com.keepcard.card.application.PurchaseOutcome;
 import com.keepcard.card.application.PurchaseWithCustomer;
-import com.keepcard.card.application.RegisterPurchase;
 import com.keepcard.card.domain.Card;
 import com.keepcard.card.domain.Purchase;
 import com.keepcard.card.domain.PurchaseItem;
@@ -68,12 +68,12 @@ public record PurchaseResponse(
     }
 
     /**
-     * Body returned when a purchase is registered.
+     * Body returned when a purchase is registered, edited or cancelled.
      *
      * @param purchase the purchase
      * @param cards the buyer's cards, oldest first
      */
-    public record Registered(PurchaseResponse purchase, List<CardState> cards) {}
+    public record Outcome(PurchaseResponse purchase, List<CardState> cards) {}
 
     /**
      * Maps a purchase with its buyer.
@@ -96,14 +96,14 @@ public record PurchaseResponse(
     }
 
     /**
-     * Maps a registration.
+     * Maps a registration, edit or cancellation.
      *
-     * @param registered the purchase and the buyer's cards
+     * @param outcome the purchase and the buyer's cards
      * @return the body
      */
-    public static Registered from(RegisterPurchase.Registered registered) {
-        return new Registered(
-                from(registered.purchase()),
-                registered.cards().stream().map(CardState::from).toList());
+    public static Outcome from(PurchaseOutcome outcome) {
+        return new Outcome(
+                from(outcome.purchase()),
+                outcome.cards().stream().map(CardState::from).toList());
     }
 }

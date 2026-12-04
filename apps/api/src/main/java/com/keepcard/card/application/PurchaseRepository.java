@@ -24,6 +24,14 @@ public interface PurchaseRepository {
     Optional<Purchase> findById(UUID id);
 
     /**
+     * Finds who made a purchase without loading it.
+     *
+     * @param id purchase id
+     * @return the buyer's id, if the purchase exists
+     */
+    Optional<UUID> findCustomerOf(UUID id);
+
+    /**
      * Lists the purchases of one customer, newest first (by day, then registration time).
      *
      * @param customerId the buyer
