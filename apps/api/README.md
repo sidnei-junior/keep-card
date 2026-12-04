@@ -85,6 +85,7 @@ Errors use [problem details](https://www.rfc-editor.org/rfc/rfc9457) (`applicati
 | `PUT /api/admin/products/{id}` | Admin | Replace a product's fields, same body; products are deactivated, never deleted |
 | `GET /api/admin/cards` | Admin | Every card with its owner (`id`, `name`, `email` or `null`, `anonymous`), newest number first |
 | `POST /api/admin/cards` | Admin | Issue a card with the next sequential `number`, to an existing `customerId` or to a new anonymous customer named `customerName` (exactly one); `201`. `404 customer-not-found` for an unknown id |
+| `GET /api/admin/customers?query=` | Admin | Up to 20 customers whose name contains `query` (ignoring case), anonymous or with an account, in alphabetical order; blank finds nothing |
 | `GET /actuator/health` | Public | Health check |
 | `GET /actuator/modulith` | Admin | Module structure |
 
