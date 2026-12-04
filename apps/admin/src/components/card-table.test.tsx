@@ -10,12 +10,16 @@ const cards: Card[] = [
     id: "k-2",
     number: 2,
     issuedAt: "2026-11-30T15:00:00Z",
+    stamps: 770,
+    stampCapacity: 10,
     customer: { id: "c-1", name: "Ana", accountId: "c-1", email: "ana@example.com", phone: null, anonymous: false },
   },
   {
     id: "k-1",
     number: 1,
     issuedAt: "2026-11-29T15:00:00Z",
+    stamps: 0,
+    stampCapacity: 10,
     customer: { id: "c-2", name: "Bia", accountId: null, email: null, phone: "84998183984", anonymous: true },
   },
 ];
@@ -28,6 +32,7 @@ describe("CardTable", () => {
     expect(within(anaRow).getByText("Ana")).toBeInTheDocument();
     expect(within(anaRow).getByText("ana@example.com")).toBeInTheDocument();
     expect(within(anaRow).getByText("30/11/2026")).toBeInTheDocument();
+    expect(within(anaRow).getByText("7,7 de 10")).toBeInTheDocument();
 
     const biaRow = screen.getByRole("row", { name: /#00001/ });
     expect(within(biaRow).getByText("Sem conta")).toBeInTheDocument();

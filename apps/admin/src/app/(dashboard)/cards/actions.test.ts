@@ -13,7 +13,7 @@ vi.mock("@/lib/cards-api", () => ({ issueCard: vi.fn(), searchCustomers: vi.fn()
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 const bia = { id: "c-2", name: "Bia", accountId: null, email: null, phone: null, anonymous: true };
-const card = { id: "k-7", number: 7, issuedAt: "2026-11-30T15:00:00Z", customer: bia };
+const card = { id: "k-7", number: 7, issuedAt: "2026-11-30T15:00:00Z", stamps: 0, stampCapacity: 10, customer: bia };
 
 function form(entries: Record<string, string | undefined>): FormData {
   const data = new FormData();

@@ -25,13 +25,31 @@ const cards = [
     id: "k-2",
     number: 2,
     issuedAt: "2026-11-30T15:00:00Z",
+    stamps: 770,
+    stampCapacity: 10,
     customer: { id: "c-1", name: "Ana", accountId: "c-1", email: "ana@example.com", phone: null, anonymous: false },
   },
   {
     id: "k-1",
     number: 1,
     issuedAt: "2026-11-29T15:00:00Z",
+    stamps: 0,
+    stampCapacity: 10,
     customer: { id: "c-9", name: "Bia Balcão", accountId: null, email: null, phone: "84998183984", anonymous: true },
+  },
+];
+
+const purchases = [
+  {
+    id: "u-1",
+    customer: cards[0].customer,
+    purchasedOn: "2026-11-30",
+    status: "ACTIVE",
+    items: [{ productId: "p-1", productName: "Dindin Uva", unitPrice: 300, stampValue: 70, quantity: 11 }],
+    total: 3300,
+    stamps: 770,
+    createdAt: "2026-11-30T15:00:00Z",
+    updatedAt: "2026-11-30T15:00:00Z",
   },
 ];
 
@@ -75,6 +93,22 @@ createServer(async (request, response) => {
     if (account.role !== "ADMIN") {
       return send(response, 403, { status: 403 });
     }
+  }
+  if (request.method === "GET" && request.url?.startsWith("/api/admin/purchases")) {
+    const url = new URL(request.url, "http://mock");
+    const purchaseId = url.pathname.match(/^\/api\/admin\/purchases\/([^/]+)$/)?.[1];
+    if (purchaseId) {
+      const purchase = purchases.find((candidate) => candidate.id === purchaseId);
+      return purchase
+        ? send(response, 200, purchase)
+        : send(response, 404, { status: 404, code: "purchase-not-found" });
+    }
+    const customerId = url.searchParams.get("customerId");
+    return send(
+      response,
+      200,
+      purchases.filter((purchase) => !customerId || purchase.customer.id === customerId),
+    );
   }
   if (request.method === "GET" && request.url === "/api/admin/cards") {
     return send(response, 200, cards);
@@ -130,6 +164,8 @@ createServer(async (request, response) => {
       id: `k-${cards.length + 1}`,
       number: cards.length + 1,
       issuedAt: new Date().toISOString(),
+      stamps: 0,
+      stampCapacity: 10,
       customer,
     };
     cards.unshift(card);
