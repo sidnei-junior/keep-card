@@ -5,7 +5,13 @@ import 'package:http/http.dart' as http;
 /// A loyalty card of the logged-in customer.
 class MyCard {
   /// Creates a card.
-  const MyCard({required this.id, required this.number, required this.issuedAt, required this.stampCapacity});
+  const MyCard({
+    required this.id,
+    required this.number,
+    required this.issuedAt,
+    required this.stampCapacity,
+    this.stamps = 0,
+  });
 
   /// Reads a card from `GET /api/cards/me`.
   factory MyCard.fromJson(Map<String, dynamic> json) => MyCard(
@@ -13,6 +19,7 @@ class MyCard {
     number: json['number'] as int,
     issuedAt: DateTime.parse(json['issuedAt'] as String),
     stampCapacity: json['stampCapacity'] as int,
+    stamps: json['stamps'] as int? ?? 0,
   );
 
   /// Card id.
@@ -26,6 +33,9 @@ class MyCard {
 
   /// Stamps that fill the card; one slot is drawn for each.
   final int stampCapacity;
+
+  /// Stamps on the card, in hundredths of a stamp (`770` is 7,7 stamps).
+  final int stamps;
 }
 
 /// Thrown by [CardsApi] when the cards cannot be loaded.
