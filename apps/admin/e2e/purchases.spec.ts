@@ -58,3 +58,40 @@ test("registering without a product explains what is missing", async ({ page }) 
 
   await expect(page.getByRole("alert").filter({ hasText: "produto" })).toHaveText("Adicione pelo menos um produto.");
 });
+
+test("admin corrects a purchase and then cancels it", async ({ page }) => {
+  await page.goto("/purchases/new");
+  await page.getByRole("textbox", { name: "Cliente" }).fill("Bia");
+  await page.getByRole("list", { name: "Clientes encontrados" }).getByRole("button", { name: /Bia/ }).click();
+  await page
+    .getByRole("combobox", { name: "Produto 1" })
+    .selectOption({ label: "Dindin Uva · R$ 3,00 · 0,7 carimbos" });
+  await page.getByRole("spinbutton", { name: "Quantidade 1" }).fill("2");
+  await page.getByRole("button", { name: "Registrar compra" }).click();
+  await page.getByRole("link", { name: "Ver compras" }).click();
+
+  const row = page.getByRole("row", { name: /2× Dindin Uva/ }).filter({ hasText: "Bia Balcão" });
+  await row.getByRole("link").click();
+  await expect(page.getByRole("heading", { level: 1, name: /Compra de/ })).toBeVisible();
+  await page.getByRole("spinbutton", { name: "Quantidade 1" }).fill("4");
+  await page.getByRole("button", { name: "Salvar alterações" }).click();
+
+  await expect(page).toHaveURL(/\/purchases$/);
+  const corrected = page.getByRole("row", { name: /4× Dindin Uva/ }).filter({ hasText: "Bia Balcão" });
+  await expect(corrected).toContainText("2,8");
+
+  await corrected.getByRole("link").click();
+  await page.getByRole("button", { name: "Cancelar compra" }).click();
+  await page.getByRole("button", { name: "Sim, cancelar compra" }).click();
+
+  await expect(page).toHaveURL(/\/purchases$/);
+  await expect(page.getByRole("row", { name: /4× Dindin Uva/ }).filter({ hasText: "Bia Balcão" })).toContainText(
+    "Cancelada",
+  );
+});
+
+test("unknown purchases show a not found message", async ({ page }) => {
+  await page.goto("/purchases/u-404");
+
+  await expect(page.getByRole("heading", { name: "Compra não encontrada" })).toBeVisible();
+});

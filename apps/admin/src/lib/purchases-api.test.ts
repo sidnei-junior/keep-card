@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiUnavailableError } from "./admin-api";
-import { getPurchase, listPurchases, registerPurchase } from "./purchases-api";
+import { cancelPurchase, editPurchase, getPurchase, listPurchases, registerPurchase } from "./purchases-api";
 import { readSessionToken } from "./session";
 
 vi.mock("server-only", () => ({}));
@@ -106,5 +106,45 @@ describe("registerPurchase", () => {
     );
 
     await expect(registerPurchase(input)).resolves.toEqual({ ok: false, error: "unavailable" });
+  });
+});
+
+describe("editPurchase and cancelPurchase", () => {
+  beforeEach(() => {
+    vi.mocked(readSessionToken).mockResolvedValue("token-1");
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("puts the corrected items and posts cancellations", async () => {
+    const outcome = { purchase, cards: [] };
+    const fetchMock = vi.fn(() => Promise.resolve(json(outcome)));
+    vi.stubGlobal("fetch", fetchMock);
+    const input = { purchasedOn: "2026-12-03", items: [{ productId: "p-1", quantity: 1 }] };
+
+    await expect(editPurchase("u-1", input)).resolves.toEqual({ ok: true, outcome });
+    await expect(cancelPurchase("u-1")).resolves.toEqual({ ok: true, outcome });
+    expect(fetchMock).toHaveBeenCalledWith(
+      "http://localhost:8080/api/admin/purchases/u-1",
+      expect.objectContaining({ method: "PUT", body: JSON.stringify(input) }),
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
+      "http://localhost:8080/api/admin/purchases/u-1/cancel",
+      expect.objectContaining({ method: "POST" }),
+    );
+  });
+
+  it.each([
+    { code: "purchase-cancelled", error: "cancelled" },
+    { code: "purchase-not-found", error: "not-found" },
+  ])("maps $code to $error", async ({ code, error }) => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(json({ code }, code === "purchase-cancelled" ? 409 : 404))),
+    );
+
+    await expect(cancelPurchase("u-1")).resolves.toEqual({ ok: false, error });
   });
 });

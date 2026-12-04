@@ -102,3 +102,18 @@ export function registerPurchase(input: {
     body: JSON.stringify(input),
   });
 }
+
+export function editPurchase(
+  id: string,
+  input: { purchasedOn: string; items: { productId: string; quantity: number }[] },
+): Promise<PurchaseResult> {
+  return send(`${purchasesPath}/${encodeURIComponent(id)}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+}
+
+export function cancelPurchase(id: string): Promise<PurchaseResult> {
+  return send(`${purchasesPath}/${encodeURIComponent(id)}/cancel`, { method: "POST" });
+}
