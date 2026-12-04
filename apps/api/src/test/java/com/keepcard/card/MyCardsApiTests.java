@@ -54,7 +54,7 @@ class MyCardsApiTests {
                 .hasStatusOk()
                 .bodyJson()
                 .isLenientlyEqualTo("""
-                        [{"number": %d, "stampCapacity": 10}, {"number": %d, "stampCapacity": 10}]
+                        [{"number": %d, "stamps": 0, "stampCapacity": 10}, {"number": %d, "stamps": 0, "stampCapacity": 10}]
                         """.formatted(counter.card().number(), own));
     }
 

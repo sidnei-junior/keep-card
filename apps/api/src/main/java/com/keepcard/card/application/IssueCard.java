@@ -9,7 +9,10 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Issues a card with the next number, to a customer the store already knows or to a new anonymous one. */
+/**
+ * Issues a card with the next number, to a customer the store already knows or to a new anonymous one. A new card
+ * starts empty: the customer's older cards always have room for the stamps they already earned.
+ */
 public class IssueCard {
 
     private final CardRepository cards;
@@ -64,6 +67,6 @@ public class IssueCard {
         var card = Card.issue(cards.nextNumber(), customer, clock.instant());
         cards.save(card);
         return new CardWithOwner(
-                card, CustomerView.of(List.of(customer), accounts).getFirst());
+                card, CustomerView.of(List.of(customer), accounts).getFirst(), 0);
     }
 }

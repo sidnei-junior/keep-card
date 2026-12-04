@@ -4,6 +4,7 @@ import com.keepcard.card.application.CardRepository;
 import com.keepcard.card.domain.Card;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Repository;
 
@@ -37,6 +38,11 @@ public class JpaCardRepository implements CardRepository {
         return jpa.findAllByOrderByNumberDesc().stream()
                 .map(CardEntity::toDomain)
                 .toList();
+    }
+
+    @Override
+    public Optional<Card> findByNumber(long number) {
+        return jpa.findByNumber(number).map(CardEntity::toDomain);
     }
 
     @Override

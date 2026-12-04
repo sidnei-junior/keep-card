@@ -5,7 +5,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.keepcard.card.application.CardFakes.InMemoryAccountDirectory;
 import com.keepcard.card.application.CardFakes.InMemoryCards;
 import com.keepcard.card.application.CardFakes.InMemoryCustomers;
+import com.keepcard.card.application.CardFakes.InMemoryLedger;
 import com.keepcard.card.domain.Customer;
+import com.keepcard.card.domain.StampEntry;
 import java.time.Clock;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -19,7 +21,8 @@ class ListCardsTest {
     private final InMemoryAccountDirectory accounts = new InMemoryAccountDirectory();
     private final IssueCard issueCard =
             new IssueCard(cards, customers, accounts, Clock.fixed(CardFakes.NOW, ZoneOffset.UTC));
-    private final ListCards listCards = new ListCards(cards, customers, accounts);
+    private final InMemoryLedger ledger = new InMemoryLedger();
+    private final ListCards listCards = new ListCards(cards, customers, accounts, new CustomerCards(cards, ledger));
 
     @Test
     void listsNewestFirstWithOwnersAndTheirEmails() {
@@ -38,6 +41,16 @@ class ListCardsTest {
         assertThat(listed.getFirst().owner()).isEqualTo(new CustomerView(ana, "ana@example.com"));
         assertThat(listed.getLast().owner()).isEqualTo(bia.owner());
         assertThat(accounts.queries).containsExactly(List.of(accountId));
+    }
+
+    @Test
+    void showsTheStampsOnEachCardOldestFirst() {
+        var bia = issueCard.toNewCustomer("Bia", null).owner().customer();
+        issueCard.toCustomer(bia.id());
+        ledger.append(new StampEntry(
+                UUID.randomUUID(), bia.id(), UUID.randomUUID(), StampEntry.Kind.CREDIT, 1200, CardFakes.NOW));
+
+        assertThat(listCards.handle()).extracting(CardWithOwner::stamps).containsExactly(200, 1000);
     }
 
     @Test

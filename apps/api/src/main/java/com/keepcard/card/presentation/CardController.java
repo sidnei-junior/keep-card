@@ -1,5 +1,6 @@
 package com.keepcard.card.presentation;
 
+import com.keepcard.card.application.CardStamps;
 import com.keepcard.card.application.ListMyCards;
 import com.keepcard.card.domain.Card;
 import java.time.Instant;
@@ -46,18 +47,21 @@ public class CardController {
      * @param id card id
      * @param number sequential number; apps show it zero-padded
      * @param issuedAt issue time
+     * @param stamps stamps on the card, in hundredths
      * @param stampCapacity stamps that fill the card, for drawing its slots
      */
-    public record MyCardResponse(UUID id, long number, Instant issuedAt, int stampCapacity) {
+    public record MyCardResponse(UUID id, long number, Instant issuedAt, int stamps, int stampCapacity) {
 
         /**
-         * Maps a domain card.
+         * Maps a card with its stamps.
          *
-         * @param card the card
+         * @param card the card and its stamps
          * @return the response
          */
-        public static MyCardResponse from(Card card) {
-            return new MyCardResponse(card.id(), card.number(), card.issuedAt(), Card.STAMP_CAPACITY);
+        public static MyCardResponse from(CardStamps card) {
+            var stamped = card.card();
+            return new MyCardResponse(
+                    stamped.id(), stamped.number(), stamped.issuedAt(), card.stamps(), Card.STAMP_CAPACITY);
         }
     }
 }

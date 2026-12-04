@@ -47,18 +47,22 @@ public class CardConfiguration {
     }
 
     @Bean
-    ListCards listCards(CardRepository cards, CustomerRepository customers, AccountDirectory accounts) {
-        return new ListCards(cards, customers, accounts);
+    ListCards listCards(
+            CardRepository cards,
+            CustomerRepository customers,
+            AccountDirectory accounts,
+            CustomerCards customerCards) {
+        return new ListCards(cards, customers, accounts, customerCards);
     }
 
     @Bean
-    ListMyCards listMyCards(CardRepository cards, CustomerRepository customers) {
-        return new ListMyCards(cards, customers);
+    ListMyCards listMyCards(CardRepository cards, CustomerRepository customers, CustomerCards customerCards) {
+        return new ListMyCards(cards, customers, customerCards);
     }
 
     @Bean
-    SearchCustomers searchCustomers(CustomerRepository customers, AccountDirectory accounts) {
-        return new SearchCustomers(customers, accounts);
+    SearchCustomers searchCustomers(CustomerRepository customers, CardRepository cards, AccountDirectory accounts) {
+        return new SearchCustomers(customers, cards, accounts);
     }
 
     @Bean
