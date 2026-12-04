@@ -30,12 +30,13 @@ class CardModuleTests {
     void createsTheCustomerWhenAnAccountIsRegistered(Scenario scenario) {
         var accountId = UUID.randomUUID();
 
-        scenario.publish(new AccountRegistered(accountId, "Ana", "ana@example.com"))
+        scenario.publish(new AccountRegistered(accountId, "Ana", "ana@example.com", "84998183984"))
                 .andWaitForStateChange(() -> customers.findById(accountId))
                 .andVerify(customer -> {
                     assertThat(customer).isPresent();
                     assertThat(customer.get().name()).isEqualTo("Ana");
                     assertThat(customer.get().accountId()).isEqualTo(accountId);
+                    assertThat(customer.get().phone()).isEqualTo("84998183984");
                 });
     }
 }

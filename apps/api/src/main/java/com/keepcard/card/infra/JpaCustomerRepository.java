@@ -51,4 +51,24 @@ public class JpaCustomerRepository implements CustomerRepository {
                 .map(CustomerEntity::toDomain)
                 .toList();
     }
+
+    @Override
+    public List<Customer> searchByPhone(String digits, int limit) {
+        if (!digits.chars().allMatch(Character::isDigit)) {
+            throw new IllegalArgumentException("Phone search takes digits only");
+        }
+        return jpa.searchByPhone("%" + digits + "%", Limit.of(limit)).stream()
+                .map(CustomerEntity::toDomain)
+                .toList();
+    }
+
+    @Override
+    public List<Customer> findAllByAccountIds(Collection<UUID> accountIds) {
+        if (accountIds.isEmpty()) {
+            return List.of();
+        }
+        return jpa.findAllByAccountIdIn(accountIds).stream()
+                .map(CustomerEntity::toDomain)
+                .toList();
+    }
 }

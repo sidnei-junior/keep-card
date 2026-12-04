@@ -27,7 +27,7 @@ class ListCardsTest {
         var ana = Customer.forAccount(accountId, "Ana", CardFakes.NOW);
         customers.save(ana);
         accounts.emails.put(accountId, "ana@example.com");
-        var bia = issueCard.toNewCustomer("Bia");
+        var bia = issueCard.toNewCustomer("Bia", null);
         issueCard.toCustomer(ana.id());
         issueCard.toCustomer(ana.id());
         accounts.queries.clear();

@@ -30,6 +30,6 @@ public class AccountRegisteredListener {
      */
     @ApplicationModuleListener
     public void on(AccountRegistered event) {
-        createAccountCustomer.handle(event.accountId(), event.name());
+        createAccountCustomer.handle(event.accountId(), event.name(), event.phone());
     }
 }

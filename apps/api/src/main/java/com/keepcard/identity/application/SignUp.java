@@ -4,6 +4,7 @@ import com.keepcard.identity.AccountRegistered;
 import com.keepcard.identity.Role;
 import com.keepcard.identity.domain.Account;
 import java.time.Clock;
+import org.jspecify.annotations.Nullable;
 import org.springframework.transaction.annotation.Transactional;
 
 /** Creates a customer account with email and password and logs it in. */
@@ -43,11 +44,12 @@ public class SignUp {
      * @param name display name
      * @param email email, compared case-insensitively
      * @param password raw password
+     * @param phone optional phone as typed, validated by the caller; only its digits are published
      * @return the new account and its token
      * @throws EmailAlreadyRegisteredException when the email already has an account
      */
     @Transactional
-    public Authentication handle(String name, String email, String password) {
+    public Authentication handle(String name, String email, String password, @Nullable String phone) {
         var normalizedEmail = Account.normalizeEmail(email);
         if (accounts.findByEmail(normalizedEmail).isPresent()) {
             throw new EmailAlreadyRegisteredException(normalizedEmail);
@@ -55,7 +57,8 @@ public class SignUp {
         var account =
                 Account.create(name, normalizedEmail, passwordHasher.hash(password), Role.CUSTOMER, clock.instant());
         accounts.save(account);
-        events.registered(new AccountRegistered(account.id(), account.name(), account.email()));
+        var phoneDigits = phone == null || phone.isBlank() ? null : phone.replaceAll("\\D", "");
+        events.registered(new AccountRegistered(account.id(), account.name(), account.email(), phoneDigits));
         return new Authentication(account, tokenIssuer.issue(account));
     }
 }

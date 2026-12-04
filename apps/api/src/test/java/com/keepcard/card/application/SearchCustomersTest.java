@@ -31,6 +31,49 @@ class SearchCustomersTest {
                 .containsExactly(new CustomerView(anaBalcao, null), new CustomerView(anaConta, "ana@example.com"));
     }
 
+    @Test
+    void findsCustomersByTheirAccountEmail() {
+        var accountId = UUID.randomUUID();
+        var isabel = Customer.forAccount(accountId, "Isabel", CardFakes.NOW);
+        var balcao = Customer.anonymous("Bel do balcão", CardFakes.NOW).linkTo(accountId, CardFakes.NOW);
+        customers.save(isabel);
+        customers.save(balcao);
+        customers.save(Customer.anonymous("Outra", CardFakes.NOW));
+        accounts.emails.put(accountId, "isa.souza@example.com");
+
+        assertThat(searchCustomers.handle("SOUZA@"))
+                .containsExactly(
+                        new CustomerView(balcao, "isa.souza@example.com"),
+                        new CustomerView(isabel, "isa.souza@example.com"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"99818", "8499818", "84998183984", "(84) 99818-3984", "3984"})
+    void findsCustomersByAnyPartOfThePhone(String query) {
+        var zeca = Customer.anonymous("Zeca", CardFakes.NOW).withPhone("84998183984");
+        customers.save(zeca);
+        customers.save(Customer.anonymous("Outro", CardFakes.NOW).withPhone("11912345678"));
+
+        assertThat(searchCustomers.handle(query)).containsExactly(new CustomerView(zeca, null));
+    }
+
+    @Test
+    void ignoresPhonesForQueriesWithFewDigits() {
+        customers.save(Customer.anonymous("Zeca", CardFakes.NOW).withPhone("84998183984"));
+
+        assertThat(searchCustomers.handle("984")).isEmpty();
+    }
+
+    @Test
+    void listsACustomerFoundInSeveralWaysOnce() {
+        var accountId = UUID.randomUUID();
+        var ana = Customer.forAccount(accountId, "Ana", CardFakes.NOW).withPhone("84998180000");
+        customers.save(ana);
+        accounts.emails.put(accountId, "ana@example.com");
+
+        assertThat(searchCustomers.handle("ana")).containsExactly(new CustomerView(ana, "ana@example.com"));
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"", "   "})
     void blankQueriesFindNothing(String query) {

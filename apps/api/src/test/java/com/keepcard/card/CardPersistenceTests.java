@@ -28,7 +28,7 @@ class CardPersistenceTests {
 
     @Test
     void issuedCardsGetIncreasingNumbersAndAreStoredWithTheirCustomer() {
-        var first = issueCard.toNewCustomer("Bia");
+        var first = issueCard.toNewCustomer("Bia", null);
         var second = issueCard.toCustomer(first.owner().customer().id());
 
         assertThat(second.card().number()).isGreaterThan(first.card().number());

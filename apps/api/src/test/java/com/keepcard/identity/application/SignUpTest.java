@@ -28,7 +28,7 @@ class SignUpTest {
 
     @Test
     void createsCustomerAccountWithHashedPassword() {
-        var result = signUp.handle("  Ana  ", "Ana@Example.com ", "secret123");
+        var result = signUp.handle("  Ana  ", "Ana@Example.com ", "secret123", null);
 
         var account = result.account();
         assertThat(account.name()).isEqualTo("Ana");
@@ -40,19 +40,24 @@ class SignUpTest {
         assertThat(result.token().value()).isEqualTo("token-for-ana@example.com");
     }
 
-    @Test
-    void publishesAccountRegistered() {
-        var account = signUp.handle("Ana", "ana@example.com", "secret123").account();
+    @ParameterizedTest
+    @CsvSource(
+            value = {"NULL, NULL", "'  ', NULL", "(84) 99818-3984, 84998183984"},
+            nullValues = "NULL")
+    void publishesAccountRegisteredWithThePhoneDigits(String typed, String digits) {
+        var account =
+                signUp.handle("Ana", "ana@example.com", "secret123", typed).account();
 
-        assertThat(events.registered).containsExactly(new AccountRegistered(account.id(), "Ana", "ana@example.com"));
+        assertThat(events.registered)
+                .containsExactly(new AccountRegistered(account.id(), "Ana", "ana@example.com", digits));
     }
 
     @ParameterizedTest
     @CsvSource({"ana@example.com", "ANA@example.com", "' ana@example.com '"})
     void rejectsAnEmailThatAlreadyHasAnAccount(String email) {
-        signUp.handle("Ana", "ana@example.com", "secret123");
+        signUp.handle("Ana", "ana@example.com", "secret123", null);
 
-        assertThatThrownBy(() -> signUp.handle("Other", email, "secret456"))
+        assertThatThrownBy(() -> signUp.handle("Other", email, "secret456", null))
                 .isInstanceOf(EmailAlreadyRegisteredException.class);
         assertThat(accounts.size()).isEqualTo(1);
         assertThat(events.registered).hasSize(1);

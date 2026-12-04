@@ -49,6 +49,22 @@ final class CardFakes {
                     .limit(limit)
                     .toList();
         }
+
+        @Override
+        public List<Customer> searchByPhone(String digits, int limit) {
+            return byId.values().stream()
+                    .filter(customer -> customer.phone() != null
+                            && Objects.requireNonNull(customer.phone()).contains(digits))
+                    .limit(limit)
+                    .toList();
+        }
+
+        @Override
+        public List<Customer> findAllByAccountIds(Collection<UUID> accountIds) {
+            return byId.values().stream()
+                    .filter(customer -> accountIds.contains(customer.accountId()))
+                    .toList();
+        }
     }
 
     static final class InMemoryAccountDirectory implements AccountDirectory {
@@ -62,6 +78,16 @@ final class CardFakes {
             var found = new HashMap<UUID, String>();
             accountIds.stream().filter(emails::containsKey).forEach(id -> found.put(id, emails.get(id)));
             return found;
+        }
+
+        @Override
+        public List<UUID> searchByEmail(String query, int limit) {
+            var needle = query.strip().toLowerCase(Locale.ROOT);
+            return emails.entrySet().stream()
+                    .filter(entry -> entry.getValue().contains(needle))
+                    .map(Map.Entry::getKey)
+                    .limit(limit)
+                    .toList();
         }
     }
 

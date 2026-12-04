@@ -60,7 +60,7 @@ The products the store sells. There is **no stock control**: the store only regi
 
 The core domain: customers, cards, purchases, the stamp ledger and redemptions. They live in one module so the stamp balance can be checked and updated in a single transaction.
 
-- **Customers** are the people the store knows, with a `name` and an optional `accountId`:
+- **Customers** are the people the store knows, with a `name`, an optional `phone` (digits only, given at sign-up or by the admin) and an optional `accountId`. Admins find them by name, account email or part of the phone:
   - A customer **with an account** is created when `AccountRegistered` arrives.
   - An **anonymous customer** (no account) is created by an admin when issuing a card: a card always needs at least a customer name.
   - **Linking:** an admin links an anonymous customer to an existing account; the customer keeps its history and records `accountId` and `linkedAt`. Links are **final** (no unlinking). An account can therefore have several customers (its own plus any linked anonymous ones).

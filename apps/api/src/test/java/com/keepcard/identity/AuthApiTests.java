@@ -71,6 +71,7 @@ class AuthApiTests {
             blank name      | {"name": " ", "email": "c@example.com", "password": "secret123"}
             invalid email   | {"name": "C", "email": "not-an-email", "password": "secret123"}
             short password  | {"name": "C", "email": "c@example.com", "password": "short"}
+            short phone     | {"name": "C", "email": "c@example.com", "password": "secret123", "phone": "99818"}
             missing fields  | {}
             """)
     void rejectsInvalidSignUp(String scenario, String body) {

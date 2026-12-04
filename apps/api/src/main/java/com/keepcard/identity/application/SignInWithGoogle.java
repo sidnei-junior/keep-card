@@ -72,7 +72,7 @@ public class SignInWithGoogle {
     private Account register(GoogleIdentity identity) {
         var account = Account.createWithGoogle(identity.name(), identity.email(), identity.subject(), clock.instant());
         accounts.save(account);
-        events.registered(new AccountRegistered(account.id(), account.name(), account.email()));
+        events.registered(new AccountRegistered(account.id(), account.name(), account.email(), null));
         return account;
     }
 }

@@ -74,7 +74,7 @@ Errors use [problem details](https://www.rfc-editor.org/rfc/rfc9457) (`applicati
 
 | Method and path | Auth | Description |
 | --- | --- | --- |
-| `POST /api/auth/signup` | Public | Create a customer account (`name`, `email`, `password` of 8 to 72 characters); returns `accessToken`, `expiresAt` and `account` |
+| `POST /api/auth/signup` | Public | Create a customer account (`name`, `email`, `password` of 8 to 72 characters, optional `phone` with 10 to 13 digits in any format); returns `accessToken`, `expiresAt` and `account` |
 | `POST /api/auth/login` | Public | Log in with `email` and `password`; same response |
 | `POST /api/auth/google` | Public | Sign in or sign up with a Google `idToken`; same response. `503` when Google sign-in is not configured |
 | `GET /api/auth/me` | Bearer token | The current account |
@@ -83,9 +83,9 @@ Errors use [problem details](https://www.rfc-editor.org/rfc/rfc9457) (`applicati
 | `GET /api/admin/products/{id}` | Admin | One product; `404 product-not-found` |
 | `POST /api/admin/products` | Admin | Create a product (`name`, `price` in cents, `stampValue` in hundredths of a stamp, optional `rewardCost` in hundredths of a stamp, `active`); `201` with `Location`. `409 product-name-taken` when the name is in use, ignoring case |
 | `PUT /api/admin/products/{id}` | Admin | Replace a product's fields, same body; products are deactivated, never deleted |
-| `GET /api/admin/cards` | Admin | Every card with its owner (`id`, `name`, `email` or `null`, `anonymous`), newest number first |
-| `POST /api/admin/cards` | Admin | Issue a card with the next sequential `number`, to an existing `customerId` or to a new anonymous customer named `customerName` (exactly one); `201`. `404 customer-not-found` for an unknown id |
-| `GET /api/admin/customers?query=` | Admin | Up to 20 customers whose name contains `query` (ignoring case), anonymous or with an account, in alphabetical order; blank finds nothing |
+| `GET /api/admin/cards` | Admin | Every card with its owner (`id`, `name`, `email` or `null`, `phone` digits or `null`, `anonymous`), newest number first |
+| `POST /api/admin/cards` | Admin | Issue a card with the next sequential `number`, to an existing `customerId` or to a new anonymous customer named `customerName` (exactly one), with an optional `customerPhone`; `201`. `404 customer-not-found` for an unknown id |
+| `GET /api/admin/customers?query=` | Admin | Up to 20 customers whose name or account email contains `query` (ignoring case), or whose phone contains its digits (4 or more), anonymous or with an account, in alphabetical order; blank finds nothing |
 | `POST /api/admin/customers/{id}/link` | Admin | Link an anonymous customer to `accountId` (final); returns the owner with the account email. `404 customer-not-found` / `account-not-found`, `409 customer-already-linked` |
 | `GET /actuator/health` | Public | Health check |
 | `GET /actuator/modulith` | Admin | Module structure |
