@@ -4,7 +4,33 @@ export type ProductOption = { id: string; name: string; price: number; stampValu
 
 export type PurchaseLine = { productId: string; quantity: number };
 
-export type PurchaseInput = { customerId: string; purchasedOn: string; items: PurchaseLine[] };
+export type PurchaseBuyer = { customerId: string } | { newCustomerName: string; newCustomerPhone?: string };
+
+export type PurchaseInput = PurchaseBuyer & { purchasedOn: string; items: PurchaseLine[] };
+
+const maxNameLength = 120;
+const minPhoneDigits = 10;
+const maxPhoneDigits = 13;
+const letter = /\p{L}/u;
+
+function buyerOf(form: ReturnType<typeof readPurchaseForm>): { buyer?: PurchaseBuyer; error?: string } {
+  if (form.customerId) {
+    return { buyer: { customerId: form.customerId } };
+  }
+  const name = form.newCustomerName;
+  if (!name) {
+    return { error: "Escolha o cliente ou cadastre um cliente novo." };
+  }
+  if (name.length > maxNameLength || !letter.test(name)) {
+    return { error: `Informe o nome do cliente novo, com até ${maxNameLength} caracteres.` };
+  }
+  const phone = form.newCustomerPhone;
+  const phoneDigits = phone.replace(/\D/gu, "").length;
+  if (phone && (phoneDigits < minPhoneDigits || phoneDigits > maxPhoneDigits)) {
+    return { error: "Informe o telefone com DDD, por exemplo (84) 99818-3984." };
+  }
+  return { buyer: { newCustomerName: name, ...(phone && { newCustomerPhone: phone }) } };
+}
 
 export const maxQuantity = 999;
 export const maxLines = 50;
@@ -20,6 +46,8 @@ export function todayInStore(now: Date = new Date()): string {
 
 export function readPurchaseForm(formData: FormData): {
   customerId: string;
+  newCustomerName: string;
+  newCustomerPhone: string;
   purchasedOn: string;
   lines: { productId: string; quantity: string }[];
 } {
@@ -27,6 +55,8 @@ export function readPurchaseForm(formData: FormData): {
   const quantities = formData.getAll("quantity").map(String);
   return {
     customerId: String(formData.get("customerId") ?? ""),
+    newCustomerName: String(formData.get("newCustomerName") ?? "").trim(),
+    newCustomerPhone: String(formData.get("newCustomerPhone") ?? "").trim(),
     purchasedOn: String(formData.get("purchasedOn") ?? ""),
     lines: productIds.map((productId, index) => ({ productId, quantity: (quantities[index] ?? "").trim() })),
   };
@@ -37,8 +67,9 @@ export function validatePurchase(
   form: ReturnType<typeof readPurchaseForm>,
   today: string,
 ): { input?: PurchaseInput; error?: string } {
-  if (!form.customerId) {
-    return { error: "Escolha o cliente." };
+  const { buyer, error } = buyerOf(form);
+  if (!buyer) {
+    return { error };
   }
   const lines = form.lines.filter((line) => line.productId);
   if (lines.length === 0) {
@@ -64,7 +95,7 @@ export function validatePurchase(
   if (form.purchasedOn > today) {
     return { error: "A data da compra não pode ser depois de hoje." };
   }
-  return { input: { customerId: form.customerId, purchasedOn: form.purchasedOn, items } };
+  return { input: { ...buyer, purchasedOn: form.purchasedOn, items } };
 }
 
 /** Total in cents and stamps in hundredths of the lines, ignoring unknown products and bad quantities. */

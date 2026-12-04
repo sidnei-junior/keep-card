@@ -81,6 +81,38 @@ describe("RegisterPurchaseForm", () => {
     expect(screen.getByRole("textbox", { name: "Cliente" })).toHaveValue("#00004");
   });
 
+  it("registers for a new customer, starting from the typed name", async () => {
+    vi.mocked(findCustomers).mockResolvedValue([]);
+    vi.mocked(registerPurchaseAction).mockResolvedValue({});
+    render(<RegisterPurchaseForm products={products} today="2026-12-04" />);
+
+    fireEvent.change(screen.getByRole("textbox", { name: "Cliente" }), { target: { value: "Zeca" } });
+    fireEvent.click(screen.getByRole("button", { name: "Cliente novo" }));
+    expect(screen.getByRole("textbox", { name: "Nome do cliente novo" })).toHaveValue("Zeca");
+    fireEvent.change(screen.getByRole("textbox", { name: "Telefone (opcional)" }), {
+      target: { value: "(84) 3322-1100" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Registrar compra" }));
+
+    await waitFor(() => expect(registerPurchaseAction).toHaveBeenCalled());
+    const submitted = vi.mocked(registerPurchaseAction).mock.calls[0][1];
+    expect(submitted.get("newCustomerName")).toBe("Zeca");
+    expect(submitted.get("newCustomerPhone")).toBe("(84) 3322-1100");
+    expect(submitted.get("customerId")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Buscar cliente existente" }));
+    expect(screen.getByRole("textbox", { name: "Cliente" })).toHaveValue("Zeca");
+  });
+
+  it("does not copy a phone or card number into the new customer's name", () => {
+    render(<RegisterPurchaseForm products={products} today="2026-12-04" />);
+
+    fireEvent.change(screen.getByRole("textbox", { name: "Cliente" }), { target: { value: "#00004" } });
+    fireEvent.click(screen.getByRole("button", { name: "Cliente novo" }));
+
+    expect(screen.getByRole("textbox", { name: "Nome do cliente novo" })).toHaveValue("");
+  });
+
   it("shows the error from the server", async () => {
     vi.mocked(registerPurchaseAction).mockResolvedValue({ error: "Escolha o cliente." });
     render(<RegisterPurchaseForm products={products} today="2026-12-04" />);

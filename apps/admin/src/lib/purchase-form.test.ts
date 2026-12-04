@@ -51,7 +51,13 @@ describe("validatePurchase", () => {
   });
 
   it.each([
-    { name: "no customer", customerId: "", lines: [["p-1", "1"]], day: today, error: "Escolha o cliente." },
+    {
+      name: "no customer",
+      customerId: "",
+      lines: [["p-1", "1"]],
+      day: today,
+      error: "Escolha o cliente ou cadastre um cliente novo.",
+    },
     { name: "no products", customerId: "c-1", lines: [], day: today, error: "Adicione pelo menos um produto." },
     {
       name: "a repeated product",
@@ -89,6 +95,8 @@ describe("validatePurchase", () => {
     const values = {
       customerId,
       purchasedOn: day,
+      newCustomerName: "",
+      newCustomerPhone: "",
       lines: lines.map(([productId, quantity]) => ({ productId, quantity })),
     };
 
@@ -98,9 +106,12 @@ describe("validatePurchase", () => {
   it("limits the number of products", () => {
     const lines = Array.from({ length: 51 }, (_, index) => ({ productId: `p-${index}`, quantity: "1" }));
 
-    expect(validatePurchase({ customerId: "c-1", purchasedOn: today, lines }, today).error).toBe(
-      "Use até 50 produtos por compra.",
-    );
+    expect(
+      validatePurchase(
+        { customerId: "c-1", newCustomerName: "", newCustomerPhone: "", purchasedOn: today, lines },
+        today,
+      ).error,
+    ).toBe("Use até 50 produtos por compra.");
   });
 });
 
@@ -117,5 +128,41 @@ describe("purchaseTotals", () => {
     );
 
     expect(totals).toEqual({ total: 1250, stamps: 310 });
+  });
+});
+
+describe("validatePurchase for a new customer", () => {
+  const base = { customerId: "", purchasedOn: today, lines: [{ productId: "p-1", quantity: "1" }] };
+
+  it.each([
+    {
+      name: "with a phone",
+      fields: { newCustomerName: "Zeca", newCustomerPhone: "(84) 3322-1100" },
+      buyer: { newCustomerName: "Zeca", newCustomerPhone: "(84) 3322-1100" },
+    },
+    {
+      name: "without a phone",
+      fields: { newCustomerName: "Zeca", newCustomerPhone: "" },
+      buyer: { newCustomerName: "Zeca" },
+    },
+  ])("accepts a new customer $name", ({ fields, buyer }) => {
+    expect(validatePurchase({ ...base, ...fields }, today).input).toEqual({
+      ...buyer,
+      purchasedOn: today,
+      items: [{ productId: "p-1", quantity: 1 }],
+    });
+  });
+
+  it.each([
+    {
+      fields: { newCustomerName: "99818", newCustomerPhone: "" },
+      error: "Informe o nome do cliente novo, com até 120 caracteres.",
+    },
+    {
+      fields: { newCustomerName: "Zeca", newCustomerPhone: "99818" },
+      error: "Informe o telefone com DDD, por exemplo (84) 99818-3984.",
+    },
+  ])("rejects $fields", ({ fields, error }) => {
+    expect(validatePurchase({ ...base, ...fields }, today)).toEqual({ error });
   });
 });

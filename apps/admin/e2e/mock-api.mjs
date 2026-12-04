@@ -121,8 +121,17 @@ createServer(async (request, response) => {
     }
   }
   if (request.method === "POST" && request.url === "/api/admin/purchases") {
-    const { customerId, purchasedOn, items } = await readJson(request);
-    const customer = cards.find((card) => card.customer.id === customerId)?.customer;
+    const { customerId, newCustomerName, newCustomerPhone, purchasedOn, items } = await readJson(request);
+    const customer = newCustomerName
+      ? {
+          id: `c-${cards.length + 20}`,
+          name: newCustomerName.trim(),
+          accountId: null,
+          email: null,
+          phone: newCustomerPhone ? newCustomerPhone.replace(/\D/g, "") : null,
+          anonymous: true,
+        }
+      : cards.find((card) => card.customer.id === customerId)?.customer;
     if (!customer) {
       return send(response, 404, { status: 404, code: "customer-not-found" });
     }

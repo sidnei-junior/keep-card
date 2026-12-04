@@ -95,3 +95,22 @@ test("unknown purchases show a not found message", async ({ page }) => {
 
   await expect(page.getByRole("heading", { name: "Compra não encontrada" })).toBeVisible();
 });
+
+test("admin registers the first purchase of a new customer", async ({ page }) => {
+  await page.goto("/purchases/new");
+
+  await page.getByRole("textbox", { name: "Cliente" }).fill("Lia Primeira");
+  await page.getByRole("button", { name: "Cliente novo" }).click();
+  await page.getByRole("textbox", { name: "Telefone (opcional)" }).fill("(84) 3322-1100");
+  await page
+    .getByRole("combobox", { name: "Produto 1" })
+    .selectOption({ label: "Dindin Uva · R$ 3,00 · 0,7 carimbos" });
+  await page.getByRole("button", { name: "Registrar compra" }).click();
+
+  const registered = page.getByRole("status");
+  await expect(registered).toContainText("Compra registrada para Lia Primeira: +0,7 carimbos.");
+  await expect(registered).toContainText("0,7 de 10");
+
+  await page.goto("/cards");
+  await expect(page.getByRole("row", { name: /Lia Primeira/ })).toContainText("(84) 3322-1100");
+});
