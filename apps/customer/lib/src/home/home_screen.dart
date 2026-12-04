@@ -5,6 +5,9 @@ import '../cards/cards_api.dart';
 import '../cards/my_cards_section.dart';
 import '../theme/tokens.dart';
 
+/// Widest the home content grows; on tablets and desktop browsers it stays a centered phone-like column.
+const maxContentWidth = 480.0;
+
 /// Home of a logged-in customer: greeting, logout and the customer's cards.
 class HomeScreen extends StatelessWidget {
   /// Creates the screen.
@@ -24,26 +27,32 @@ class HomeScreen extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     return Scaffold(
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 28, 20, 20),
-          children: [
-            Row(
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: maxContentWidth),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 28, 20, 20),
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Olá,', style: textTheme.bodyMedium?.copyWith(color: KeepCardColors.inkMuted)),
-                      Text(name, style: textTheme.headlineMedium),
-                    ],
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Olá,', style: textTheme.bodyMedium?.copyWith(color: KeepCardColors.inkMuted)),
+                          Text(name, style: textTheme.headlineMedium),
+                        ],
+                      ),
+                    ),
+                    TextButton(onPressed: onLogOut, child: const Text('Sair')),
+                  ],
                 ),
-                TextButton(onPressed: onLogOut, child: const Text('Sair')),
+                const SizedBox(height: 24),
+                MyCardsSection(loadCards: loadCards),
               ],
             ),
-            const SizedBox(height: 24),
-            MyCardsSection(loadCards: loadCards),
-          ],
+          ),
         ),
       ),
     );

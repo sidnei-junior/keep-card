@@ -14,6 +14,8 @@ MyCard _card(int number) =>
     MyCard(id: 'k-$number', number: number, issuedAt: DateTime.utc(2026, 12, 4), stampCapacity: 10);
 
 void main() {
+  stampTests();
+
   group('formatCardNumber', () {
     final cases = <({int number, String text})>[
       (number: 1, text: '#00001'),
@@ -75,5 +77,61 @@ void main() {
 
     expect(find.text('Sua sessão expirou. Saia e entre de novo.'), findsOneWidget);
     expect(find.text('Tentar de novo'), findsNothing);
+  });
+}
+
+void stampTests() {
+  group('formatStampCount', () {
+    final cases = <({int hundredths, String text})>[
+      (hundredths: 0, text: '0'),
+      (hundredths: 70, text: '0,7'),
+      (hundredths: 205, text: '2,05'),
+      (hundredths: 770, text: '7,7'),
+      (hundredths: 1000, text: '10'),
+    ];
+    for (final c in cases) {
+      test('shows ${c.hundredths} as ${c.text}', () => expect(formatStampCount(c.hundredths), c.text));
+    }
+  });
+
+  final fills = <({int stamps, int full, bool partial, int empty, String label})>[
+    (stamps: 0, full: 0, partial: false, empty: 10, label: '0 de 10'),
+    (stamps: 770, full: 7, partial: true, empty: 2, label: '7,7 de 10'),
+    (stamps: 300, full: 3, partial: false, empty: 7, label: '3 de 10'),
+    (stamps: 1000, full: 10, partial: false, empty: 0, label: '10 de 10'),
+  ];
+  for (final c in fills) {
+    testWidgets('a card with ${c.label} carimbos fills its slots in order', (tester) async {
+      final card = MyCard(id: 'k-1', number: 1, issuedAt: DateTime.utc(2026), stampCapacity: 10, stamps: c.stamps);
+      await tester.pumpWidget(_wrap(StampCard(card: card)));
+
+      expect(find.text(c.label), findsOneWidget);
+      expect(find.byKey(const ValueKey('full-stamp')), findsNWidgets(c.full));
+      expect(find.byKey(const ValueKey('partial-stamp')), c.partial ? findsOneWidget : findsNothing);
+      expect(find.byKey(const ValueKey('empty-stamp')), findsNWidgets(c.empty));
+      expect(find.bySemanticsLabel('Card #00001, ${c.label} carimbos'), findsOneWidget);
+    });
+  }
+
+  testWidgets('a partial stamp shows its value', (tester) async {
+    final card = MyCard(id: 'k-1', number: 1, issuedAt: DateTime.utc(2026), stampCapacity: 10, stamps: 770);
+    await tester.pumpWidget(_wrap(StampCard(card: card)));
+
+    expect(
+      find.descendant(of: find.byKey(const ValueKey('partial-stamp')), matching: find.text('0,7')),
+      findsOneWidget,
+    );
+  });
+
+  test('cards read their stamps from the API', () {
+    final card = MyCard.fromJson({
+      'id': 'k-1',
+      'number': 1,
+      'issuedAt': '2026-12-04T15:00:00Z',
+      'stampCapacity': 10,
+      'stamps': 770,
+    });
+
+    expect(card.stamps, 770);
   });
 }
