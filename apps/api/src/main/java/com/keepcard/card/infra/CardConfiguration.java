@@ -5,6 +5,8 @@ import com.keepcard.card.application.CreateAccountCustomer;
 import com.keepcard.card.application.CustomerRepository;
 import com.keepcard.card.application.GetAccountCustomer;
 import com.keepcard.card.application.IssueCard;
+import com.keepcard.card.application.ListCards;
+import com.keepcard.identity.AccountDirectory;
 import java.time.Clock;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -24,7 +26,12 @@ public class CardConfiguration {
     }
 
     @Bean
-    IssueCard issueCard(CardRepository cards, CustomerRepository customers, Clock clock) {
-        return new IssueCard(cards, customers, clock);
+    IssueCard issueCard(CardRepository cards, CustomerRepository customers, AccountDirectory accounts, Clock clock) {
+        return new IssueCard(cards, customers, accounts, clock);
+    }
+
+    @Bean
+    ListCards listCards(CardRepository cards, CustomerRepository customers, AccountDirectory accounts) {
+        return new ListCards(cards, customers, accounts);
     }
 }

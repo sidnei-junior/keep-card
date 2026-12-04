@@ -2,6 +2,8 @@ package com.keepcard.card.infra;
 
 import com.keepcard.card.application.CustomerRepository;
 import com.keepcard.card.domain.Customer;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Repository;
@@ -29,5 +31,10 @@ public class JpaCustomerRepository implements CustomerRepository {
     @Override
     public Optional<Customer> findById(UUID id) {
         return jpa.findById(id).map(CustomerEntity::toDomain);
+    }
+
+    @Override
+    public List<Customer> findAllById(Collection<UUID> ids) {
+        return jpa.findAllById(ids).stream().map(CustomerEntity::toDomain).toList();
     }
 }
