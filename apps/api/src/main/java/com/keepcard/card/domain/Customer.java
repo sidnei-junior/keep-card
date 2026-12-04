@@ -63,6 +63,22 @@ public record Customer(
     }
 
     /**
+     * Links an anonymous customer to an account. Links are final, so a customer that already has an account cannot
+     * be linked again.
+     *
+     * @param account the account
+     * @param now link time
+     * @return the linked customer, keeping its id, name and cards
+     * @throws IllegalStateException when the customer already has an account
+     */
+    public Customer linkTo(UUID account, Instant now) {
+        if (!isAnonymous()) {
+            throw new IllegalStateException("Customer " + id + " is already linked to an account");
+        }
+        return new Customer(id, name, Objects.requireNonNull(account, "account"), now, createdAt);
+    }
+
+    /**
      * Tells whether the customer has no account yet.
      *
      * @return {@code true} while anonymous

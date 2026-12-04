@@ -1,10 +1,14 @@
 package com.keepcard.card;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
 import com.jayway.jsonpath.JsonPath;
 import com.keepcard.TestcontainersConfiguration;
 import com.keepcard.card.application.IssueCard;
+import java.time.Duration;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -16,6 +20,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 @Tag("integration")
 @SpringBootTest(properties = {"keepcard.admin.email=admin@store.test", "keepcard.admin.password=admin-secret"})
@@ -79,9 +84,92 @@ class AdminCustomerApiTests {
     @Test
     void requiresAnAdmin() {
         assertThat(mvc.get().uri(CUSTOMERS).param("query", "a")).hasStatus(HttpStatus.UNAUTHORIZED);
+        assertThat(mvc.post()
+                        .uri(CUSTOMERS + "/{id}/link", UUID.randomUUID())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"accountId\": \"" + UUID.randomUUID() + "\"}"))
+                .hasStatus(HttpStatus.UNAUTHORIZED);
     }
 
-    private org.springframework.test.web.servlet.assertj.MvcTestResult search(String query) {
+    @Test
+    void linksAnAnonymousCustomerToAnAccountOnce() throws Exception {
+        var email = "isabel-" + UUID.randomUUID() + "@example.com";
+        var accountId = signUp("Isabel", email);
+        var anonymousId =
+                issueCard.toNewCustomer("Isabel Balcão").owner().customer().id();
+
+        assertThat(link(anonymousId, accountId)).hasStatusOk().bodyJson().isLenientlyEqualTo("""
+                        {"id": "%s", "name": "Isabel Balcão", "email": "%s", "anonymous": false}
+                        """.formatted(
+                        anonymousId, email));
+        assertThat(link(anonymousId, accountId))
+                .hasStatus(HttpStatus.CONFLICT)
+                .bodyJson()
+                .extractingPath("$.code")
+                .isEqualTo("customer-already-linked");
+    }
+
+    @Test
+    void explainsUnknownCustomersAndAccounts() {
+        var anonymousId =
+                issueCard.toNewCustomer("Sem Conta").owner().customer().id();
+
+        assertThat(link(anonymousId, UUID.randomUUID()))
+                .hasStatus(HttpStatus.NOT_FOUND)
+                .bodyJson()
+                .extractingPath("$.code")
+                .isEqualTo("account-not-found");
+        assertThat(link(UUID.randomUUID(), UUID.randomUUID()))
+                .hasStatus(HttpStatus.NOT_FOUND)
+                .bodyJson()
+                .extractingPath("$.code")
+                .isEqualTo("customer-not-found");
+    }
+
+    @Test
+    void requiresTheAccountId() {
+        var anonymousId =
+                issueCard.toNewCustomer("Sem Conta").owner().customer().id();
+
+        assertThat(mvc.post()
+                        .uri(CUSTOMERS + "/{id}/link", anonymousId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    private UUID signUp(String name, String email) throws Exception {
+        var signUp = mvc.post()
+                .uri("/api/auth/signup")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"name": "%s", "email": "%s", "password": "secret123"}
+                        """.formatted(name, email))
+                .exchange();
+        String token = JsonPath.read(signUp.getResponse().getContentAsString(), "$.accessToken");
+        var me = new AtomicReference<String>();
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
+            var response = mvc.get()
+                    .uri("/api/customers/me")
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                    .exchange();
+            assertThat(response).hasStatusOk();
+            me.set(JsonPath.read(response.getResponse().getContentAsString(), "$.id"));
+        });
+        return UUID.fromString(me.get());
+    }
+
+    private MvcTestResult link(UUID customerId, UUID accountId) {
+        return mvc.post()
+                .uri(CUSTOMERS + "/{id}/link", customerId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"accountId\": \"" + accountId + "\"}")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
+                .exchange();
+    }
+
+    private MvcTestResult search(String query) {
         return mvc.get()
                 .uri(CUSTOMERS)
                 .param("query", query)
