@@ -40,4 +40,21 @@ public interface CustomerRepository {
      * @return the customers
      */
     List<Customer> searchByName(String query, int limit);
+
+    /**
+     * Finds customers whose phone contains the digits.
+     *
+     * @param digits part of the phone, digits only
+     * @param limit most results
+     * @return the customers
+     */
+    List<Customer> searchByPhone(String digits, int limit);
+
+    /**
+     * Finds the customers linked to any of the accounts.
+     *
+     * @param accountIds account ids
+     * @return the customers, in no particular order
+     */
+    List<Customer> findAllByAccountIds(Collection<UUID> accountIds);
 }

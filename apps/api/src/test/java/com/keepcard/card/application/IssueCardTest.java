@@ -22,7 +22,7 @@ class IssueCardTest {
 
     @Test
     void issuesToANewAnonymousCustomer() {
-        var issued = issueCard.toNewCustomer("  Bia ");
+        var issued = issueCard.toNewCustomer("  Bia ", null);
 
         assertThat(issued.owner().customer().name()).isEqualTo("Bia");
         assertThat(issued.owner().customer().isAnonymous()).isTrue();

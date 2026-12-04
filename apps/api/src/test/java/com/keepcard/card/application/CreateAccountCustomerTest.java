@@ -18,10 +18,11 @@ class CreateAccountCustomerTest {
     void createsTheAccountCustomer() {
         var accountId = UUID.randomUUID();
 
-        var customer = createAccountCustomer.handle(accountId, "Ana");
+        var customer = createAccountCustomer.handle(accountId, "Ana", "84998183984");
 
         assertThat(customers.findById(accountId)).contains(customer);
         assertThat(customer.createdAt()).isEqualTo(CardFakes.NOW);
+        assertThat(customer.phone()).isEqualTo("84998183984");
         assertThat(new GetAccountCustomer(customers).handle(accountId)).contains(customer);
     }
 
@@ -29,8 +30,8 @@ class CreateAccountCustomerTest {
     void handlingTheSameAccountTwiceKeepsOneCustomer() {
         var accountId = UUID.randomUUID();
 
-        var first = createAccountCustomer.handle(accountId, "Ana");
-        var second = createAccountCustomer.handle(accountId, "Ana again");
+        var first = createAccountCustomer.handle(accountId, "Ana", "84998183984");
+        var second = createAccountCustomer.handle(accountId, "Ana again", null);
 
         assertThat(second).isEqualTo(first);
         assertThat(customers.byId).hasSize(1);

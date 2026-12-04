@@ -49,12 +49,13 @@ class AdminCardApiTests {
     @Test
     void issuesToANewAnonymousCustomerAndListsTheCard() throws Exception {
         var issued = issue("""
-                {"customerName": "Bia Anônima"}
+                {"customerName": "Bia Anônima", "customerPhone": "(84) 99818-3984"}
                 """);
         assertThat(issued).hasStatus(HttpStatus.CREATED);
         var body = issued.getResponse().getContentAsString();
         assertThat((Boolean) JsonPath.read(body, "$.customer.anonymous")).isTrue();
         assertThat(JsonPath.<String>read(body, "$.customer.email")).isNull();
+        assertThat(JsonPath.<String>read(body, "$.customer.phone")).isEqualTo("84998183984");
         String id = JsonPath.read(body, "$.id");
 
         assertThat(mvc.get().uri(CARDS).header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken))
@@ -68,11 +69,13 @@ class AdminCardApiTests {
     @Test
     void issuesToACustomerWithAnAccountShowingTheEmail() throws Exception {
         var signUp = postJson("/api/auth/signup", """
-                {"name": "Davi", "email": "davi@example.com", "password": "secret123"}
+                {"name": "Davi", "email": "davi@example.com", "password": "secret123", "phone": "+55 84 3322-1100"}
                 """, null);
         String accountId = JsonPath.read(signUp.getResponse().getContentAsString(), "$.account.id");
         await().atMost(Duration.ofSeconds(10))
                 .until(() -> customers.findById(UUID.fromString(accountId)).isPresent());
+        assertThat(customers.findById(UUID.fromString(accountId)).orElseThrow().phone())
+                .isEqualTo("558433221100");
 
         var first = issue("{\"customerId\": \"" + accountId + "\"}");
         var second = issue("{\"customerId\": \"" + accountId + "\"}");
@@ -101,9 +104,11 @@ class AdminCardApiTests {
             strings = {
                 "{}",
                 "{\"customerName\": \"   \"}",
-                "{\"customerId\": \"00000000-0000-0000-0000-000000000001\", \"customerName\": \"Bia\"}"
+                "{\"customerId\": \"00000000-0000-0000-0000-000000000001\", \"customerName\": \"Bia\"}",
+                "{\"customerName\": \"Bia\", \"customerPhone\": \"99818\"}",
+                "{\"customerId\": \"00000000-0000-0000-0000-000000000001\", \"customerPhone\": \"84998183984\"}"
             })
-    void requiresExactlyOneOwner(String body) {
+    void requiresExactlyOneOwnerAndAValidPhone(String body) {
         assertThat(issue(body)).hasStatus(HttpStatus.BAD_REQUEST);
     }
 

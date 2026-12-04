@@ -54,7 +54,8 @@ public class AdminCardController {
         var customerId = request.customerId();
         var issued = customerId != null
                 ? issueCard.toCustomer(customerId)
-                : issueCard.toNewCustomer(Objects.requireNonNull(request.customerName(), "customerName"));
+                : issueCard.toNewCustomer(
+                        Objects.requireNonNull(request.customerName(), "customerName"), request.customerPhone());
         return CardResponse.from(issued);
     }
 }

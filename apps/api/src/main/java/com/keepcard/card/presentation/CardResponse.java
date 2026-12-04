@@ -33,9 +33,15 @@ public record CardResponse(UUID id, long number, Instant issuedAt, Owner custome
      * @param id customer id
      * @param name customer name
      * @param email linked account's email, or {@code null} while anonymous
+     * @param phone phone digits, or {@code null} when not given
      * @param anonymous whether the customer has no account
      */
-    public record Owner(UUID id, String name, @Nullable String email, boolean anonymous) {
+    public record Owner(
+            UUID id,
+            String name,
+            @Nullable String email,
+            @Nullable String phone,
+            boolean anonymous) {
 
         /**
          * Maps a customer view.
@@ -45,7 +51,7 @@ public record CardResponse(UUID id, long number, Instant issuedAt, Owner custome
          */
         public static Owner from(CustomerView view) {
             var customer = view.customer();
-            return new Owner(customer.id(), customer.name(), view.email(), customer.isAnonymous());
+            return new Owner(customer.id(), customer.name(), view.email(), customer.phone(), customer.isAnonymous());
         }
     }
 }

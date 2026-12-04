@@ -3,6 +3,7 @@ package com.keepcard.card.domain;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -14,16 +15,26 @@ import org.jspecify.annotations.Nullable;
  * @param accountId linked account, or {@code null} while anonymous
  * @param linkedAt when the account was linked, or {@code null} while anonymous
  * @param createdAt creation time
+ * @param phone phone digits with area code (and optionally the country code), or {@code null} when not given
  */
 public record Customer(
         UUID id,
         String name,
         @Nullable UUID accountId,
         @Nullable Instant linkedAt,
-        Instant createdAt) {
+        Instant createdAt,
+        @Nullable String phone) {
 
     /** Longest name accepted, the same limit as account names. */
     public static final int MAX_NAME_LENGTH = 120;
+
+    /**
+     * Phone as typed by a person: 10 to 13 digits, with any separators between them, such as
+     * {@code (84) 99818-3984} or {@code +55 84 99818 3984}.
+     */
+    public static final String PHONE_INPUT_PATTERN = "^\\D*(\\d\\D*){10,13}$";
+
+    private static final Pattern PHONE_DIGITS = Pattern.compile("\\d{10,13}");
 
     /** Validates the fields. */
     public Customer {
@@ -35,6 +46,9 @@ public record Customer(
         }
         if ((accountId == null) != (linkedAt == null)) {
             throw new IllegalArgumentException("accountId and linkedAt must be set together");
+        }
+        if (phone != null && !PHONE_DIGITS.matcher(phone).matches()) {
+            throw new IllegalArgumentException("Customer phone must have 10 to 13 digits only");
         }
     }
 
@@ -48,7 +62,7 @@ public record Customer(
      * @return the customer, already linked
      */
     public static Customer forAccount(UUID accountId, String name, Instant now) {
-        return new Customer(accountId, name, accountId, now, now);
+        return new Customer(accountId, name, accountId, now, now, null);
     }
 
     /**
@@ -59,7 +73,31 @@ public record Customer(
      * @return the anonymous customer
      */
     public static Customer anonymous(String name, Instant now) {
-        return new Customer(UUID.randomUUID(), name, null, null, now);
+        return new Customer(UUID.randomUUID(), name, null, null, now, null);
+    }
+
+    /**
+     * Keeps only the digits of a phone as typed, so searches can match any part of it.
+     *
+     * @param typed the phone as typed, or {@code null}
+     * @return the digits, or {@code null} when nothing was typed
+     */
+    public static @Nullable String phoneDigits(@Nullable String typed) {
+        if (typed == null || typed.isBlank()) {
+            return null;
+        }
+        return typed.replaceAll("\\D", "");
+    }
+
+    /**
+     * Sets the phone.
+     *
+     * @param typed the phone as typed, or {@code null} to clear it
+     * @return the customer with the phone
+     * @throws IllegalArgumentException when the phone does not have 10 to 13 digits
+     */
+    public Customer withPhone(@Nullable String typed) {
+        return new Customer(id, name, accountId, linkedAt, createdAt, phoneDigits(typed));
     }
 
     /**
@@ -68,14 +106,14 @@ public record Customer(
      *
      * @param account the account
      * @param now link time
-     * @return the linked customer, keeping its id, name and cards
+     * @return the linked customer, keeping its id, name, phone and cards
      * @throws IllegalStateException when the customer already has an account
      */
     public Customer linkTo(UUID account, Instant now) {
         if (!isAnonymous()) {
             throw new IllegalStateException("Customer " + id + " is already linked to an account");
         }
-        return new Customer(id, name, Objects.requireNonNull(account, "account"), now, createdAt);
+        return new Customer(id, name, Objects.requireNonNull(account, "account"), now, createdAt, phone);
     }
 
     /**

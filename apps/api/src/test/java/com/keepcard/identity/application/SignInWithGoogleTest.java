@@ -48,7 +48,8 @@ class SignInWithGoogleTest {
         assertThat(account.googleSubject()).isEqualTo("google-ana");
         assertThat(account.hasPassword()).isFalse();
         assertThat(account.role()).isEqualTo(Role.CUSTOMER);
-        assertThat(events.registered).containsExactly(new AccountRegistered(account.id(), "Ana", "ana@example.com"));
+        assertThat(events.registered)
+                .containsExactly(new AccountRegistered(account.id(), "Ana", "ana@example.com", null));
     }
 
     @Test

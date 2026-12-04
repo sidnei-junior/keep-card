@@ -7,6 +7,7 @@ import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class CustomerTest {
@@ -28,14 +29,14 @@ class CustomerTest {
 
     @Test
     void customerWithoutAccountIsAnonymous() {
-        assertThat(new Customer(UUID.randomUUID(), "Bia", null, null, NOW).isAnonymous())
+        assertThat(new Customer(UUID.randomUUID(), "Bia", null, null, NOW, null).isAnonymous())
                 .isTrue();
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"", "   "})
     void rejectsBlankNames(String name) {
-        assertThatThrownBy(() -> new Customer(UUID.randomUUID(), name, null, null, NOW))
+        assertThatThrownBy(() -> new Customer(UUID.randomUUID(), name, null, null, NOW, null))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -63,7 +64,7 @@ class CustomerTest {
 
         var linked = anonymous.linkTo(accountId, later);
 
-        assertThat(linked).isEqualTo(new Customer(anonymous.id(), "Bia", accountId, later, NOW));
+        assertThat(linked).isEqualTo(new Customer(anonymous.id(), "Bia", accountId, later, NOW, null));
         assertThat(linked.isAnonymous()).isFalse();
     }
 
@@ -79,9 +80,43 @@ class CustomerTest {
 
     @Test
     void requiresAccountAndLinkTimeTogether() {
-        assertThatThrownBy(() -> new Customer(UUID.randomUUID(), "Ana", UUID.randomUUID(), null, NOW))
+        assertThatThrownBy(() -> new Customer(UUID.randomUUID(), "Ana", UUID.randomUUID(), null, NOW, null))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new Customer(UUID.randomUUID(), "Ana", null, NOW, NOW))
+        assertThatThrownBy(() -> new Customer(UUID.randomUUID(), "Ana", null, NOW, NOW, null))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "(84) 99818-3984, 84998183984",
+        "+55 84 99818 3984, 5584998183984",
+        "8433221100, 8433221100",
+    })
+    void keepsOnlyThePhoneDigits(String typed, String digits) {
+        var customer = Customer.anonymous("Bia", NOW).withPhone(typed);
+
+        assertThat(customer.phone()).isEqualTo(digits);
+        assertThat(typed).matches(Customer.PHONE_INPUT_PATTERN);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "   "})
+    void blankPhonesMeanNoPhone(String typed) {
+        assertThat(Customer.anonymous("Bia", NOW).withPhone(typed).phone()).isNull();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"99818", "123456789", "55849981839841"})
+    void rejectsPhonesWithoutTenToThirteenDigits(String typed) {
+        assertThatThrownBy(() -> Customer.anonymous("Bia", NOW).withPhone(typed))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(typed).doesNotMatch(Customer.PHONE_INPUT_PATTERN);
+    }
+
+    @Test
+    void linkingKeepsThePhone() {
+        var customer = Customer.anonymous("Bia", NOW).withPhone("84998183984");
+
+        assertThat(customer.linkTo(UUID.randomUUID(), NOW).phone()).isEqualTo("84998183984");
     }
 }

@@ -6,6 +6,7 @@ import com.keepcard.identity.AccountDirectory;
 import java.time.Clock;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.transaction.annotation.Transactional;
 
 /** Issues a card with the next number, to a customer the store already knows or to a new anonymous one. */
@@ -48,11 +49,13 @@ public class IssueCard {
      * Creates an anonymous customer and issues its first card.
      *
      * @param name the customer's name
+     * @param phone the customer's phone as typed, or {@code null}
      * @return the card and its new owner
+     * @throws IllegalArgumentException when the phone does not have 10 to 13 digits
      */
     @Transactional
-    public CardWithOwner toNewCustomer(String name) {
-        var customer = Customer.anonymous(name, clock.instant());
+    public CardWithOwner toNewCustomer(String name, @Nullable String phone) {
+        var customer = Customer.anonymous(name, clock.instant()).withPhone(phone);
         customers.save(customer);
         return issue(customer);
     }

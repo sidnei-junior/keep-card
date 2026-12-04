@@ -29,6 +29,8 @@ public class CustomerEntity {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
+    private @Nullable String phone;
+
     /** For JPA only. */
     @SuppressWarnings("NullAway.Init")
     protected CustomerEntity() {}
@@ -39,6 +41,7 @@ public class CustomerEntity {
         this.accountId = customer.accountId();
         this.linkedAt = customer.linkedAt();
         this.createdAt = customer.createdAt();
+        this.phone = customer.phone();
     }
 
     /**
@@ -57,6 +60,6 @@ public class CustomerEntity {
      * @return the customer
      */
     public Customer toDomain() {
-        return new Customer(id, name, accountId, linkedAt, createdAt);
+        return new Customer(id, name, accountId, linkedAt, createdAt, phone);
     }
 }

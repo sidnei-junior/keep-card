@@ -1,14 +1,26 @@
 package com.keepcard.card.application;
 
+import com.keepcard.card.domain.Customer;
 import com.keepcard.identity.AccountDirectory;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
+import java.util.stream.Stream;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Finds customers by name so the admin can issue a card to someone the store already knows. */
+/**
+ * Finds customers by name, account email or phone, so the admin can issue a card to or link someone the store
+ * already knows.
+ */
 public class SearchCustomers {
 
     /** Most customers returned; the admin refines the query instead of scrolling. */
     public static final int MAX_RESULTS = 20;
+
+    /** Fewest digits that search phones, so a stray digit in a name does not match every phone. */
+    public static final int MIN_PHONE_DIGITS = 4;
 
     private final CustomerRepository customers;
     private final AccountDirectory accounts;
@@ -27,7 +39,8 @@ public class SearchCustomers {
     /**
      * Searches anonymous customers and customers with an account.
      *
-     * @param query part of the name; blank finds nothing
+     * @param query part of the name, of the account email or of the phone ({@code 99818}, {@code (84) 9981});
+     *     blank finds nothing
      * @return up to {@link #MAX_RESULTS} customers in alphabetical order
      */
     @Transactional(readOnly = true)
@@ -35,6 +48,18 @@ public class SearchCustomers {
         if (query.isBlank()) {
             return List.of();
         }
-        return CustomerView.of(customers.searchByName(query, MAX_RESULTS), accounts);
+        var byName = customers.searchByName(query, MAX_RESULTS);
+        var byEmail = customers.findAllByAccountIds(accounts.searchByEmail(query, MAX_RESULTS));
+        var digits = query.replaceAll("\\D", "");
+        var byPhone = digits.length() >= MIN_PHONE_DIGITS
+                ? customers.searchByPhone(digits, MAX_RESULTS)
+                : List.<Customer>of();
+        var unique = new LinkedHashMap<UUID, Customer>();
+        Stream.of(byName, byEmail, byPhone).flatMap(List::stream).forEach(c -> unique.putIfAbsent(c.id(), c));
+        var found = unique.values().stream()
+                .sorted(Comparator.comparing((Customer c) -> c.name().toLowerCase(Locale.ROOT)))
+                .limit(MAX_RESULTS)
+                .toList();
+        return CustomerView.of(found, accounts);
     }
 }

@@ -52,8 +52,8 @@ class AdminCustomerApiTests {
 
     @Test
     void searchesByNameIgnoringCase() {
-        issueCard.toNewCustomer("Zeca Busca");
-        issueCard.toNewCustomer("Outra Pessoa");
+        issueCard.toNewCustomer("Zeca Busca", null);
+        issueCard.toNewCustomer("Outra Pessoa", null);
 
         assertThat(search("zeca bus"))
                 .hasStatusOk()
@@ -65,8 +65,8 @@ class AdminCustomerApiTests {
 
     @Test
     void treatsLikeWildcardsAsText() {
-        issueCard.toNewCustomer("Wild 100% Real");
-        issueCard.toNewCustomer("Wild 1000 Real");
+        issueCard.toNewCustomer("Wild 100% Real", null);
+        issueCard.toNewCustomer("Wild 1000 Real", null);
 
         assertThat(search("100%"))
                 .hasStatusOk()
@@ -74,6 +74,32 @@ class AdminCustomerApiTests {
                 .extractingPath("$[*].name")
                 .asArray()
                 .containsExactly("Wild 100% Real");
+    }
+
+    @Test
+    void searchesByAccountEmail() throws Exception {
+        var tag = UUID.randomUUID().toString().substring(0, 8);
+        signUp("Conta " + tag, "mail-" + tag + "@example.com");
+
+        assertThat(search("MAIL-" + tag))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$[*].email")
+                .asArray()
+                .containsExactly("mail-" + tag + "@example.com");
+    }
+
+    @Test
+    void searchesByAnyPartOfThePhone() {
+        var phone = "849" + String.format("%08d", Math.floorMod(System.nanoTime(), 100_000_000L));
+        issueCard.toNewCustomer("Fone Teste", phone);
+
+        assertThat(search(phone.substring(3, 9)))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$[*].phone")
+                .asArray()
+                .containsExactly(phone);
     }
 
     @Test
@@ -95,8 +121,11 @@ class AdminCustomerApiTests {
     void linksAnAnonymousCustomerToAnAccountOnce() throws Exception {
         var email = "isabel-" + UUID.randomUUID() + "@example.com";
         var accountId = signUp("Isabel", email);
-        var anonymousId =
-                issueCard.toNewCustomer("Isabel Balcão").owner().customer().id();
+        var anonymousId = issueCard
+                .toNewCustomer("Isabel Balcão", null)
+                .owner()
+                .customer()
+                .id();
 
         assertThat(link(anonymousId, accountId)).hasStatusOk().bodyJson().isLenientlyEqualTo("""
                         {"id": "%s", "name": "Isabel Balcão", "email": "%s", "anonymous": false}
@@ -112,7 +141,7 @@ class AdminCustomerApiTests {
     @Test
     void explainsUnknownCustomersAndAccounts() {
         var anonymousId =
-                issueCard.toNewCustomer("Sem Conta").owner().customer().id();
+                issueCard.toNewCustomer("Sem Conta", null).owner().customer().id();
 
         assertThat(link(anonymousId, UUID.randomUUID()))
                 .hasStatus(HttpStatus.NOT_FOUND)
@@ -129,7 +158,7 @@ class AdminCustomerApiTests {
     @Test
     void requiresTheAccountId() {
         var anonymousId =
-                issueCard.toNewCustomer("Sem Conta").owner().customer().id();
+                issueCard.toNewCustomer("Sem Conta", null).owner().customer().id();
 
         assertThat(mvc.post()
                         .uri(CUSTOMERS + "/{id}/link", anonymousId)
