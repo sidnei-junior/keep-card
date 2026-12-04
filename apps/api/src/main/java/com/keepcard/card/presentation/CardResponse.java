@@ -2,6 +2,7 @@ package com.keepcard.card.presentation;
 
 import com.keepcard.card.application.CardWithOwner;
 import com.keepcard.card.application.CustomerView;
+import com.keepcard.card.domain.Card;
 import java.time.Instant;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -12,9 +13,11 @@ import org.jspecify.annotations.Nullable;
  * @param id card id
  * @param number sequential number; apps show it zero-padded
  * @param issuedAt issue time
+ * @param stamps stamps on the card, in hundredths
+ * @param stampCapacity stamps that fill the card
  * @param customer the owner
  */
-public record CardResponse(UUID id, long number, Instant issuedAt, Owner customer) {
+public record CardResponse(UUID id, long number, Instant issuedAt, int stamps, int stampCapacity, Owner customer) {
 
     /**
      * Maps a card with its owner.
@@ -24,7 +27,12 @@ public record CardResponse(UUID id, long number, Instant issuedAt, Owner custome
      */
     public static CardResponse from(CardWithOwner card) {
         return new CardResponse(
-                card.card().id(), card.card().number(), card.card().issuedAt(), Owner.from(card.owner()));
+                card.card().id(),
+                card.card().number(),
+                card.card().issuedAt(),
+                card.stamps(),
+                Card.STAMP_CAPACITY,
+                Owner.from(card.owner()));
     }
 
     /**

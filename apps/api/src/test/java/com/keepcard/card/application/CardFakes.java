@@ -125,6 +125,13 @@ final class CardFakes {
         }
 
         @Override
+        public Optional<Card> findByNumber(long number) {
+            return byId.values().stream()
+                    .filter(card -> card.number() == number)
+                    .findFirst();
+        }
+
+        @Override
         public List<Card> findAllByCustomerIds(Collection<UUID> customerIds) {
             return findAll().stream()
                     .filter(card -> customerIds.contains(card.customerId()))

@@ -5,9 +5,13 @@ import com.keepcard.card.domain.CardFill;
 import com.keepcard.card.domain.Customer;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 /** Spreads a customer's stamps over their cards and opens the next card when one fills. */
@@ -55,6 +59,30 @@ public class CustomerCards {
     public List<CardStamps> of(UUID customerId) {
         var earned = ledger.earnedBy(List.of(customerId)).getOrDefault(customerId, 0);
         return withStamps(oldestFirst(customerId), earned);
+    }
+
+    /**
+     * Reads the stamps on cards of any customers with one ledger query.
+     *
+     * @param customerIds the owners
+     * @return stamps in hundredths per card id, for every card of those customers
+     */
+    public Map<UUID, Integer> stampsByCard(Collection<UUID> customerIds) {
+        if (customerIds.isEmpty()) {
+            return Map.of();
+        }
+        var earned = ledger.earnedBy(customerIds);
+        var byCustomer =
+                cards.findAllByCustomerIds(customerIds).stream().collect(Collectors.groupingBy(Card::customerId));
+        var stamps = new HashMap<UUID, Integer>();
+        byCustomer.forEach((customerId, owned) -> {
+            var sorted = owned.stream()
+                    .sorted(Comparator.comparingLong(Card::number))
+                    .toList();
+            withStamps(sorted, earned.getOrDefault(customerId, 0))
+                    .forEach(card -> stamps.put(card.card().id(), card.stamps()));
+        });
+        return stamps;
     }
 
     private List<Card> oldestFirst(UUID customerId) {
