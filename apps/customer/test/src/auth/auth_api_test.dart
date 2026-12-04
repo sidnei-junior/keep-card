@@ -25,6 +25,22 @@ void main() {
       expect(session.expiresAt, DateTime.utc(2026, 12, 28, 12));
     });
 
+    test('signUp sends the phone only when one is typed', () async {
+      final sent = <Map<String, dynamic>>[];
+      final api = fakeAuthApi({
+        '/api/auth/signup': (request) async {
+          sent.add(jsonDecode(request.body) as Map<String, dynamic>);
+          return http.Response(authResponseJson(), 201);
+        },
+      });
+
+      await api.signUp(name: 'Ana', email: 'ana@example.com', password: 'secret123', phone: '(84) 99818-3984');
+      await api.signUp(name: 'Ana', email: 'ana@example.com', password: 'secret123', phone: '');
+
+      expect(sent.first['phone'], '(84) 99818-3984');
+      expect(sent.last.containsKey('phone'), isFalse);
+    });
+
     test('refreshAccount sends the bearer token and updates the account data', () async {
       String? authorization;
       final api = fakeAuthApi({

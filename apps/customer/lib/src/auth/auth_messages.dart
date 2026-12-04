@@ -28,3 +28,18 @@ String? validatePassword(String? value) =>
 
 /// Validates that a password was typed (login).
 String? validateRequiredPassword(String? value) => (value ?? '').isEmpty ? 'Informe sua senha.' : null;
+
+/// Fewest digits of a phone with area code, e.g. `8433221100`.
+const minPhoneDigits = 10;
+
+/// Most digits of a phone with country and area code, e.g. `5584998183984`.
+const maxPhoneDigits = 13;
+
+/// Validates an optional phone: empty is fine, otherwise it needs the area code.
+String? validateOptionalPhone(String? value) {
+  final digits = (value ?? '').replaceAll(RegExp(r'\D'), '').length;
+  if ((value ?? '').trim().isEmpty || (digits >= minPhoneDigits && digits <= maxPhoneDigits)) {
+    return null;
+  }
+  return 'Informe o telefone com DDD, por exemplo (84) 99818-3984.';
+}
