@@ -67,7 +67,7 @@ class ChangePurchaseTest {
     @Test
     void editingReversesTheOldStampsAndCreditsTheNewOnes() {
         var purchase = register(new Line(uva.id(), 3));
-        catalog.byId.put(uva.id(), new CatalogProduct(uva.id(), "Dindin Uva", 400, 90, true));
+        catalog.byId.put(uva.id(), new CatalogProduct(uva.id(), "Dindin Uva", 400, 90, null, true));
 
         var outcome = changePurchase.edit(purchase.id(), null, List.of(new Line(uva.id(), 1), new Line(ninho.id(), 2)));
 
