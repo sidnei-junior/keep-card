@@ -7,6 +7,8 @@ import { issueCardAction, type IssueCardState } from "@/app/(dashboard)/cards/ac
 import type { CardOwner } from "@/lib/cards-api";
 import { formatCardNumber } from "@/lib/format";
 
+import { ErrorToast } from "./error-toast";
+
 import {
   inputClass,
   ownerDetail,
@@ -124,11 +126,7 @@ function IssueCardFields({ onIssueAnother }: { onIssueAnother: () => void }) {
           </span>
         </div>
       )}
-      {state.error ? (
-        <p id={errorId} role="alert" className="font-bold text-alert">
-          {state.error}
-        </p>
-      ) : null}
+      <ErrorToast state={state} id={errorId} />
       <div className="flex flex-wrap gap-3">
         <button type="submit" disabled={pending} className={primaryButtonClass}>
           {pending ? "Emitindo…" : selected ? "Emitir card" : "Emitir para cliente novo"}

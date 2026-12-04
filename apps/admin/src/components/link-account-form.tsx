@@ -6,6 +6,8 @@ import { useActionState, useId, useState } from "react";
 import { linkAccountAction, type LinkAccountState } from "@/app/(dashboard)/cards/[id]/link/actions";
 import type { CardOwner } from "@/lib/cards-api";
 
+import { ErrorToast } from "./error-toast";
+
 import {
   inputClass,
   ownerDetail,
@@ -92,11 +94,7 @@ export function LinkAccountForm({ customer }: { customer: CardOwner }) {
           ) : null}
         </div>
       )}
-      {state.error ? (
-        <p id={errorId} role="alert" className="font-bold text-alert">
-          {state.error}
-        </p>
-      ) : null}
+      <ErrorToast state={state} id={errorId} />
       <div className="flex flex-wrap gap-3">
         <button type="submit" disabled={pending || !selected} className={primaryButtonClass}>
           {pending ? "Vinculando…" : "Vincular conta"}

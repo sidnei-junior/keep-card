@@ -6,6 +6,8 @@ import { useActionState, useId, useState } from "react";
 import { saveProductAction } from "@/app/(dashboard)/products/actions";
 import type { ProductFormField, ProductFormState, ProductFormValues } from "@/lib/product-form";
 
+import { ErrorToast } from "./error-toast";
+
 const inputClass = "min-h-11 rounded-xl border border-line bg-surface px-3 font-normal";
 const hintClass = "text-sm text-ink-muted";
 const checkboxClass = "size-5 accent-accent";
@@ -118,11 +120,7 @@ export function ProductForm({ id, initialValues }: { id?: string; initialValues:
           Produtos inativos não aparecem nas compras nem nos prêmios.
         </span>
       </div>
-      {state.error ? (
-        <p role="alert" className="font-bold text-alert">
-          {state.error}
-        </p>
-      ) : null}
+      <ErrorToast state={state} />
       <div className="flex flex-wrap gap-3">
         <button
           type="submit"
