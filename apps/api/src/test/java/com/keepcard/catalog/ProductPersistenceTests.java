@@ -10,6 +10,8 @@ import com.keepcard.catalog.application.ListProducts;
 import com.keepcard.catalog.application.ProductNameTakenException;
 import com.keepcard.catalog.application.UpdateProduct;
 import com.keepcard.catalog.domain.Product;
+import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,6 +39,9 @@ class ProductPersistenceTests {
     @Autowired
     private JdbcTemplate jdbc;
 
+    @Autowired
+    private ProductCatalog productCatalog;
+
     @Test
     void storesAndUpdatesAProduct() {
         var product = createProduct.handle(new Product.Details("Picolé Limão", 250, 50, null, true));
@@ -48,6 +53,21 @@ class ProductPersistenceTests {
         assertThat(stored.details().rewardCost()).isEqualTo(800);
         assertThat(stored.createdAt()).isEqualTo(product.createdAt());
         assertThat(stored.updatedAt()).isEqualTo(updated.updatedAt());
+    }
+
+    @Test
+    void otherModulesReadProductsThroughTheCatalog() {
+        var active = createProduct.handle(new Product.Details("Picolé Uva", 250, 70, null, true));
+        var inactive = createProduct.handle(new Product.Details("Picolé Kiwi", 300, 50, null, false));
+        var unknown = UUID.randomUUID();
+
+        var found = productCatalog.findAllById(List.of(active.id(), inactive.id(), unknown));
+
+        assertThat(found)
+                .containsOnlyKeys(active.id(), inactive.id())
+                .containsEntry(active.id(), new CatalogProduct(active.id(), "Picolé Uva", 250, 70, true))
+                .containsEntry(inactive.id(), new CatalogProduct(inactive.id(), "Picolé Kiwi", 300, 50, false));
+        assertThat(productCatalog.findAllById(List.of())).isEmpty();
     }
 
     @Test
