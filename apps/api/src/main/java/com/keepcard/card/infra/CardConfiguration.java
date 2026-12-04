@@ -2,13 +2,20 @@ package com.keepcard.card.infra;
 
 import com.keepcard.card.application.CardRepository;
 import com.keepcard.card.application.CreateAccountCustomer;
+import com.keepcard.card.application.CustomerCards;
 import com.keepcard.card.application.CustomerRepository;
 import com.keepcard.card.application.GetAccountCustomer;
 import com.keepcard.card.application.IssueCard;
 import com.keepcard.card.application.LinkCustomer;
 import com.keepcard.card.application.ListCards;
 import com.keepcard.card.application.ListMyCards;
+import com.keepcard.card.application.ListPurchases;
+import com.keepcard.card.application.PurchaseLines;
+import com.keepcard.card.application.PurchaseRepository;
+import com.keepcard.card.application.RegisterPurchase;
 import com.keepcard.card.application.SearchCustomers;
+import com.keepcard.card.application.StampLedger;
+import com.keepcard.catalog.ProductCatalog;
 import com.keepcard.identity.AccountDirectory;
 import java.time.Clock;
 import org.springframework.context.annotation.Bean;
@@ -51,5 +58,32 @@ public class CardConfiguration {
     @Bean
     SearchCustomers searchCustomers(CustomerRepository customers, AccountDirectory accounts) {
         return new SearchCustomers(customers, accounts);
+    }
+
+    @Bean
+    PurchaseLines purchaseLines(ProductCatalog catalog) {
+        return new PurchaseLines(catalog);
+    }
+
+    @Bean
+    CustomerCards customerCards(CardRepository cards, StampLedger ledger) {
+        return new CustomerCards(cards, ledger);
+    }
+
+    @Bean
+    RegisterPurchase registerPurchase(
+            CustomerRepository customers,
+            PurchaseRepository purchases,
+            StampLedger ledger,
+            PurchaseLines lines,
+            CustomerCards customerCards,
+            AccountDirectory accounts,
+            Clock clock) {
+        return new RegisterPurchase(customers, purchases, ledger, lines, customerCards, accounts, clock);
+    }
+
+    @Bean
+    ListPurchases listPurchases(PurchaseRepository purchases, CustomerRepository customers, AccountDirectory accounts) {
+        return new ListPurchases(purchases, customers, accounts);
     }
 }

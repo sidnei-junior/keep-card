@@ -25,6 +25,15 @@ public interface CustomerRepository {
     Optional<Customer> findById(UUID id);
 
     /**
+     * Finds a customer and locks it until the transaction ends, so concurrent stamp changes for the same customer
+     * run one after the other and never open the same card twice.
+     *
+     * @param id customer id
+     * @return the customer, if any
+     */
+    Optional<Customer> lockById(UUID id);
+
+    /**
      * Finds several customers in one query.
      *
      * @param ids customer ids

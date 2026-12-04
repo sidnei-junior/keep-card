@@ -1,0 +1,74 @@
+package com.keepcard.card.presentation;
+
+import com.keepcard.card.application.ListPurchases;
+import com.keepcard.card.application.RegisterPurchase;
+import jakarta.validation.Valid;
+import java.util.List;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+/** Purchase registration for admins; {@code /api/admin/**} is restricted to the ADMIN role. */
+@RestController
+@RequestMapping("/api/admin/purchases")
+public class AdminPurchaseController {
+
+    private final RegisterPurchase registerPurchase;
+    private final ListPurchases listPurchases;
+
+    /**
+     * Creates the controller.
+     *
+     * @param registerPurchase register use case
+     * @param listPurchases list use case
+     */
+    public AdminPurchaseController(RegisterPurchase registerPurchase, ListPurchases listPurchases) {
+        this.registerPurchase = registerPurchase;
+        this.listPurchases = listPurchases;
+    }
+
+    /**
+     * Lists purchases, newest first.
+     *
+     * @param customerId one customer's purchases, or none for the latest 50 of the store
+     * @return the purchases, cancelled ones included
+     */
+    @GetMapping
+    public List<PurchaseResponse> list(@RequestParam(required = false) @Nullable UUID customerId) {
+        return listPurchases.handle(customerId).stream()
+                .map(PurchaseResponse::from)
+                .toList();
+    }
+
+    /**
+     * Returns one purchase.
+     *
+     * @param id purchase id
+     * @return the purchase
+     */
+    @GetMapping("/{id}")
+    public PurchaseResponse get(@PathVariable UUID id) {
+        return PurchaseResponse.from(listPurchases.one(id));
+    }
+
+    /**
+     * Registers a purchase, credits its stamps and opens new cards when one fills.
+     *
+     * @param request buyer, day and items
+     * @return the purchase and the buyer's cards
+     */
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public PurchaseResponse.Registered register(@Valid @RequestBody PurchaseRequest request) {
+        return PurchaseResponse.from(
+                registerPurchase.handle(request.customerId(), request.purchasedOn(), request.lines()));
+    }
+}

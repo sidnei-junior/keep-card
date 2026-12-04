@@ -2,6 +2,7 @@ package com.keepcard.card.domain;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -30,6 +31,9 @@ public record Purchase(
 
     /** Most lines in one purchase. */
     public static final int MAX_ITEMS = 50;
+
+    /** Where the store is; purchase days and "today" are counted in this zone. */
+    public static final ZoneId STORE_ZONE = ZoneId.of("America/Sao_Paulo");
 
     /** Whether a purchase still counts. */
     public enum Status {

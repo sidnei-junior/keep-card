@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.keepcard.TestcontainersConfiguration;
 import com.keepcard.card.application.CustomerRepository;
+import com.keepcard.catalog.ProductCatalog;
 import com.keepcard.identity.AccountDirectory;
 import com.keepcard.identity.AccountRegistered;
 import java.util.UUID;
@@ -25,6 +26,9 @@ class CardModuleTests {
 
     @MockitoBean
     private AccountDirectory accounts;
+
+    @MockitoBean
+    private ProductCatalog catalog;
 
     @Test
     void createsTheCustomerWhenAnAccountIsRegistered(Scenario scenario) {
