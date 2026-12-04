@@ -36,8 +36,8 @@ describe("registerPurchaseAction", () => {
 
   it("registers and reports where the stamps landed", async () => {
     const cards = [
-      { id: "k-1", number: 1, stamps: 1000, stampCapacity: 10 },
-      { id: "k-4", number: 4, stamps: 110, stampCapacity: 10 },
+      { id: "k-1", number: 1, stamps: 1000, redeemed: 0, stampCapacity: 10 },
+      { id: "k-4", number: 4, stamps: 110, redeemed: 0, stampCapacity: 10 },
     ];
     vi.mocked(registerPurchase).mockResolvedValue({
       ok: true,

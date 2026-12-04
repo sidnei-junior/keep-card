@@ -8,9 +8,8 @@ const sections: NavSection[] = [
   { href: "/products", label: "Produtos" },
   { href: "/cards", label: "Cards" },
   { href: "/purchases", label: "Compras" },
+  { href: "/redemptions", label: "Resgates" },
 ];
-
-const upcomingSections = ["Resgates"];
 
 export function Sidebar({ children }: { children?: ReactNode }) {
   return (
@@ -28,16 +27,6 @@ export function Sidebar({ children }: { children?: ReactNode }) {
       >
         <NavLinks sections={sections} />
       </Suspense>
-      {upcomingSections.map((section) => (
-        <span
-          key={section}
-          aria-disabled="true"
-          className="flex min-h-11 items-center justify-between rounded-xl px-3 font-bold text-cream/80"
-        >
-          {section}
-          <span className="text-xs font-semibold text-cream/80">em breve</span>
-        </span>
-      ))}
       {children ? <div className="mt-auto pt-6">{children}</div> : null}
     </nav>
   );

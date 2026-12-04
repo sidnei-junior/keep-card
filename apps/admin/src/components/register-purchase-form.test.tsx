@@ -34,8 +34,8 @@ describe("RegisterPurchaseForm", () => {
         customerName: "Bia",
         stamps: 310,
         cards: [
-          { id: "k-1", number: 1, stamps: 1000, stampCapacity: 10 },
-          { id: "k-4", number: 4, stamps: 210, stampCapacity: 10 },
+          { id: "k-1", number: 1, stamps: 1000, redeemed: 0, stampCapacity: 10 },
+          { id: "k-4", number: 4, stamps: 210, redeemed: 0, stampCapacity: 10 },
         ],
       },
     });

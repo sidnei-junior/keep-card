@@ -24,7 +24,7 @@ export type Purchase = {
   updatedAt: string;
 };
 
-export type CardState = { id: string; number: number; stamps: number; stampCapacity: number };
+export type CardState = { id: string; number: number; stamps: number; redeemed: number; stampCapacity: number };
 
 export const purchasesPath = "/api/admin/purchases";
 

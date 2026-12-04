@@ -16,6 +16,7 @@ export type Card = {
   number: number;
   issuedAt: string;
   stamps: number;
+  redeemed: number;
   stampCapacity: number;
   customer: CardOwner;
 };
