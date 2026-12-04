@@ -56,6 +56,28 @@ class CustomerTest {
     }
 
     @Test
+    void linkingKeepsTheCustomerAndRecordsTheAccount() {
+        var anonymous = Customer.anonymous("Bia", NOW);
+        var accountId = UUID.randomUUID();
+        var later = NOW.plusSeconds(60);
+
+        var linked = anonymous.linkTo(accountId, later);
+
+        assertThat(linked).isEqualTo(new Customer(anonymous.id(), "Bia", accountId, later, NOW));
+        assertThat(linked.isAnonymous()).isFalse();
+    }
+
+    @Test
+    void linksAreFinal() {
+        var linked = Customer.anonymous("Bia", NOW).linkTo(UUID.randomUUID(), NOW);
+
+        assertThatThrownBy(() -> linked.linkTo(UUID.randomUUID(), NOW)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(
+                        () -> Customer.forAccount(UUID.randomUUID(), "Ana", NOW).linkTo(UUID.randomUUID(), NOW))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
     void requiresAccountAndLinkTimeTogether() {
         assertThatThrownBy(() -> new Customer(UUID.randomUUID(), "Ana", UUID.randomUUID(), null, NOW))
                 .isInstanceOf(IllegalArgumentException.class);

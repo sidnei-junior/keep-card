@@ -63,13 +63,15 @@ The core domain: customers, cards, purchases, the stamp ledger and redemptions. 
 - **Customers** are the people the store knows, with a `name` and an optional `accountId`:
   - A customer **with an account** is created when `AccountRegistered` arrives.
   - An **anonymous customer** (no account) is created by an admin when issuing a card: a card always needs at least a customer name.
-  - **Linking:** an admin links an anonymous customer to an existing account; the customer keeps its history and records `accountId` and `linkedAt`. An account can therefore have several customers (its own plus any linked anonymous ones).
-- **Cards** have a unique `number` and belong to a customer (one customer, many cards).
+  - **Linking:** an admin links an anonymous customer to an existing account; the customer keeps its history and records `accountId` and `linkedAt`. Links are **final** (no unlinking). An account can therefore have several customers (its own plus any linked anonymous ones).
+- **Cards** exist only in the system (no physical card). They have a unique sequential `number`, shown as `#00001`, and belong to a customer (one customer, many cards). The customer app lists every card of the account's customers.
+- A card holds **10 stamps**. When a purchase fills a card, the system opens a new card for the same customer and the overflow goes to it (9.5 + 1.2 fills the card and starts the next one with 0.7).
+- Each card records how many stamps were **redeemed** from it. The apps always draw 10 slots per card, marking earned and redeemed stamps.
 - **Purchases** are registered by an admin on a card, with items (product + quantity). Each one credits `sum(stampValue × quantity)` stamps. Items keep a **copy** of the product price and `stampValue` at purchase time, so later catalog changes do not rewrite history or reports. Purchases are **editable** (e.g. a product was exchanged).
 - **Stamp ledger:** every change is an entry linked to its card — credit (purchase), reversal (purchase edit) or debit (redemption). Entries are never overwritten.
 - **Balance** belongs to the **account**: the sum of the ledger entries of all cards of all customers linked to it. An anonymous customer's balance is the sum of its own cards.
 - **Rewards** are the catalog products with a `rewardCost`. The customer app lists the ones the customer can afford.
-- **Redemptions** are made by an **admin** in the admin app (the customer shows the app at the counter); they are only allowed for customers linked to an account and with enough balance, and debit `rewardCost` from the ledger.
+- **Redemptions** are made by an **admin** in the admin app (the customer shows the app at the counter); they are only allowed for customers linked to an account and with enough balance, and debit `rewardCost` from the ledger. A redemption may use **part** of a card's stamps (e.g. 7 of 10); the order in which cards are used is decided with Reward Redemption.
 
 ```mermaid
 erDiagram
