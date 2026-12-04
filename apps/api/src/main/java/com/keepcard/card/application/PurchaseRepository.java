@@ -1,0 +1,41 @@
+package com.keepcard.card.application;
+
+import com.keepcard.card.domain.Purchase;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+/** Stores purchases with their items. */
+public interface PurchaseRepository {
+
+    /**
+     * Saves a new or changed purchase, replacing its items.
+     *
+     * @param purchase the purchase
+     */
+    void save(Purchase purchase);
+
+    /**
+     * Finds a purchase by id.
+     *
+     * @param id purchase id
+     * @return the purchase, if any
+     */
+    Optional<Purchase> findById(UUID id);
+
+    /**
+     * Lists the purchases of one customer, newest first (by day, then registration time).
+     *
+     * @param customerId the buyer
+     * @return the purchases, cancelled ones included
+     */
+    List<Purchase> findByCustomer(UUID customerId);
+
+    /**
+     * Lists the latest purchases of every customer, newest first.
+     *
+     * @param limit most results
+     * @return the purchases, cancelled ones included
+     */
+    List<Purchase> findRecent(int limit);
+}
