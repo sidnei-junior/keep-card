@@ -62,3 +62,20 @@ export function formatPhone(digits: string): string {
   const [, area, prefix, line] = parts;
   return `${hasCountry ? `+${brazilCountryCode} ` : ""}(${area}) ${prefix}-${line}`;
 }
+
+const isoDay = /^(\d{4})-(\d{2})-(\d{2})$/u;
+
+/** Purchase days come as `2026-11-20` with no time, so they are shown as written instead of shifted by a time zone. */
+export function formatDay(day: string): string {
+  const parts = isoDay.exec(day);
+  if (!parts) {
+    return day;
+  }
+  const [, year, month, date] = parts;
+  return `${date}/${month}/${year}`;
+}
+
+/** A card's stamps out of its capacity, e.g. `7,7 de 10`. */
+export function formatCardStamps(hundredths: number, capacity: number): string {
+  return `${formatStamps(hundredths)} de ${capacity}`;
+}

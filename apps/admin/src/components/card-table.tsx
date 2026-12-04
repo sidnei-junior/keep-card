@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import type { Card } from "@/lib/cards-api";
-import { formatCardNumber, formatDate, formatPhone } from "@/lib/format";
+import { formatCardNumber, formatCardStamps, formatDate, formatPhone } from "@/lib/format";
 
 const headerClass = "px-4 py-3 text-left text-sm font-extrabold text-ink-muted";
 const cellClass = "border-t border-line px-4 py-3";
@@ -28,6 +28,9 @@ export function CardTable({ cards }: { cards: Card[] }) {
             </th>
             <th scope="col" className={headerClass}>
               Conta
+            </th>
+            <th scope="col" className={headerClass}>
+              Carimbos
             </th>
             <th scope="col" className={headerClass}>
               Emitido em
@@ -63,6 +66,7 @@ export function CardTable({ cards }: { cards: Card[] }) {
                   <span className="text-ink-muted">{card.customer.email}</span>
                 )}
               </td>
+              <td className={`${cellClass} tabular-nums`}>{formatCardStamps(card.stamps, card.stampCapacity)}</td>
               <td className={`${cellClass} tabular-nums`}>{formatDate(card.issuedAt)}</td>
             </tr>
           ))}

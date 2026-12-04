@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import {
   formatCardNumber,
+  formatCardStamps,
   formatDate,
+  formatDay,
   formatPhone,
   formatPrice,
   formatPriceInput,
@@ -86,5 +88,25 @@ describe("formatPhone", () => {
     { digits: "123456789012", text: "123456789012" },
   ])("shows $digits as $text", ({ digits, text }) => {
     expect(formatPhone(digits)).toBe(text);
+  });
+});
+
+describe("formatDay", () => {
+  it.each([
+    { day: "2026-11-20", text: "20/11/2026" },
+    { day: "2026-01-01", text: "01/01/2026" },
+    { day: "ontem", text: "ontem" },
+  ])("shows $day as $text", ({ day, text }) => {
+    expect(formatDay(day)).toBe(text);
+  });
+});
+
+describe("formatCardStamps", () => {
+  it.each([
+    { stamps: 0, text: "0 de 10" },
+    { stamps: 770, text: "7,7 de 10" },
+    { stamps: 1000, text: "10 de 10" },
+  ])("shows $stamps hundredths as $text", ({ stamps, text }) => {
+    expect(formatCardStamps(stamps, 10)).toBe(text);
   });
 });

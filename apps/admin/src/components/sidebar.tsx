@@ -7,9 +7,10 @@ const sections: NavSection[] = [
   { href: "/", label: "Painel" },
   { href: "/products", label: "Produtos" },
   { href: "/cards", label: "Cards" },
+  { href: "/purchases", label: "Compras" },
 ];
 
-const upcomingSections = ["Compras", "Resgates"];
+const upcomingSections = ["Resgates"];
 
 export function Sidebar({ children }: { children?: ReactNode }) {
   return (
