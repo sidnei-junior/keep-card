@@ -53,6 +53,32 @@ const purchases = [
   },
 ];
 
+const cardCapacity = 1000;
+
+function refreshCards(customer) {
+  const earned = purchases
+    .filter((purchase) => purchase.customer.id === customer.id && purchase.status === "ACTIVE")
+    .reduce((sum, purchase) => sum + purchase.stamps, 0);
+  const owned = () => cards.filter((card) => card.customer.id === customer.id).sort((a, b) => a.number - b.number);
+  while (owned().length < Math.floor(earned / cardCapacity) + 1) {
+    const number = Math.max(...cards.map((card) => card.number)) + 1;
+    cards.unshift({
+      id: `k-${number}`,
+      number,
+      issuedAt: new Date().toISOString(),
+      stamps: 0,
+      stampCapacity: 10,
+      customer,
+    });
+  }
+  let left = earned;
+  return owned().map((card, index, all) => {
+    card.stamps = index === all.length - 1 ? left : Math.min(left, cardCapacity);
+    left -= card.stamps;
+    return { id: card.id, number: card.number, stamps: card.stamps, stampCapacity: card.stampCapacity };
+  });
+}
+
 const tokens = new Map(Object.values(accounts).map(({ account }) => [`token-${account.id}`, account]));
 
 function send(response, status, body) {
@@ -93,6 +119,41 @@ createServer(async (request, response) => {
     if (account.role !== "ADMIN") {
       return send(response, 403, { status: 403 });
     }
+  }
+  if (request.method === "POST" && request.url === "/api/admin/purchases") {
+    const { customerId, purchasedOn, items } = await readJson(request);
+    const customer = cards.find((card) => card.customer.id === customerId)?.customer;
+    if (!customer) {
+      return send(response, 404, { status: 404, code: "customer-not-found" });
+    }
+    const unavailable = items.find((item) => !products.get(item.productId)?.active);
+    if (unavailable) {
+      return send(response, 400, { status: 400, code: "product-unavailable", productId: unavailable.productId });
+    }
+    const lines = items.map(({ productId, quantity }) => {
+      const product = products.get(productId);
+      return {
+        productId,
+        productName: product.name,
+        unitPrice: product.price,
+        stampValue: product.stampValue,
+        quantity,
+      };
+    });
+    const now = new Date().toISOString();
+    const purchase = {
+      id: `u-${purchases.length + 1}`,
+      customer,
+      purchasedOn,
+      status: "ACTIVE",
+      items: lines,
+      total: lines.reduce((sum, line) => sum + line.unitPrice * line.quantity, 0),
+      stamps: lines.reduce((sum, line) => sum + line.stampValue * line.quantity, 0),
+      createdAt: now,
+      updatedAt: now,
+    };
+    purchases.unshift(purchase);
+    return send(response, 201, { purchase, cards: refreshCards(customer) });
   }
   if (request.method === "GET" && request.url?.startsWith("/api/admin/purchases")) {
     const url = new URL(request.url, "http://mock");
