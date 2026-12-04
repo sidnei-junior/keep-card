@@ -10,13 +10,13 @@ const cards: Card[] = [
     id: "k-2",
     number: 2,
     issuedAt: "2026-11-30T15:00:00Z",
-    customer: { id: "c-1", name: "Ana", email: "ana@example.com", phone: null, anonymous: false },
+    customer: { id: "c-1", name: "Ana", accountId: "c-1", email: "ana@example.com", phone: null, anonymous: false },
   },
   {
     id: "k-1",
     number: 1,
     issuedAt: "2026-11-29T15:00:00Z",
-    customer: { id: "c-2", name: "Bia", email: null, phone: "84998183984", anonymous: true },
+    customer: { id: "c-2", name: "Bia", accountId: null, email: null, phone: "84998183984", anonymous: true },
   },
 ];
 
@@ -32,6 +32,8 @@ describe("CardTable", () => {
     const biaRow = screen.getByRole("row", { name: /#00001/ });
     expect(within(biaRow).getByText("Sem conta")).toBeInTheDocument();
     expect(within(biaRow).getByText("(84) 99818-3984")).toBeInTheDocument();
+    expect(within(biaRow).getByRole("link", { name: "Vincular conta" })).toHaveAttribute("href", "/cards/k-1/link");
+    expect(within(anaRow).queryByRole("link", { name: "Vincular conta" })).not.toBeInTheDocument();
   });
 
   it("explains what to do when there are no cards", () => {

@@ -62,3 +62,22 @@ test("admin finds a customer by part of the phone", async ({ page }) => {
   const results = page.getByRole("list", { name: "Clientes encontrados" });
   await expect(results.getByRole("button", { name: /Bia Balcão/ })).toContainText("(84) 99818-3984");
 });
+
+test("admin links an anonymous customer to an account", async ({ page }) => {
+  await page.goto("/cards/new");
+  await page.getByRole("textbox", { name: "Nome do cliente" }).fill("Lia Vínculo");
+  await page.getByRole("button", { name: "Emitir para cliente novo" }).click();
+  await page.getByRole("link", { name: "Ver cards" }).click();
+
+  await page
+    .getByRole("row", { name: /Lia Vínculo/ })
+    .getByRole("link", { name: "Vincular conta" })
+    .click();
+  await expect(page.getByRole("heading", { level: 1, name: "Vincular conta" })).toBeVisible();
+  await page.getByRole("textbox", { name: "Buscar conta" }).fill("ana@");
+  await page.getByRole("list", { name: "Contas encontradas" }).getByRole("button", { name: /Ana/ }).click();
+  await page.getByRole("button", { name: "Vincular conta" }).click();
+
+  await expect(page).toHaveURL(/\/cards$/);
+  await expect(page.getByRole("row", { name: /Lia Vínculo/ })).toContainText("ana@example.com");
+});

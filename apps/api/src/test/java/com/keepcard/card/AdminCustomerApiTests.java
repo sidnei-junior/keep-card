@@ -128,9 +128,9 @@ class AdminCustomerApiTests {
                 .id();
 
         assertThat(link(anonymousId, accountId)).hasStatusOk().bodyJson().isLenientlyEqualTo("""
-                        {"id": "%s", "name": "Isabel Balcão", "email": "%s", "anonymous": false}
+                        {"id": "%s", "name": "Isabel Balcão", "accountId": "%s", "email": "%s", "anonymous": false}
                         """.formatted(
-                        anonymousId, email));
+                        anonymousId, accountId, email));
         assertThat(link(anonymousId, accountId))
                 .hasStatus(HttpStatus.CONFLICT)
                 .bodyJson()

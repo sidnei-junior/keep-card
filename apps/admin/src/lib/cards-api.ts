@@ -5,6 +5,7 @@ import { adminFetch, adminGetJson, ApiUnavailableError } from "./admin-api";
 export type CardOwner = {
   id: string;
   name: string;
+  accountId: string | null;
   email: string | null;
   phone: string | null;
   anonymous: boolean;
@@ -53,4 +54,30 @@ export async function issueCard(target: IssueTarget): Promise<IssueResult> {
 
 export function searchCustomers(query: string): Promise<CardOwner[]> {
   return adminGetJson(`/api/admin/customers?${new URLSearchParams({ query })}`);
+}
+
+export type LinkError = "already-linked" | "not-found" | "unavailable";
+
+export type LinkResult = { ok: true; customer: CardOwner } | { ok: false; error: LinkError };
+
+const linkErrors: Record<number, LinkError> = { 404: "not-found", 409: "already-linked" };
+
+export async function linkCustomer(customerId: string, accountId: string): Promise<LinkResult> {
+  let response: Response;
+  try {
+    response = await adminFetch(`/api/admin/customers/${encodeURIComponent(customerId)}/link`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ accountId }),
+    });
+  } catch (error) {
+    if (error instanceof ApiUnavailableError) {
+      return { ok: false, error: "unavailable" };
+    }
+    throw error;
+  }
+  if (!response.ok) {
+    return { ok: false, error: linkErrors[response.status] ?? "unavailable" };
+  }
+  return { ok: true, customer: await response.json() };
 }

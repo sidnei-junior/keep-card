@@ -7,8 +7,15 @@ import { IssueCardForm } from "./issue-card-form";
 
 vi.mock("@/app/(dashboard)/cards/actions", () => ({ findCustomers: vi.fn(), issueCardAction: vi.fn() }));
 
-const ana = { id: "c-1", name: "Ana Conta", email: "ana@example.com", phone: null, anonymous: false };
-const anaBalcao = { id: "c-2", name: "Ana Balcão", email: null, phone: "84998183984", anonymous: true };
+const ana = { id: "c-1", name: "Ana Conta", accountId: "c-1", email: "ana@example.com", phone: null, anonymous: false };
+const anaBalcao = {
+  id: "c-2",
+  name: "Ana Balcão",
+  accountId: null,
+  email: null,
+  phone: "84998183984",
+  anonymous: true,
+};
 
 function typeName(text: string) {
   fireEvent.change(screen.getByRole("textbox", { name: "Nome do cliente" }), { target: { value: text } });

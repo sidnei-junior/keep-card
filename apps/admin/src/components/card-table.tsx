@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import type { Card } from "@/lib/cards-api";
 import { formatCardNumber, formatDate, formatPhone } from "@/lib/format";
 
@@ -46,8 +48,16 @@ export function CardTable({ cards }: { cards: Card[] }) {
               </td>
               <td className={cellClass}>
                 {card.customer.anonymous ? (
-                  <span className="inline-flex rounded-full border border-line px-3 py-1 text-sm font-bold text-ink-muted">
-                    Sem conta
+                  <span className="flex flex-wrap items-center gap-3">
+                    <span className="inline-flex rounded-full border border-line px-3 py-1 text-sm font-bold text-ink-muted">
+                      Sem conta
+                    </span>
+                    <Link
+                      href={`/cards/${card.id}/link`}
+                      className="text-sm font-bold text-accent hover:text-accent-strong"
+                    >
+                      Vincular conta
+                    </Link>
                   </span>
                 ) : (
                   <span className="text-ink-muted">{card.customer.email}</span>
