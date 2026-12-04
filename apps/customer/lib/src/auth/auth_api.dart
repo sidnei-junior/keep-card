@@ -50,13 +50,18 @@ class AuthApi {
 
   final http.Client _http;
 
-  /// Creates a customer account and returns its session.
-  Future<Session> signUp({required String name, required String email, required String password}) async {
+  /// Creates a customer account and returns its session; [phone] is optional and sent as typed.
+  Future<Session> signUp({required String name, required String email, required String password, String? phone}) async {
     final body = await _send(
       () => _http.post(
         Uri.parse('$baseUrl/api/auth/signup'),
         headers: const {'Content-Type': 'application/json'},
-        body: jsonEncode({'name': name, 'email': email, 'password': password}),
+        body: jsonEncode({
+          'name': name,
+          'email': email,
+          'password': password,
+          if (phone != null && phone.isNotEmpty) 'phone': phone,
+        }),
       ),
     );
     return Session.fromAuthResponse(body);

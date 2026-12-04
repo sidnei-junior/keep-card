@@ -53,8 +53,8 @@ class AuthController extends ChangeNotifier {
   }
 
   /// Creates an account; throws [AuthException] on failure.
-  Future<void> signUp({required String name, required String email, required String password}) async =>
-      _signIn(await _api.signUp(name: name, email: email, password: password));
+  Future<void> signUp({required String name, required String email, required String password, String? phone}) async =>
+      _signIn(await _api.signUp(name: name, email: email, password: password, phone: phone));
 
   /// Logs in; throws [AuthException] on failure.
   Future<void> logIn({required String email, required String password}) async =>

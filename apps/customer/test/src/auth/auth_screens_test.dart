@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -11,6 +13,9 @@ import 'package:material_ui/material_ui.dart';
 import 'fakes.dart';
 
 Future<void> _pumpApp(WidgetTester tester, {required AuthApi api, InMemorySessionStore? store}) async {
+  tester.view.physicalSize = const Size(800, 1200);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
   await tester.pumpWidget(
     KeepCardApp(
       config: const AppConfig(apiBaseUrl: 'http://api.test'),
@@ -81,26 +86,38 @@ void main() {
   });
 
   testWidgets('sign-up validates, creates the account and shows the home', (tester) async {
+    Map<String, dynamic>? sent;
     await _pumpApp(
       tester,
-      api: fakeAuthApi({'/api/auth/signup': (_) async => http.Response(authResponseJson(name: 'Bia'), 201)}),
+      api: fakeAuthApi({
+        '/api/auth/signup': (request) async {
+          sent = jsonDecode(request.body) as Map<String, dynamic>;
+          return http.Response(authResponseJson(name: 'Bia'), 201);
+        },
+      }),
     );
     await tester.tap(find.text('Ainda não tem conta? Criar conta'));
     await tester.pumpAndSettle();
 
     await tester.enterText(find.widgetWithText(TextFormField, 'Senha'), 'short');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Telefone (opcional)'), '99818-3984');
+    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Criar conta'));
     await tester.tap(find.widgetWithText(FilledButton, 'Criar conta'));
     await tester.pumpAndSettle();
     expect(find.text('Informe seu nome.'), findsOneWidget);
     expect(find.text('A senha precisa de pelo menos $minPasswordLength caracteres.'), findsOneWidget);
+    expect(find.text('Informe o telefone com DDD, por exemplo (84) 99818-3984.'), findsOneWidget);
 
     await tester.enterText(find.widgetWithText(TextFormField, 'Nome'), 'Bia');
     await tester.enterText(find.widgetWithText(TextFormField, 'E-mail'), 'bia@example.com');
     await tester.enterText(find.widgetWithText(TextFormField, 'Senha'), 'secret123');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Telefone (opcional)'), '(84) 99818-3984');
+    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Criar conta'));
     await tester.tap(find.widgetWithText(FilledButton, 'Criar conta'));
     await tester.pumpAndSettle();
 
     expect(find.text('Bia'), findsOneWidget);
+    expect(sent?['phone'], '(84) 99818-3984');
   });
 
   testWidgets('sign-up screen links back to login', (tester) async {

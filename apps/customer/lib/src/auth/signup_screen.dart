@@ -4,7 +4,7 @@ import 'auth_controller.dart';
 import 'auth_form.dart';
 import 'auth_messages.dart';
 
-/// Creates a customer account with name, email and password.
+/// Creates a customer account with name, email, password and an optional phone.
 class SignUpScreen extends StatefulWidget {
   /// Creates the screen.
   const SignUpScreen({super.key, required this.controller});
@@ -20,17 +20,24 @@ class _SignUpScreenState extends State<SignUpScreen> {
   final _name = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
+  final _phone = TextEditingController();
 
   @override
   void dispose() {
     _name.dispose();
     _email.dispose();
     _password.dispose();
+    _phone.dispose();
     super.dispose();
   }
 
   Future<void> _signUp() async {
-    await widget.controller.signUp(name: _name.text.trim(), email: _email.text.trim(), password: _password.text);
+    await widget.controller.signUp(
+      name: _name.text.trim(),
+      email: _email.text.trim(),
+      password: _password.text,
+      phone: _phone.text.trim(),
+    );
     if (mounted) {
       Navigator.of(context).pop();
     }
@@ -64,6 +71,16 @@ class _SignUpScreenState extends State<SignUpScreen> {
           obscureText: true,
           autofillHints: const [AutofillHints.newPassword],
           validator: validatePassword,
+        ),
+        TextFormField(
+          controller: _phone,
+          decoration: const InputDecoration(
+            labelText: 'Telefone (opcional)',
+            helperText: 'Com DDD. Ajuda a loja a encontrar seus cards.',
+          ),
+          keyboardType: TextInputType.phone,
+          autofillHints: const [AutofillHints.telephoneNumber],
+          validator: validateOptionalPhone,
         ),
       ],
       footer: [TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Já tenho conta'))],
