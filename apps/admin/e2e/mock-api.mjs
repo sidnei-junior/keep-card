@@ -25,13 +25,13 @@ const cards = [
     id: "k-2",
     number: 2,
     issuedAt: "2026-11-30T15:00:00Z",
-    customer: { id: "c-1", name: "Ana", email: "ana@example.com", phone: null, anonymous: false },
+    customer: { id: "c-1", name: "Ana", accountId: "c-1", email: "ana@example.com", phone: null, anonymous: false },
   },
   {
     id: "k-1",
     number: 1,
     issuedAt: "2026-11-29T15:00:00Z",
-    customer: { id: "c-9", name: "Bia Balcão", email: null, phone: "84998183984", anonymous: true },
+    customer: { id: "c-9", name: "Bia Balcão", accountId: null, email: null, phone: "84998183984", anonymous: true },
   },
 ];
 
@@ -92,6 +92,26 @@ createServer(async (request, response) => {
     );
     return send(response, 200, found);
   }
+  const linkingId = request.url?.match(/^\/api\/admin\/customers\/([^/]+)\/link$/)?.[1];
+  if (request.method === "POST" && linkingId) {
+    const { accountId } = await readJson(request);
+    const owners = cards.map((card) => card.customer);
+    const owner = owners.find((customer) => customer.id === linkingId);
+    if (!owner) {
+      return send(response, 404, { status: 404, code: "customer-not-found" });
+    }
+    if (!owner.anonymous) {
+      return send(response, 409, { status: 409, code: "customer-already-linked" });
+    }
+    const account = owners.find((customer) => customer.accountId === accountId);
+    if (!account) {
+      return send(response, 404, { status: 404, code: "account-not-found" });
+    }
+    owners
+      .filter((customer) => customer.id === linkingId)
+      .forEach((customer) => Object.assign(customer, { accountId, email: account.email, anonymous: false }));
+    return send(response, 200, owner);
+  }
   if (request.method === "POST" && request.url === "/api/admin/cards") {
     const { customerId, customerName, customerPhone } = await readJson(request);
     const existing = cards.find((card) => card.customer.id === customerId)?.customer;
@@ -101,6 +121,7 @@ createServer(async (request, response) => {
     const customer = existing ?? {
       id: `c-${cards.length + 10}`,
       name: customerName.trim(),
+      accountId: null,
       email: null,
       phone: customerPhone ? customerPhone.replace(/\D/g, "") : null,
       anonymous: true,
