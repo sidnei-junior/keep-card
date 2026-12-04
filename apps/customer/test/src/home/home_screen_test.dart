@@ -23,12 +23,15 @@ void main() {
     }
   });
 
-  testWidgets('HomeScreen greets the customer and logs out', (tester) async {
+  testWidgets('HomeScreen greets the customer, shows the cards and logs out', (tester) async {
     var loggedOut = false;
-    await tester.pumpWidget(_wrap(HomeScreen(name: 'Ana', onLogOut: () => loggedOut = true)));
+    await tester.pumpWidget(
+      _wrap(HomeScreen(name: 'Ana', onLogOut: () => loggedOut = true, loadCards: () async => [])),
+    );
+    await tester.pumpAndSettle();
 
     expect(find.text('Ana'), findsOneWidget);
-    expect(find.text('Seus carimbos'), findsOneWidget);
+    expect(find.text('Meus cards'), findsOneWidget);
 
     await tester.tap(find.text('Sair'));
     expect(loggedOut, isTrue);

@@ -9,6 +9,7 @@ import 'package:keepcard_customer/src/app.dart';
 import 'package:keepcard_customer/src/auth/auth_api.dart';
 import 'package:keepcard_customer/src/auth/auth_messages.dart';
 import 'package:keepcard_customer/src/auth/google/google_sign_in_gateway.dart';
+import 'package:keepcard_customer/src/cards/cards_api.dart';
 import 'package:keepcard_customer/src/config.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -37,6 +38,7 @@ Future<void> _pumpApp(WidgetTester tester, {required AuthApi api, required Googl
     KeepCardApp(
       config: const AppConfig(apiBaseUrl: 'http://api.test'),
       authApi: api,
+      cardsApi: CardsApi(baseUrl: 'http://api.test', httpClient: MockClient((_) async => http.Response('[]', 200))),
       sessionStore: InMemorySessionStore(),
       googleSignIn: google,
       healthClient: HealthClient(

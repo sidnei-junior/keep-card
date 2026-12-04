@@ -8,6 +8,7 @@ import 'auth/auth_controller.dart';
 import 'auth/google/google_sign_in_gateway.dart';
 import 'auth/login_screen.dart';
 import 'auth/session_store.dart';
+import 'cards/cards_api.dart';
 import 'config.dart';
 import 'home/home_screen.dart';
 import 'theme/theme.dart';
@@ -22,6 +23,7 @@ class KeepCardApp extends StatefulWidget {
     this.authApi,
     this.sessionStore,
     this.googleSignIn,
+    this.cardsApi,
   });
 
   /// Build-time settings.
@@ -39,12 +41,16 @@ class KeepCardApp extends StatefulWidget {
   /// Google sign-in; defaults to the plugin when a client id is configured.
   final GoogleSignInGateway? googleSignIn;
 
+  /// Loads the logged-in customer's cards.
+  final CardsApi? cardsApi;
+
   @override
   State<KeepCardApp> createState() => _KeepCardAppState();
 }
 
 class _KeepCardAppState extends State<KeepCardApp> {
   late final HealthClient _health = widget.healthClient ?? HealthClient(baseUrl: widget.config.apiBaseUrl);
+  late final CardsApi _cards = widget.cardsApi ?? CardsApi(baseUrl: widget.config.apiBaseUrl);
   late final AuthController _auth = AuthController(
     api: widget.authApi ?? AuthApi(baseUrl: widget.config.apiBaseUrl),
     store: widget.sessionStore ?? SecureSessionStore(),
@@ -86,7 +92,11 @@ class _KeepCardAppState extends State<KeepCardApp> {
         builder: (context, _) => switch (_auth.status) {
           AuthStatus.restoring => const Scaffold(body: Center(child: CircularProgressIndicator())),
           AuthStatus.signedOut => LoginScreen(controller: _auth, loadStatus: _health.fetchStatus, google: _google),
-          AuthStatus.signedIn => HomeScreen(name: _auth.session!.name, onLogOut: _logOut),
+          AuthStatus.signedIn => HomeScreen(
+            name: _auth.session!.name,
+            onLogOut: _logOut,
+            loadCards: () => _cards.myCards(_auth.session!.accessToken),
+          ),
         },
       ),
     );
