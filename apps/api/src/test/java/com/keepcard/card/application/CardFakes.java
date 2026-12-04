@@ -2,18 +2,24 @@ package com.keepcard.card.application;
 
 import com.keepcard.card.domain.Card;
 import com.keepcard.card.domain.Customer;
+import com.keepcard.card.domain.Purchase;
+import com.keepcard.card.domain.StampEntry;
+import com.keepcard.catalog.CatalogProduct;
+import com.keepcard.catalog.ProductCatalog;
 import com.keepcard.identity.AccountDirectory;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 final class CardFakes {
 
@@ -33,6 +39,11 @@ final class CardFakes {
         @Override
         public Optional<Customer> findById(UUID id) {
             return Optional.ofNullable(byId.get(id));
+        }
+
+        @Override
+        public Optional<Customer> lockById(UUID id) {
+            return findById(id);
         }
 
         @Override
@@ -118,6 +129,78 @@ final class CardFakes {
             return findAll().stream()
                     .filter(card -> customerIds.contains(card.customerId()))
                     .toList();
+        }
+    }
+
+    static final class InMemoryPurchases implements PurchaseRepository {
+
+        final Map<UUID, Purchase> byId = new LinkedHashMap<>();
+
+        @Override
+        public void save(Purchase purchase) {
+            byId.put(purchase.id(), purchase);
+        }
+
+        @Override
+        public Optional<Purchase> findById(UUID id) {
+            return Optional.ofNullable(byId.get(id));
+        }
+
+        @Override
+        public List<Purchase> findByCustomer(UUID customerId) {
+            return newestFirst()
+                    .filter(purchase -> purchase.customerId().equals(customerId))
+                    .toList();
+        }
+
+        @Override
+        public List<Purchase> findRecent(int limit) {
+            return newestFirst().limit(limit).toList();
+        }
+
+        private Stream<Purchase> newestFirst() {
+            return byId.values().stream()
+                    .sorted(Comparator.comparing(Purchase::purchasedOn)
+                            .thenComparing(Purchase::createdAt)
+                            .reversed());
+        }
+    }
+
+    static final class InMemoryLedger implements StampLedger {
+
+        final List<StampEntry> entries = new ArrayList<>();
+
+        @Override
+        public void append(StampEntry entry) {
+            entries.add(entry);
+        }
+
+        @Override
+        public Map<UUID, Integer> earnedBy(Collection<UUID> customerIds) {
+            var earned = new HashMap<UUID, Integer>();
+            customerIds.forEach(id -> earned.put(id, 0));
+            entries.stream()
+                    .filter(entry -> customerIds.contains(entry.customerId()))
+                    .forEach(entry -> earned.merge(entry.customerId(), entry.amount(), Integer::sum));
+            return earned;
+        }
+    }
+
+    static final class InMemoryCatalog implements ProductCatalog {
+
+        final Map<UUID, CatalogProduct> byId = new HashMap<>();
+
+        CatalogProduct add(String name, int price, int stampValue, boolean active) {
+            var product = new CatalogProduct(UUID.randomUUID(), name, price, stampValue, active);
+            byId.put(product.id(), product);
+            return product;
+        }
+
+        @Override
+        public Map<UUID, CatalogProduct> findAllById(Collection<UUID> productIds) {
+            var found = new HashMap<UUID, CatalogProduct>();
+            productIds.stream().filter(byId::containsKey).forEach(id -> found.put(id, byId.get(id)));
+            return found;
         }
     }
 }

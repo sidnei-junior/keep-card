@@ -88,6 +88,9 @@ Errors use [problem details](https://www.rfc-editor.org/rfc/rfc9457) (`applicati
 | `POST /api/admin/cards` | Admin | Issue a card with the next sequential `number`, to an existing `customerId` or to a new anonymous customer named `customerName` (exactly one), with an optional `customerPhone`; `201`. `404 customer-not-found` for an unknown id |
 | `GET /api/admin/customers?query=` | Admin | Up to 20 customers whose name or account email contains `query` (ignoring case), or whose phone contains its digits (4 or more), anonymous or with an account, in alphabetical order; blank finds nothing |
 | `POST /api/admin/customers/{id}/link` | Admin | Link an anonymous customer to `accountId` (final); returns the owner with the account email. `404 customer-not-found` / `account-not-found`, `409 customer-already-linked` |
+| `GET /api/admin/purchases?customerId=` | Admin | One customer's purchases, or the latest 50 of the store without `customerId`; newest first, cancelled included. Each has `customer`, `purchasedOn`, `status`, `items` (copied `productName`, `unitPrice`, `stampValue`, `quantity`), `total` (cents) and `stamps` (hundredths) |
+| `GET /api/admin/purchases/{id}` | Admin | One purchase; `404 purchase-not-found` |
+| `POST /api/admin/purchases` | Admin | Register `customerId`, optional `purchasedOn` (default today in São Paulo, never future) and `items` (`productId`, `quantity` 1–999, each product once); credits the stamps, opens a new card when one fills and returns `purchase` and the customer's `cards` with their `stamps`; `201`. `400 product-unavailable` (with `productId`), `purchase-date-in-future` or `invalid-purchase`, `404 customer-not-found` |
 | `GET /actuator/health` | Public | Health check |
 | `GET /actuator/modulith` | Admin | Module structure |
 

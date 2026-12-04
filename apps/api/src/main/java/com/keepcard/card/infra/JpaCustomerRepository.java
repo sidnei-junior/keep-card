@@ -36,6 +36,11 @@ public class JpaCustomerRepository implements CustomerRepository {
     }
 
     @Override
+    public Optional<Customer> lockById(UUID id) {
+        return jpa.lockById(id).map(CustomerEntity::toDomain);
+    }
+
+    @Override
     public List<Customer> findAllById(Collection<UUID> ids) {
         return jpa.findAllById(ids).stream().map(CustomerEntity::toDomain).toList();
     }

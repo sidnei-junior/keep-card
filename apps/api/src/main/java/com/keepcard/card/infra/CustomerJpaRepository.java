@@ -1,14 +1,27 @@
 package com.keepcard.card.infra;
 
+import jakarta.persistence.LockModeType;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
 /** Spring Data access to {@link CustomerEntity}. */
 public interface CustomerJpaRepository extends JpaRepository<CustomerEntity, UUID> {
+
+    /**
+     * Finds a customer with a row lock held until the transaction ends.
+     *
+     * @param id customer id
+     * @return the entity, if any
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select c from CustomerEntity c where c.id = :id")
+    Optional<CustomerEntity> lockById(UUID id);
 
     /**
      * Finds customers whose name contains a LIKE pattern, ignoring case, in alphabetical order.
