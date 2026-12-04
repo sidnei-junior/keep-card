@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { formatCardNumber, formatDate, formatPrice, formatPriceInput, formatStamps, parseHundredths } from "./format";
+import {
+  formatCardNumber,
+  formatDate,
+  formatPhone,
+  formatPrice,
+  formatPriceInput,
+  formatStamps,
+  parseHundredths,
+} from "./format";
 
 describe("formatPrice", () => {
   it.each([
@@ -66,5 +74,17 @@ describe("formatDate", () => {
     { instant: "2026-12-01T02:00:00Z", text: "30/11/2026" },
   ])("shows $instant in Brazilian time as $text", ({ instant, text }) => {
     expect(formatDate(instant)).toBe(text);
+  });
+});
+
+describe("formatPhone", () => {
+  it.each([
+    { digits: "84998183984", text: "(84) 99818-3984" },
+    { digits: "8433221100", text: "(84) 3322-1100" },
+    { digits: "5584998183984", text: "+55 (84) 99818-3984" },
+    { digits: "558433221100", text: "+55 (84) 3322-1100" },
+    { digits: "123456789012", text: "123456789012" },
+  ])("shows $digits as $text", ({ digits, text }) => {
+    expect(formatPhone(digits)).toBe(text);
   });
 });

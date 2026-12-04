@@ -7,12 +7,16 @@ import { type CardOwner, type IssueError, issueCard, searchCustomers } from "@/l
 
 export type IssueCardState = {
   customerName?: string;
+  customerPhone?: string;
   error?: string;
   issued?: { number: number; customerName: string };
 };
 
 const maxNameLength = 120;
 const minQueryLength = 2;
+const minPhoneDigits = 10;
+const maxPhoneDigits = 13;
+const letter = /\p{L}/u;
 
 const issueMessages: Record<IssueError, string> = {
   "customer-not-found": "Este cliente não existe mais. Busque de novo.",
@@ -34,21 +38,39 @@ export async function findCustomers(query: string): Promise<CardOwner[]> {
   }
 }
 
+function newCustomerError(customerName: string, customerPhone: string): string | undefined {
+  if (!customerName) {
+    return "Informe o nome do cliente ou escolha um da lista.";
+  }
+  if (customerName.length > maxNameLength) {
+    return `Use até ${maxNameLength} caracteres.`;
+  }
+  if (!letter.test(customerName)) {
+    return "Nenhum cliente encontrado. Para um cliente novo, digite o nome dele e o telefone no campo Telefone.";
+  }
+  const phoneDigits = customerPhone.replace(/\D/gu, "").length;
+  if (customerPhone && (phoneDigits < minPhoneDigits || phoneDigits > maxPhoneDigits)) {
+    return "Informe o telefone com DDD, por exemplo (84) 99818-3984.";
+  }
+  return undefined;
+}
+
 export async function issueCardAction(_previous: IssueCardState, formData: FormData): Promise<IssueCardState> {
   const customerId = String(formData.get("customerId") ?? "");
   const customerName = String(formData.get("customerName") ?? "").trim();
+  const customerPhone = String(formData.get("customerPhone") ?? "").trim();
   if (!customerId) {
-    if (!customerName) {
-      return { error: "Informe o nome do cliente ou escolha um da lista." };
-    }
-    if (customerName.length > maxNameLength) {
-      return { customerName, error: `Use até ${maxNameLength} caracteres.` };
+    const error = newCustomerError(customerName, customerPhone);
+    if (error) {
+      return { ...(customerName && { customerName }), ...(customerPhone && { customerPhone }), error };
     }
   }
 
-  const result = await issueCard(customerId ? { customerId } : { customerName });
+  const result = await issueCard(
+    customerId ? { customerId } : { customerName, ...(customerPhone && { customerPhone }) },
+  );
   if (!result.ok) {
-    return { customerName, error: issueMessages[result.error] };
+    return { customerName, ...(customerPhone && { customerPhone }), error: issueMessages[result.error] };
   }
 
   revalidatePath("/cards");

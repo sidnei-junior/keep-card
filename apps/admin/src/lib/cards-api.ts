@@ -6,6 +6,7 @@ export type CardOwner = {
   id: string;
   name: string;
   email: string | null;
+  phone: string | null;
   anonymous: boolean;
 };
 
@@ -22,7 +23,7 @@ export function listCards(): Promise<Card[]> {
   return adminGetJson(cardsPath);
 }
 
-export type IssueTarget = { customerId: string } | { customerName: string };
+export type IssueTarget = { customerId: string } | { customerName: string; customerPhone?: string };
 
 export type IssueError = "customer-not-found" | "invalid" | "unavailable";
 

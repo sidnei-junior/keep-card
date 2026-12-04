@@ -1,5 +1,5 @@
 import type { Card } from "@/lib/cards-api";
-import { formatCardNumber, formatDate } from "@/lib/format";
+import { formatCardNumber, formatDate, formatPhone } from "@/lib/format";
 
 const headerClass = "px-4 py-3 text-left text-sm font-extrabold text-ink-muted";
 const cellClass = "border-t border-line px-4 py-3";
@@ -38,7 +38,12 @@ export function CardTable({ cards }: { cards: Card[] }) {
               <th scope="row" className={`${cellClass} text-left font-display font-bold tabular-nums`}>
                 {formatCardNumber(card.number)}
               </th>
-              <td className={`${cellClass} font-bold`}>{card.customer.name}</td>
+              <td className={cellClass}>
+                <span className="block font-bold">{card.customer.name}</span>
+                {card.customer.phone ? (
+                  <span className="block text-sm text-ink-muted">{formatPhone(card.customer.phone)}</span>
+                ) : null}
+              </td>
               <td className={cellClass}>
                 {card.customer.anonymous ? (
                   <span className="inline-flex rounded-full border border-line px-3 py-1 text-sm font-bold text-ink-muted">

@@ -5,7 +5,7 @@ import { useActionState, useEffect, useId, useState } from "react";
 
 import { findCustomers, issueCardAction, type IssueCardState } from "@/app/(dashboard)/cards/actions";
 import type { CardOwner } from "@/lib/cards-api";
-import { formatCardNumber } from "@/lib/format";
+import { formatCardNumber, formatPhone } from "@/lib/format";
 
 const searchDelayMs = 250;
 const minQueryLength = 2;
@@ -17,7 +17,8 @@ const secondaryButtonClass =
   "inline-flex min-h-12 items-center rounded-full border border-line px-6 font-bold text-ink no-underline hover:bg-surface";
 
 function ownerDetail(owner: CardOwner): string {
-  return owner.anonymous ? "sem conta" : (owner.email ?? "com conta");
+  const account = owner.anonymous ? "sem conta" : (owner.email ?? "com conta");
+  return owner.phone ? `${account} · ${formatPhone(owner.phone)}` : account;
 }
 
 function useCustomerSearch(query: string, enabled: boolean): CardOwner[] {
@@ -72,6 +73,7 @@ function IssueCardFields({ onIssueAnother }: { onIssueAnother: () => void }) {
   const [selected, setSelected] = useState<CardOwner | undefined>();
   const customers = useCustomerSearch(query, !selected);
   const inputId = useId();
+  const phoneId = useId();
   const resultsId = useId();
   const errorId = useId();
 
@@ -112,7 +114,7 @@ function IssueCardFields({ onIssueAnother }: { onIssueAnother: () => void }) {
             className={inputClass}
           />
           <span className="text-sm text-ink-muted">
-            Escolha um cliente da lista ou emita para um cliente novo, sem conta, com esse nome.
+            Busque por nome, e-mail ou telefone. Se não encontrar, emita para um cliente novo, sem conta, com esse nome.
           </span>
           {customers.length > 0 ? (
             <ul id={resultsId} aria-label="Clientes encontrados" className="mt-2 flex flex-col gap-2">
@@ -130,6 +132,23 @@ function IssueCardFields({ onIssueAnother }: { onIssueAnother: () => void }) {
               ))}
             </ul>
           ) : null}
+          <label htmlFor={phoneId} className="mt-3 font-bold">
+            Telefone (opcional)
+          </label>
+          <input
+            id={phoneId}
+            name="customerPhone"
+            type="tel"
+            inputMode="tel"
+            autoComplete="off"
+            maxLength={20}
+            defaultValue={state.customerPhone}
+            placeholder="(84) 99818-3984"
+            className={inputClass}
+          />
+          <span className="text-sm text-ink-muted">
+            Só para cliente novo. Com DDD; ajuda a encontrar o cliente depois.
+          </span>
         </div>
       )}
       {state.error ? (
