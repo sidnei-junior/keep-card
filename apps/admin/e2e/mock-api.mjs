@@ -155,6 +155,40 @@ createServer(async (request, response) => {
     purchases.unshift(purchase);
     return send(response, 201, { purchase, cards: refreshCards(customer) });
   }
+  const changing = request.url?.match(/^\/api\/admin\/purchases\/([^/]+)(\/cancel)?$/);
+  if (changing && (request.method === "PUT" || (request.method === "POST" && changing[2]))) {
+    const purchase = purchases.find((candidate) => candidate.id === changing[1]);
+    if (!purchase) {
+      return send(response, 404, { status: 404, code: "purchase-not-found" });
+    }
+    if (purchase.status === "CANCELLED") {
+      return send(response, 409, { status: 409, code: "purchase-cancelled" });
+    }
+    if (changing[2]) {
+      purchase.status = "CANCELLED";
+    } else {
+      const { purchasedOn, items } = await readJson(request);
+      const copies = new Map(purchase.items.map((item) => [item.productId, item]));
+      purchase.items = items.map(({ productId, quantity }) => {
+        const copy = copies.get(productId);
+        const product = products.get(productId);
+        return copy
+          ? { ...copy, quantity }
+          : {
+              productId,
+              productName: product.name,
+              unitPrice: product.price,
+              stampValue: product.stampValue,
+              quantity,
+            };
+      });
+      purchase.purchasedOn = purchasedOn;
+      purchase.total = purchase.items.reduce((sum, line) => sum + line.unitPrice * line.quantity, 0);
+      purchase.stamps = purchase.items.reduce((sum, line) => sum + line.stampValue * line.quantity, 0);
+    }
+    purchase.updatedAt = new Date().toISOString();
+    return send(response, 200, { purchase, cards: refreshCards(purchase.customer) });
+  }
   if (request.method === "GET" && request.url?.startsWith("/api/admin/purchases")) {
     const url = new URL(request.url, "http://mock");
     const purchaseId = url.pathname.match(/^\/api\/admin\/purchases\/([^/]+)$/)?.[1];

@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import type { Purchase } from "@/lib/purchases-api";
 import { formatDay, formatPrice, formatStamps } from "@/lib/format";
 
@@ -45,7 +47,9 @@ export function PurchaseTable({ purchases }: { purchases: Purchase[] }) {
             return (
               <tr key={purchase.id} className={cancelled ? "text-ink-muted" : undefined}>
                 <th scope="row" className={`${cellClass} text-left font-bold tabular-nums`}>
-                  {formatDay(purchase.purchasedOn)}
+                  <Link href={`/purchases/${purchase.id}`} className="text-accent hover:text-accent-strong">
+                    {formatDay(purchase.purchasedOn)}
+                  </Link>
                 </th>
                 <td className={cellClass}>
                   <span className="block font-bold">{purchase.customer.name}</span>

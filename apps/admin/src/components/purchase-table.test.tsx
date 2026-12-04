@@ -45,6 +45,7 @@ describe("PurchaseTable", () => {
     expect(within(latest).getByText("R$ 12,50")).toBeInTheDocument();
     expect(within(latest).getByText("3,1")).toBeInTheDocument();
     expect(within(latest).queryByText("Cancelada")).not.toBeInTheDocument();
+    expect(within(latest).getByRole("link", { name: "04/12/2026" })).toHaveAttribute("href", "/purchases/u-2");
 
     expect(within(screen.getByRole("row", { name: /20\/11\/2026/ })).getByText("Cancelada")).toBeInTheDocument();
   });
