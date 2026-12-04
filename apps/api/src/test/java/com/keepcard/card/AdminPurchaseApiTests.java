@@ -180,6 +180,35 @@ class AdminPurchaseApiTests {
                 .isEqualTo("purchase-not-found");
     }
 
+    @Test
+    void registersAPurchaseForANewCustomer() {
+        var uva = product(70, true);
+
+        assertThat(post("""
+                        {"newCustomerName": "Zeca Novo", "newCustomerPhone": "(84) 3322-1100",
+                         "items": [{"productId": "%s", "quantity": 1}]}
+                        """.formatted(uva)))
+                .hasStatus(HttpStatus.CREATED)
+                .bodyJson()
+                .isLenientlyEqualTo("""
+                        {"purchase": {"customer": {"name": "Zeca Novo", "phone": "8433221100", "anonymous": true}},
+                         "cards": [{"stamps": 70}]}
+                        """);
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "{\"items\": [{\"productId\": \"%s\", \"quantity\": 1}]}",
+                "{\"customerId\": \"00000000-0000-0000-0000-000000000001\", \"newCustomerName\": \"Zeca\","
+                        + " \"items\": [{\"productId\": \"%s\", \"quantity\": 1}]}",
+                "{\"newCustomerName\": \"Zeca\", \"newCustomerPhone\": \"99818\","
+                        + " \"items\": [{\"productId\": \"%s\", \"quantity\": 1}]}"
+            })
+    void requiresExactlyOneBuyerAndAValidPhone(String body) {
+        assertThat(post(body.formatted(product(70, true)))).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
     @ParameterizedTest
     @ValueSource(ints = {0, 1000})
     void rejectsQuantitiesOutOfRange(int quantity) {

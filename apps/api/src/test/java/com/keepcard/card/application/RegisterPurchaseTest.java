@@ -87,6 +87,24 @@ class RegisterPurchaseTest {
     }
 
     @Test
+    void createsANewCustomerWithTheirFirstCard() {
+        var uva = catalog.add("Dindin Uva", 300, 70, true);
+
+        var outcome =
+                registerPurchase.forNewCustomer(" Zeca ", "(84) 99818-3984", null, List.of(new Line(uva.id(), 2)));
+
+        var buyer = outcome.purchase().customer().customer();
+        assertThat(buyer.name()).isEqualTo("Zeca");
+        assertThat(buyer.phone()).isEqualTo("84998183984");
+        assertThat(buyer.isAnonymous()).isTrue();
+        assertThat(customers.byId).containsKey(buyer.id());
+        assertThat(outcome.cards())
+                .singleElement()
+                .extracting(CardStamps::stamps)
+                .isEqualTo(140);
+    }
+
+    @Test
     void customersWithoutCardsGetOne() {
         var ana = Customer.forAccount(UUID.randomUUID(), "Ana", CardFakes.NOW);
         customers.save(ana);
