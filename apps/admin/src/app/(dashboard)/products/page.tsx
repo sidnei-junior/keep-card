@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { ProductTable } from "@/components/product-table";
-import { ApiUnavailableError, listProducts, type Product } from "@/lib/products-api";
+import { ApiUnavailableError } from "@/lib/admin-api";
+import { listProducts, type Product } from "@/lib/products-api";
 
 export const metadata: Metadata = { title: "Produtos · keep·card" };
 

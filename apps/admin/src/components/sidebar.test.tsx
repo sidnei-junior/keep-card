@@ -11,6 +11,7 @@ describe("Sidebar", () => {
     { pathname: "/", current: "Painel", other: "Produtos" },
     { pathname: "/products", current: "Produtos", other: "Painel" },
     { pathname: "/products/p-1", current: "Produtos", other: "Painel" },
+    { pathname: "/cards", current: "Cards", other: "Produtos" },
   ])("marks $current as the current page on $pathname", ({ pathname, current, other }) => {
     vi.mocked(usePathname).mockReturnValue(pathname);
 
@@ -20,7 +21,7 @@ describe("Sidebar", () => {
     expect(screen.getByRole("link", { name: other })).not.toHaveAttribute("aria-current");
   });
 
-  it.each(["Cards", "Compras", "Resgates"])("lists %s as coming soon", (section) => {
+  it.each(["Compras", "Resgates"])("lists %s as coming soon", (section) => {
     render(<Sidebar />);
 
     expect(screen.getByText(section)).toHaveAttribute("aria-disabled", "true");
