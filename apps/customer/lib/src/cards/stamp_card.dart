@@ -12,7 +12,8 @@ String formatCardNumber(int number) => '#${number.toString().padLeft(cardNumberD
 /// Slots drawn per row of a card.
 const stampsPerRow = 5;
 
-/// A loyalty card drawn like the paper one: its number and one circle per stamp it holds, filled as stamps are earned.
+/// A loyalty card drawn like the paper one: its number and one circle per stamp it holds, filled as stamps are earned
+/// and faded once they are spent on a reward.
 class StampCard extends StatelessWidget {
   /// Creates the card for [card].
   const StampCard({super.key, required this.card});
@@ -26,7 +27,9 @@ class StampCard extends StatelessWidget {
     final number = formatCardNumber(card.number);
     return Semantics(
       container: true,
-      label: 'Card $number, ${formatStampCount(card.stamps)} de ${card.stampCapacity} carimbos',
+      label:
+          'Card $number, ${formatStampCount(card.stamps)} de ${card.stampCapacity} carimbos'
+          '${card.redeemed > 0 ? ', ${formatStampCount(card.redeemed)} resgatados' : ''}',
       child: ExcludeSemantics(
         child: AspectRatio(
           aspectRatio: cardAspectRatio,
@@ -48,15 +51,25 @@ class StampCard extends StatelessWidget {
                           ),
                         ),
                       ),
-                      Text(
-                        '${formatStampCount(card.stamps)} de ${card.stampCapacity}',
-                        style: textTheme.labelLarge?.copyWith(color: KeepCardColors.onAccent),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            '${formatStampCount(card.stamps)} de ${card.stampCapacity}',
+                            style: textTheme.labelLarge?.copyWith(color: KeepCardColors.onAccent),
+                          ),
+                          if (card.redeemed > 0)
+                            Text(
+                              '${formatStampCount(card.redeemed)} resgatados',
+                              style: textTheme.labelSmall?.copyWith(color: KeepCardColors.onAccent),
+                            ),
+                        ],
                       ),
                     ],
                   ),
                   const SizedBox(height: 12),
                   Expanded(
-                    child: _StampGrid(capacity: card.stampCapacity, stamps: card.stamps),
+                    child: _StampGrid(capacity: card.stampCapacity, stamps: card.stamps, redeemed: card.redeemed),
                   ),
                 ],
               ),
@@ -89,10 +102,11 @@ String formatStampCount(int hundredths) {
 }
 
 class _StampGrid extends StatelessWidget {
-  const _StampGrid({required this.capacity, required this.stamps});
+  const _StampGrid({required this.capacity, required this.stamps, required this.redeemed});
 
   final int capacity;
   final int stamps;
+  final int redeemed;
 
   @override
   Widget build(BuildContext context) {
@@ -115,9 +129,7 @@ class _StampGrid extends StatelessWidget {
                       if (slot > first) const SizedBox(width: stampGap),
                       SizedBox.square(
                         dimension: size,
-                        child: _Stamp(
-                          hundredths: (stamps - slot * hundredthsPerStamp).clamp(0, hundredthsPerStamp).toInt(),
-                        ),
+                        child: _Stamp(hundredths: _slot(stamps, slot), redeemed: _slot(redeemed, slot)),
                       ),
                     ],
                   ],
@@ -130,25 +142,36 @@ class _StampGrid extends StatelessWidget {
   }
 }
 
+int _slot(int hundredths, int slot) => (hundredths - slot * hundredthsPerStamp).clamp(0, hundredthsPerStamp).toInt();
+
 class _Stamp extends StatelessWidget {
-  const _Stamp({required this.hundredths});
+  const _Stamp({required this.hundredths, required this.redeemed});
 
   final int hundredths;
+  final int redeemed;
 
   @override
   Widget build(BuildContext context) {
+    if (redeemed > 0 && redeemed >= hundredths) {
+      return DecoratedBox(
+        key: const ValueKey('redeemed-stamp'),
+        decoration: BoxDecoration(shape: BoxShape.circle, color: KeepCardColors.onAccent.withValues(alpha: 0.3)),
+        child: CustomPaint(painter: _CheckPainter(color: KeepCardColors.onAccent.withValues(alpha: 0.8))),
+      );
+    }
+    final left = hundredths - redeemed;
     final border = Border.all(color: KeepCardColors.onAccent.withValues(alpha: 0.6), width: 2);
-    if (hundredths == 0) {
+    if (left == 0) {
       return DecoratedBox(
         key: const ValueKey('empty-stamp'),
         decoration: BoxDecoration(shape: BoxShape.circle, border: border),
       );
     }
-    if (hundredths == hundredthsPerStamp) {
+    if (left == hundredthsPerStamp) {
       return const DecoratedBox(
         key: ValueKey('full-stamp'),
         decoration: BoxDecoration(shape: BoxShape.circle, color: KeepCardColors.onAccent),
-        child: CustomPaint(painter: _CheckPainter()),
+        child: CustomPaint(painter: _CheckPainter(color: KeepCardColors.accent)),
       );
     }
     return DecoratedBox(
@@ -161,7 +184,7 @@ class _Stamp extends StatelessWidget {
             child: Align(
               alignment: Alignment.bottomCenter,
               child: FractionallySizedBox(
-                heightFactor: hundredths / hundredthsPerStamp,
+                heightFactor: left / hundredthsPerStamp,
                 widthFactor: 1,
                 child: ColoredBox(color: KeepCardColors.onAccent.withValues(alpha: 0.55)),
               ),
@@ -173,7 +196,7 @@ class _Stamp extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 child: Text(
-                  formatStampCount(hundredths),
+                  formatStampCount(left),
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(color: KeepCardColors.accent),
                 ),
               ),
@@ -186,12 +209,14 @@ class _Stamp extends StatelessWidget {
 }
 
 class _CheckPainter extends CustomPainter {
-  const _CheckPainter();
+  const _CheckPainter({required this.color});
+
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = KeepCardColors.accent
+      ..color = color
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round

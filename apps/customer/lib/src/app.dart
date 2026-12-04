@@ -96,6 +96,7 @@ class _KeepCardAppState extends State<KeepCardApp> {
             name: _auth.session!.name,
             onLogOut: _logOut,
             loadCards: () => _cards.myCards(_auth.session!.accessToken),
+            loadRewards: () => _cards.myRewards(_auth.session!.accessToken),
           ),
         },
       ),
