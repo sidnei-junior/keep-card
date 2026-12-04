@@ -44,3 +44,21 @@ export function formatCardNumber(cardNumber: number): string {
 export function formatDate(isoInstant: string): string {
   return date.format(new Date(isoInstant));
 }
+
+const brazilCountryCode = "55";
+const localPhoneDigits = /^(\d{2})(\d{4,5})(\d{4})$/u;
+
+/**
+ * Phones are stored as digits: `84998183984` reads as `(84) 99818-3984` and `5584998183984` keeps the country
+ * code as `+55 (84) 99818-3984`. Anything else is shown as stored.
+ */
+export function formatPhone(digits: string): string {
+  const hasCountry = digits.length > 11 && digits.startsWith(brazilCountryCode);
+  const local = hasCountry ? digits.slice(brazilCountryCode.length) : digits;
+  const parts = localPhoneDigits.exec(local);
+  if (!parts) {
+    return digits;
+  }
+  const [, area, prefix, line] = parts;
+  return `${hasCountry ? `+${brazilCountryCode} ` : ""}(${area}) ${prefix}-${line}`;
+}

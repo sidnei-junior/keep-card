@@ -65,7 +65,7 @@ describe("listCards", () => {
 });
 
 describe("issueCard", () => {
-  const ana = { id: "c-1", name: "Ana", email: null, anonymous: true };
+  const ana = { id: "c-1", name: "Ana", email: null, phone: null, anonymous: true };
   const card = { id: "k-1", number: 1, issuedAt: "2026-11-30T15:00:00Z", customer: ana };
 
   beforeEach(() => {

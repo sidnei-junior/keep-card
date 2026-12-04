@@ -25,13 +25,13 @@ const cards = [
     id: "k-2",
     number: 2,
     issuedAt: "2026-11-30T15:00:00Z",
-    customer: { id: "c-1", name: "Ana", email: "ana@example.com", anonymous: false },
+    customer: { id: "c-1", name: "Ana", email: "ana@example.com", phone: null, anonymous: false },
   },
   {
     id: "k-1",
     number: 1,
     issuedAt: "2026-11-29T15:00:00Z",
-    customer: { id: "c-9", name: "Bia Balcão", email: null, anonymous: true },
+    customer: { id: "c-9", name: "Bia Balcão", email: null, phone: "84998183984", anonymous: true },
   },
 ];
 
@@ -82,11 +82,18 @@ createServer(async (request, response) => {
   if (request.method === "GET" && request.url?.startsWith("/api/admin/customers?")) {
     const query = new URL(request.url, "http://mock").searchParams.get("query")?.trim().toLowerCase() ?? "";
     const owners = new Map(cards.map((card) => [card.customer.id, card.customer]));
-    const found = [...owners.values()].filter((owner) => query && owner.name.toLowerCase().includes(query));
+    const digits = query.replace(/\D/g, "");
+    const found = [...owners.values()].filter(
+      (owner) =>
+        query &&
+        (owner.name.toLowerCase().includes(query) ||
+          owner.email?.includes(query) ||
+          (digits.length >= 4 && owner.phone?.includes(digits))),
+    );
     return send(response, 200, found);
   }
   if (request.method === "POST" && request.url === "/api/admin/cards") {
-    const { customerId, customerName } = await readJson(request);
+    const { customerId, customerName, customerPhone } = await readJson(request);
     const existing = cards.find((card) => card.customer.id === customerId)?.customer;
     if (customerId && !existing) {
       return send(response, 404, { status: 404, code: "customer-not-found" });
@@ -95,6 +102,7 @@ createServer(async (request, response) => {
       id: `c-${cards.length + 10}`,
       name: customerName.trim(),
       email: null,
+      phone: customerPhone ? customerPhone.replace(/\D/g, "") : null,
       anonymous: true,
     };
     const card = {

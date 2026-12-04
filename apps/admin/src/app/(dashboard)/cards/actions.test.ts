@@ -12,7 +12,7 @@ vi.mock("@/lib/admin-api", () => ({
 vi.mock("@/lib/cards-api", () => ({ issueCard: vi.fn(), searchCustomers: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
-const bia = { id: "c-2", name: "Bia", email: null, anonymous: true };
+const bia = { id: "c-2", name: "Bia", email: null, phone: null, anonymous: true };
 const card = { id: "k-7", number: 7, issuedAt: "2026-11-30T15:00:00Z", customer: bia };
 
 function form(entries: Record<string, string | undefined>): FormData {
@@ -33,6 +33,11 @@ describe("issueCardAction", () => {
 
   it.each([
     { name: "a new customer", fields: { customerName: " Bia " }, target: { customerName: "Bia" } },
+    {
+      name: "a new customer with a phone",
+      fields: { customerName: "Bia", customerPhone: " (84) 99818-3984 " },
+      target: { customerName: "Bia", customerPhone: "(84) 99818-3984" },
+    },
     { name: "a chosen customer", fields: { customerId: "c-2", customerName: "" }, target: { customerId: "c-2" } },
   ])("issues to $name and returns the number", async ({ fields, target }) => {
     vi.mocked(issueCard).mockResolvedValue({ ok: true, card });
@@ -47,6 +52,16 @@ describe("issueCardAction", () => {
   it.each([
     { name: "no customer", fields: {}, error: "Informe o nome do cliente ou escolha um da lista." },
     { name: "a long name", fields: { customerName: "x".repeat(121) }, error: "Use até 120 caracteres." },
+    {
+      name: "a phone typed as the name",
+      fields: { customerName: "99818-3984" },
+      error: "Nenhum cliente encontrado. Para um cliente novo, digite o nome dele e o telefone no campo Telefone.",
+    },
+    {
+      name: "a phone without area code",
+      fields: { customerName: "Bia", customerPhone: "99818-3984" },
+      error: "Informe o telefone com DDD, por exemplo (84) 99818-3984.",
+    },
   ])("rejects $name without calling the API", async ({ fields, error }) => {
     const state = await issueCardAction({}, form(fields));
 

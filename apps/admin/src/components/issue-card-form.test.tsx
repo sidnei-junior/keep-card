@@ -7,8 +7,8 @@ import { IssueCardForm } from "./issue-card-form";
 
 vi.mock("@/app/(dashboard)/cards/actions", () => ({ findCustomers: vi.fn(), issueCardAction: vi.fn() }));
 
-const ana = { id: "c-1", name: "Ana Conta", email: "ana@example.com", anonymous: false };
-const anaBalcao = { id: "c-2", name: "Ana Balcão", email: null, anonymous: true };
+const ana = { id: "c-1", name: "Ana Conta", email: "ana@example.com", phone: null, anonymous: false };
+const anaBalcao = { id: "c-2", name: "Ana Balcão", email: null, phone: "84998183984", anonymous: true };
 
 function typeName(text: string) {
   fireEvent.change(screen.getByRole("textbox", { name: "Nome do cliente" }), { target: { value: text } });
@@ -28,7 +28,7 @@ describe("IssueCardForm", () => {
     typeName("ana");
     const results = await screen.findByRole("list", { name: "Clientes encontrados" });
     expect(findCustomers).toHaveBeenCalledWith("ana");
-    expect(within(results).getByText("sem conta")).toBeInTheDocument();
+    expect(within(results).getByText("sem conta · (84) 99818-3984")).toBeInTheDocument();
     fireEvent.click(within(results).getByRole("button", { name: /Ana Conta/ }));
 
     expect(screen.getByText("ana@example.com", { exact: false })).toBeInTheDocument();
@@ -45,11 +45,15 @@ describe("IssueCardForm", () => {
     render(<IssueCardForm />);
 
     typeName("Zeca");
+    fireEvent.change(screen.getByRole("textbox", { name: "Telefone (opcional)" }), {
+      target: { value: "(84) 99818-3984" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Emitir para cliente novo" }));
 
     expect(await screen.findByRole("status")).toHaveTextContent("Card emitido para Zeca");
     const submitted = vi.mocked(issueCardAction).mock.calls[0][1];
     expect(submitted.get("customerName")).toBe("Zeca");
+    expect(submitted.get("customerPhone")).toBe("(84) 99818-3984");
     expect(submitted.get("customerId")).toBeNull();
   });
 

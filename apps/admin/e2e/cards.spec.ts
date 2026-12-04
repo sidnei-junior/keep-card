@@ -34,11 +34,14 @@ test("admin issues a card to an existing customer and to a new one", async ({ pa
 
   await page.getByRole("button", { name: "Emitir outro" }).click();
   await page.getByRole("textbox", { name: "Nome do cliente" }).fill("Zeca Novo");
+  await page.getByRole("textbox", { name: "Telefone (opcional)" }).fill("(84) 3322-1100");
   await page.getByRole("button", { name: "Emitir para cliente novo" }).click();
   await expect(page.getByRole("status")).toContainText("Card emitido para Zeca Novo");
 
   await page.getByRole("link", { name: "Ver cards" }).click();
-  await expect(page.getByRole("row", { name: /Zeca Novo/ })).toContainText("Sem conta");
+  const zecaRow = page.getByRole("row", { name: /Zeca Novo/ });
+  await expect(zecaRow).toContainText("Sem conta");
+  await expect(zecaRow).toContainText("(84) 3322-1100");
 });
 
 test("issuing without a customer explains what is missing", async ({ page }) => {
@@ -49,4 +52,13 @@ test("issuing without a customer explains what is missing", async ({ page }) => 
   await expect(page.getByRole("alert").filter({ hasText: "Informe" })).toHaveText(
     "Informe o nome do cliente ou escolha um da lista.",
   );
+});
+
+test("admin finds a customer by part of the phone", async ({ page }) => {
+  await page.goto("/cards/new");
+
+  await page.getByRole("textbox", { name: "Nome do cliente" }).fill("99818");
+
+  const results = page.getByRole("list", { name: "Clientes encontrados" });
+  await expect(results.getByRole("button", { name: /Bia Balcão/ })).toContainText("(84) 99818-3984");
 });
