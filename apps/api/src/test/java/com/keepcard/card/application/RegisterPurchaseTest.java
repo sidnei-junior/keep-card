@@ -9,6 +9,7 @@ import com.keepcard.card.application.CardFakes.InMemoryCatalog;
 import com.keepcard.card.application.CardFakes.InMemoryCustomers;
 import com.keepcard.card.application.CardFakes.InMemoryLedger;
 import com.keepcard.card.application.CardFakes.InMemoryPurchases;
+import com.keepcard.card.application.CardFakes.InMemoryRedemptions;
 import com.keepcard.card.application.PurchaseLines.Line;
 import com.keepcard.card.domain.Card;
 import com.keepcard.card.domain.Customer;
@@ -29,13 +30,14 @@ class RegisterPurchaseTest {
     private final InMemoryCards cards = new InMemoryCards();
     private final InMemoryPurchases purchases = new InMemoryPurchases();
     private final InMemoryLedger ledger = new InMemoryLedger();
+    private final InMemoryRedemptions redemptions = new InMemoryRedemptions();
     private final InMemoryCatalog catalog = new InMemoryCatalog();
     private final RegisterPurchase registerPurchase = new RegisterPurchase(
             customers,
             purchases,
             ledger,
             new PurchaseLines(catalog),
-            new CustomerCards(cards, ledger),
+            new CustomerCards(cards, ledger, redemptions),
             new InMemoryAccountDirectory(),
             Clock.fixed(CardFakes.NOW, ZoneOffset.UTC));
 

@@ -15,7 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Corrects or cancels a registered purchase. The ledger keeps the history: the old stamps are reversed and, for an
- * edit, the new ones credited. Changes that would leave the customer with a negative balance are refused.
+ * edit, the new ones credited. Changes that would take back stamps already spent on rewards are refused.
  */
 public class ChangePurchase {
 
@@ -109,9 +109,11 @@ public class ChangePurchase {
     }
 
     private PurchaseOutcome apply(Customer customer, Purchase before, Purchase after, Instant now) {
-        var balance = ledger.earnedBy(List.of(customer.id())).getOrDefault(customer.id(), 0);
         var credited = after.isActive() ? after.stamps() : 0;
-        var balanceAfter = balance - before.stamps() + credited;
+        var balanceAfter = customerCards.earned(customer.id())
+                - customerCards.redeemed(customer.id())
+                - before.stamps()
+                + credited;
         if (balanceAfter < 0) {
             throw new NegativeBalanceException(customer.id(), balanceAfter);
         }

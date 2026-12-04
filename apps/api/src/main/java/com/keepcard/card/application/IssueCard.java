@@ -67,6 +67,6 @@ public class IssueCard {
         var card = Card.issue(cards.nextNumber(), customer, clock.instant());
         cards.save(card);
         return new CardWithOwner(
-                card, CustomerView.of(List.of(customer), accounts).getFirst(), 0);
+                card, CustomerView.of(List.of(customer), accounts).getFirst(), 0, 0);
     }
 }

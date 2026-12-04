@@ -58,12 +58,14 @@ public record PurchaseResponse(
      * @param id card id
      * @param number sequential number
      * @param stamps stamps on the card, in hundredths
+     * @param redeemed stamps of the card spent on rewards, in hundredths
      * @param stampCapacity stamps that fill the card
      */
-    public record CardState(UUID id, long number, int stamps, int stampCapacity) {
+    public record CardState(UUID id, long number, int stamps, int redeemed, int stampCapacity) {
 
         static CardState from(CardStamps card) {
-            return new CardState(card.card().id(), card.card().number(), card.stamps(), Card.STAMP_CAPACITY);
+            return new CardState(
+                    card.card().id(), card.card().number(), card.stamps(), card.redeemed(), Card.STAMP_CAPACITY);
         }
     }
 

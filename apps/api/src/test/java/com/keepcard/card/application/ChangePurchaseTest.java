@@ -10,10 +10,12 @@ import com.keepcard.card.application.CardFakes.InMemoryCatalog;
 import com.keepcard.card.application.CardFakes.InMemoryCustomers;
 import com.keepcard.card.application.CardFakes.InMemoryLedger;
 import com.keepcard.card.application.CardFakes.InMemoryPurchases;
+import com.keepcard.card.application.CardFakes.InMemoryRedemptions;
 import com.keepcard.card.application.PurchaseLines.Line;
 import com.keepcard.card.domain.Customer;
 import com.keepcard.card.domain.Purchase;
 import com.keepcard.card.domain.PurchaseItem;
+import com.keepcard.card.domain.Redemption;
 import com.keepcard.card.domain.StampEntry;
 import com.keepcard.catalog.CatalogProduct;
 import java.time.Clock;
@@ -32,10 +34,11 @@ class ChangePurchaseTest {
     private final InMemoryCards cards = new InMemoryCards();
     private final InMemoryPurchases purchases = new InMemoryPurchases();
     private final InMemoryLedger ledger = new InMemoryLedger();
+    private final InMemoryRedemptions redemptions = new InMemoryRedemptions();
     private final InMemoryCatalog catalog = new InMemoryCatalog();
     private final Clock clock = Clock.fixed(CardFakes.NOW, ZoneOffset.UTC);
     private final PurchaseLines lines = new PurchaseLines(catalog);
-    private final CustomerCards customerCards = new CustomerCards(cards, ledger);
+    private final CustomerCards customerCards = new CustomerCards(cards, ledger, redemptions);
     private final InMemoryAccountDirectory accounts = new InMemoryAccountDirectory();
     private final RegisterPurchase registerPurchase =
             new RegisterPurchase(customers, purchases, ledger, lines, customerCards, accounts, clock);
@@ -129,6 +132,24 @@ class ChangePurchaseTest {
         assertThatThrownBy(() -> changePurchase.edit(purchase.id(), null, List.of(new Line(uva.id(), 1))))
                 .isInstanceOf(NegativeBalanceException.class);
         assertThat(purchases.findById(purchase.id())).contains(purchase);
+    }
+
+    @Test
+    void refusesTakingBackStampsAlreadySpentOnRewards() {
+        var purchase = register(new Line(ninho.id(), 5));
+        redemptions.save(Redemption.redeem(
+                bia.id(),
+                UUID.randomUUID(),
+                "Picolé",
+                400,
+                List.of(new Redemption.Balance(bia.id(), 500)),
+                CardFakes.NOW));
+
+        assertThatThrownBy(() -> changePurchase.edit(purchase.id(), null, List.of(new Line(ninho.id(), 3))))
+                .isInstanceOf(NegativeBalanceException.class);
+        var edited = changePurchase.edit(purchase.id(), null, List.of(new Line(ninho.id(), 4)));
+
+        assertThat(edited.cards()).extracting(CardStamps::redeemed).containsExactly(400);
     }
 
     @Test

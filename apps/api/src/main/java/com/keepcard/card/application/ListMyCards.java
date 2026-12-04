@@ -42,7 +42,7 @@ public class ListMyCards {
                 .toList();
         var stamps = customerCards.stampsByCard(customerIds);
         return cards.findAllByCustomerIds(customerIds).stream()
-                .map(card -> new CardStamps(card, stamps.getOrDefault(card.id(), 0)))
+                .map(card -> stamps.getOrDefault(card.id(), new CardStamps(card, 0)))
                 .toList();
     }
 }

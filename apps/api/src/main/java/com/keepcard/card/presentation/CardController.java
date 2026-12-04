@@ -48,9 +48,10 @@ public class CardController {
      * @param number sequential number; apps show it zero-padded
      * @param issuedAt issue time
      * @param stamps stamps on the card, in hundredths
+     * @param redeemed stamps of the card spent on rewards, in hundredths
      * @param stampCapacity stamps that fill the card, for drawing its slots
      */
-    public record MyCardResponse(UUID id, long number, Instant issuedAt, int stamps, int stampCapacity) {
+    public record MyCardResponse(UUID id, long number, Instant issuedAt, int stamps, int redeemed, int stampCapacity) {
 
         /**
          * Maps a card with its stamps.
@@ -61,7 +62,12 @@ public class CardController {
         public static MyCardResponse from(CardStamps card) {
             var stamped = card.card();
             return new MyCardResponse(
-                    stamped.id(), stamped.number(), stamped.issuedAt(), card.stamps(), Card.STAMP_CAPACITY);
+                    stamped.id(),
+                    stamped.number(),
+                    stamped.issuedAt(),
+                    card.stamps(),
+                    card.redeemed(),
+                    Card.STAMP_CAPACITY);
         }
     }
 }
