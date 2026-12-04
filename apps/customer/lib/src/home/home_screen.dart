@@ -1,18 +1,23 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../api/health_client.dart';
+import '../cards/cards_api.dart';
+import '../cards/my_cards_section.dart';
 import '../theme/tokens.dart';
 
-/// Home of a logged-in customer: greeting and logout, until the card features arrive.
+/// Home of a logged-in customer: greeting, logout and the customer's cards.
 class HomeScreen extends StatelessWidget {
   /// Creates the screen.
-  const HomeScreen({super.key, required this.name, required this.onLogOut});
+  const HomeScreen({super.key, required this.name, required this.onLogOut, required this.loadCards});
 
   /// Name of the logged-in customer.
   final String name;
 
   /// Called when the customer taps "Sair".
   final VoidCallback onLogOut;
+
+  /// Loads the customer's cards for the "Meus cards" section.
+  final Future<List<MyCard>> Function() loadCards;
 
   @override
   Widget build(BuildContext context) {
@@ -36,23 +41,8 @@ class HomeScreen extends StatelessWidget {
                 TextButton(onPressed: onLogOut, child: const Text('Sair')),
               ],
             ),
-            const SizedBox(height: 20),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Seus carimbos', style: textTheme.titleLarge),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Quando a loja registrar suas compras, seus carimbos aparecem aqui.',
-                      style: textTheme.bodyMedium?.copyWith(color: KeepCardColors.inkMuted),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+            const SizedBox(height: 24),
+            MyCardsSection(loadCards: loadCards),
           ],
         ),
       ),

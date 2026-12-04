@@ -7,6 +7,7 @@ import 'package:keepcard_customer/src/api/health_client.dart';
 import 'package:keepcard_customer/src/app.dart';
 import 'package:keepcard_customer/src/auth/auth_api.dart';
 import 'package:keepcard_customer/src/auth/auth_messages.dart';
+import 'package:keepcard_customer/src/cards/cards_api.dart';
 import 'package:keepcard_customer/src/config.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -20,6 +21,7 @@ Future<void> _pumpApp(WidgetTester tester, {required AuthApi api, InMemorySessio
     KeepCardApp(
       config: const AppConfig(apiBaseUrl: 'http://api.test'),
       authApi: api,
+      cardsApi: CardsApi(baseUrl: 'http://api.test', httpClient: MockClient((_) async => http.Response('[]', 200))),
       sessionStore: store ?? InMemorySessionStore(),
       healthClient: HealthClient(
         baseUrl: 'http://api.test',
@@ -78,7 +80,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Ana'), findsOneWidget);
-    expect(find.text('Seus carimbos'), findsOneWidget);
+    expect(find.text('Meus cards'), findsOneWidget);
 
     await tester.tap(find.text('Sair'));
     await tester.pumpAndSettle();
