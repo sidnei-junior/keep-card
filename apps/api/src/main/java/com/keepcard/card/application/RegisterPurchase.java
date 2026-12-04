@@ -7,7 +7,6 @@ import com.keepcard.identity.AccountDirectory;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Objects;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.transaction.annotation.Transactional;
@@ -55,26 +54,6 @@ public class RegisterPurchase {
     }
 
     /**
-     * The registered purchase and where its stamps landed.
-     *
-     * @param purchase the purchase with its buyer
-     * @param cards the buyer's cards with their stamps, oldest first
-     */
-    public record Registered(PurchaseWithCustomer purchase, List<CardStamps> cards) {
-
-        /**
-         * Validates the fields.
-         *
-         * @param purchase the purchase with its buyer
-         * @param cards the buyer's cards with their stamps, oldest first
-         */
-        public Registered {
-            Objects.requireNonNull(purchase, "purchase");
-            cards = List.copyOf(cards);
-        }
-    }
-
-    /**
      * Registers the purchase.
      *
      * @param customerId the buyer
@@ -86,15 +65,13 @@ public class RegisterPurchase {
      * @throws ProductUnavailableException when a product does not exist or is inactive
      */
     @Transactional
-    public Registered handle(UUID customerId, @Nullable LocalDate purchasedOn, List<Line> items) {
+    public PurchaseOutcome handle(UUID customerId, @Nullable LocalDate purchasedOn, List<Line> items) {
         var customer = customers.lockById(customerId).orElseThrow(() -> new CustomerNotFoundException(customerId));
         var now = clock.instant();
         var purchase = Purchase.register(
                 customer.id(), PurchaseDays.resolve(purchasedOn, clock), lines.price(items, List.of()), now);
         purchases.save(purchase);
         ledger.append(StampEntry.credit(purchase, now));
-        var cards = customerCards.refresh(customer, now);
-        var buyer = CustomerView.of(List.of(customer), accounts).getFirst();
-        return new Registered(new PurchaseWithCustomer(purchase, buyer), cards);
+        return PurchaseOutcome.of(purchase, customer, customerCards.refresh(customer, now), accounts);
     }
 }

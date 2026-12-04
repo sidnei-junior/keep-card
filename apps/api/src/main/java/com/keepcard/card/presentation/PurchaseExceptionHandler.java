@@ -1,7 +1,9 @@
 package com.keepcard.card.presentation;
 
 import com.keepcard.card.application.CustomerNotFoundException;
+import com.keepcard.card.application.NegativeBalanceException;
 import com.keepcard.card.application.ProductUnavailableException;
+import com.keepcard.card.application.PurchaseCancelledException;
 import com.keepcard.card.application.PurchaseDateInFutureException;
 import com.keepcard.card.application.PurchaseNotFoundException;
 import org.springframework.http.HttpStatus;
@@ -57,6 +59,28 @@ public class PurchaseExceptionHandler {
     @ExceptionHandler
     public ProblemDetail dateInFuture(PurchaseDateInFutureException exception) {
         return problem(HttpStatus.BAD_REQUEST, "Purchase date is in the future", "purchase-date-in-future");
+    }
+
+    /**
+     * Editing or cancelling a cancelled purchase.
+     *
+     * @param exception the error
+     * @return 409 Conflict
+     */
+    @ExceptionHandler
+    public ProblemDetail cancelled(PurchaseCancelledException exception) {
+        return problem(HttpStatus.CONFLICT, "Purchase is cancelled", "purchase-cancelled");
+    }
+
+    /**
+     * A change that would take back stamps the customer no longer has.
+     *
+     * @param exception the error
+     * @return 409 Conflict
+     */
+    @ExceptionHandler
+    public ProblemDetail negativeBalance(NegativeBalanceException exception) {
+        return problem(HttpStatus.CONFLICT, "The customer would end with a negative balance", "negative-balance");
     }
 
     /**

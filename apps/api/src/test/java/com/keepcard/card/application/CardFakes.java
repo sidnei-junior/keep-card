@@ -147,6 +147,11 @@ final class CardFakes {
         }
 
         @Override
+        public Optional<UUID> findCustomerOf(UUID id) {
+            return findById(id).map(Purchase::customerId);
+        }
+
+        @Override
         public List<Purchase> findByCustomer(UUID customerId) {
             return newestFirst()
                     .filter(purchase -> purchase.customerId().equals(customerId))

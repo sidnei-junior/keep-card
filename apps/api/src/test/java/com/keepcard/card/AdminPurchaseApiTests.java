@@ -148,6 +148,38 @@ class AdminPurchaseApiTests {
                 .isEqualTo("purchase-not-found");
     }
 
+    @Test
+    void editsAndCancelsAPurchase() throws Exception {
+        var customerId = customer();
+        var uva = product(70, true);
+        var ninho = product(100, true);
+        var created = post(body(customerId, uva, 3));
+        String id = JsonPath.read(created.getResponse().getContentAsString(), "$.purchase.id");
+
+        assertThat(put(id, """
+                        {"purchasedOn": "2026-11-21", "items": [{"productId": "%s", "quantity": 2}]}
+                        """.formatted(ninho))).hasStatusOk().bodyJson().isLenientlyEqualTo("""
+                        {"purchase": {"id": "%s", "purchasedOn": "2026-11-21", "stamps": 200, "status": "ACTIVE"},
+                         "cards": [{"stamps": 200}]}
+                        """.formatted(id));
+
+        assertThat(cancel(id)).hasStatusOk().bodyJson().isLenientlyEqualTo("""
+                        {"purchase": {"id": "%s", "status": "CANCELLED"}, "cards": [{"stamps": 0}]}
+                        """.formatted(id));
+        assertThat(cancel(id))
+                .hasStatus(HttpStatus.CONFLICT)
+                .bodyJson()
+                .extractingPath("$.code")
+                .isEqualTo("purchase-cancelled");
+        assertThat(put(id, "{\"items\": [{\"productId\": \"%s\", \"quantity\": 1}]}".formatted(uva)))
+                .hasStatus(HttpStatus.CONFLICT);
+        assertThat(cancel(UUID.randomUUID().toString()))
+                .hasStatus(HttpStatus.NOT_FOUND)
+                .bodyJson()
+                .extractingPath("$.code")
+                .isEqualTo("purchase-not-found");
+    }
+
     @ParameterizedTest
     @ValueSource(ints = {0, 1000})
     void rejectsQuantitiesOutOfRange(int quantity) {
@@ -172,6 +204,22 @@ class AdminPurchaseApiTests {
                 .uri(PURCHASES)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
+                .exchange();
+    }
+
+    private MvcTestResult put(String id, String body) {
+        return mvc.put()
+                .uri(PURCHASES + "/" + id)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
+                .exchange();
+    }
+
+    private MvcTestResult cancel(String id) {
+        return mvc.post()
+                .uri(PURCHASES + "/" + id + "/cancel")
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
                 .exchange();
     }

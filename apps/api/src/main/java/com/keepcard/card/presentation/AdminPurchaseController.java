@@ -1,5 +1,6 @@
 package com.keepcard.card.presentation;
 
+import com.keepcard.card.application.ChangePurchase;
 import com.keepcard.card.application.ListPurchases;
 import com.keepcard.card.application.RegisterPurchase;
 import jakarta.validation.Valid;
@@ -10,6 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -23,16 +25,20 @@ public class AdminPurchaseController {
 
     private final RegisterPurchase registerPurchase;
     private final ListPurchases listPurchases;
+    private final ChangePurchase changePurchase;
 
     /**
      * Creates the controller.
      *
      * @param registerPurchase register use case
      * @param listPurchases list use case
+     * @param changePurchase edit and cancel use case
      */
-    public AdminPurchaseController(RegisterPurchase registerPurchase, ListPurchases listPurchases) {
+    public AdminPurchaseController(
+            RegisterPurchase registerPurchase, ListPurchases listPurchases, ChangePurchase changePurchase) {
         this.registerPurchase = registerPurchase;
         this.listPurchases = listPurchases;
+        this.changePurchase = changePurchase;
     }
 
     /**
@@ -67,8 +73,31 @@ public class AdminPurchaseController {
      */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public PurchaseResponse.Registered register(@Valid @RequestBody PurchaseRequest request) {
+    public PurchaseResponse.Outcome register(@Valid @RequestBody PurchaseRequest request) {
         return PurchaseResponse.from(
                 registerPurchase.handle(request.customerId(), request.purchasedOn(), request.lines()));
+    }
+
+    /**
+     * Corrects the items and the day; the old stamps are reversed and the new ones credited.
+     *
+     * @param id purchase id
+     * @param request the corrected day and items
+     * @return the purchase and the buyer's cards
+     */
+    @PutMapping("/{id}")
+    public PurchaseResponse.Outcome edit(@PathVariable UUID id, @Valid @RequestBody EditPurchaseRequest request) {
+        return PurchaseResponse.from(changePurchase.edit(id, request.purchasedOn(), request.lines()));
+    }
+
+    /**
+     * Cancels a purchase, keeping it in the history and reversing its stamps.
+     *
+     * @param id purchase id
+     * @return the purchase and the buyer's cards
+     */
+    @PostMapping("/{id}/cancel")
+    public PurchaseResponse.Outcome cancel(@PathVariable UUID id) {
+        return PurchaseResponse.from(changePurchase.cancel(id));
     }
 }
