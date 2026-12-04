@@ -1,5 +1,6 @@
 package com.keepcard.card.infra;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -22,4 +23,12 @@ public interface CardJpaRepository extends JpaRepository<CardEntity, UUID> {
      * @return the cards
      */
     List<CardEntity> findAllByOrderByNumberDesc();
+
+    /**
+     * Lists the cards of several customers, newest number first.
+     *
+     * @param customerIds the owners
+     * @return the entities
+     */
+    List<CardEntity> findAllByCustomerIdInOrderByNumberDesc(Collection<UUID> customerIds);
 }

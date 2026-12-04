@@ -62,7 +62,7 @@ final class CardFakes {
         @Override
         public List<Customer> findAllByAccountIds(Collection<UUID> accountIds) {
             return byId.values().stream()
-                    .filter(customer -> accountIds.contains(customer.accountId()))
+                    .filter(customer -> customer.accountId() != null && accountIds.contains(customer.accountId()))
                     .toList();
         }
     }
@@ -110,6 +110,13 @@ final class CardFakes {
         public List<Card> findAll() {
             return byId.values().stream()
                     .sorted(Comparator.comparingLong(Card::number).reversed())
+                    .toList();
+        }
+
+        @Override
+        public List<Card> findAllByCustomerIds(Collection<UUID> customerIds) {
+            return findAll().stream()
+                    .filter(card -> customerIds.contains(card.customerId()))
                     .toList();
         }
     }
