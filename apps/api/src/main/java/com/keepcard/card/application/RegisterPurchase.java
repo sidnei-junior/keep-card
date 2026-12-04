@@ -1,6 +1,7 @@
 package com.keepcard.card.application;
 
 import com.keepcard.card.application.PurchaseLines.Line;
+import com.keepcard.card.domain.Customer;
 import com.keepcard.card.domain.Purchase;
 import com.keepcard.card.domain.StampEntry;
 import com.keepcard.identity.AccountDirectory;
@@ -67,6 +68,31 @@ public class RegisterPurchase {
     @Transactional
     public PurchaseOutcome handle(UUID customerId, @Nullable LocalDate purchasedOn, List<Line> items) {
         var customer = customers.lockById(customerId).orElseThrow(() -> new CustomerNotFoundException(customerId));
+        return register(customer, purchasedOn, items);
+    }
+
+    /**
+     * Creates an anonymous customer and registers their first purchase in the same transaction, so a failed purchase
+     * leaves no customer behind; the customer's first card opens with the stamps.
+     *
+     * @param name the new customer's name
+     * @param phone the new customer's phone as typed, or {@code null}
+     * @param purchasedOn the day, or {@code null} for today
+     * @param items products and quantities
+     * @return the purchase and the new customer's cards
+     * @throws PurchaseDateInFutureException when the day is after today
+     * @throws ProductUnavailableException when a product does not exist or is inactive
+     * @throws IllegalArgumentException when the name or phone is invalid
+     */
+    @Transactional
+    public PurchaseOutcome forNewCustomer(
+            String name, @Nullable String phone, @Nullable LocalDate purchasedOn, List<Line> items) {
+        var customer = Customer.anonymous(name, clock.instant()).withPhone(phone);
+        customers.save(customer);
+        return register(customer, purchasedOn, items);
+    }
+
+    private PurchaseOutcome register(Customer customer, @Nullable LocalDate purchasedOn, List<Line> items) {
         var now = clock.instant();
         var purchase = Purchase.register(
                 customer.id(), PurchaseDays.resolve(purchasedOn, clock), lines.price(items, List.of()), now);

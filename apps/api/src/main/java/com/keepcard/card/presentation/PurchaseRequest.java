@@ -1,13 +1,16 @@
 package com.keepcard.card.presentation;
 
 import com.keepcard.card.application.PurchaseLines.Line;
+import com.keepcard.card.domain.Customer;
 import com.keepcard.card.domain.Purchase;
 import com.keepcard.card.domain.PurchaseItem;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 import java.util.List;
@@ -17,14 +20,32 @@ import org.jspecify.annotations.Nullable;
 /**
  * Body of {@code POST /api/admin/purchases}.
  *
- * @param customerId the buyer
+ * @param customerId an existing buyer, or {@code null} with {@code newCustomerName}
+ * @param newCustomerName name of a new anonymous buyer, or {@code null} with {@code customerId}
+ * @param newCustomerPhone optional phone of the new buyer, any format with 10 to 13 digits
  * @param purchasedOn the day of the purchase, or {@code null} for today
  * @param items products and quantities, each product once
  */
 public record PurchaseRequest(
-        @NotNull UUID customerId,
+        @Nullable UUID customerId,
+        @Size(max = Customer.MAX_NAME_LENGTH) @Nullable String newCustomerName,
+
+        @Pattern(regexp = Customer.PHONE_INPUT_PATTERN) @Nullable
+        String newCustomerPhone,
+
         @Nullable LocalDate purchasedOn,
         @NotEmpty @Size(max = Purchase.MAX_ITEMS) List<@Valid @NotNull ItemRequest> items) {
+
+    /**
+     * Checked by Bean Validation: exactly one buyer is given.
+     *
+     * @return {@code true} when the buyer is unambiguous
+     */
+    @AssertTrue(message = "Give either customerId or newCustomerName")
+    public boolean isExactlyOneBuyer() {
+        var hasName = newCustomerName != null && !newCustomerName.isBlank();
+        return (customerId != null) != hasName;
+    }
 
     /**
      * One product of the purchase.

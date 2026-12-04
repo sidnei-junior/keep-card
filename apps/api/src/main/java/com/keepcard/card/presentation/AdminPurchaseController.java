@@ -5,6 +5,7 @@ import com.keepcard.card.application.ListPurchases;
 import com.keepcard.card.application.RegisterPurchase;
 import jakarta.validation.Valid;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
@@ -68,14 +69,21 @@ public class AdminPurchaseController {
     /**
      * Registers a purchase, credits its stamps and opens new cards when one fills.
      *
-     * @param request buyer, day and items
+     * @param request an existing or new buyer, day and items
      * @return the purchase and the buyer's cards
      */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public PurchaseResponse.Outcome register(@Valid @RequestBody PurchaseRequest request) {
-        return PurchaseResponse.from(
-                registerPurchase.handle(request.customerId(), request.purchasedOn(), request.lines()));
+        var customerId = request.customerId();
+        var outcome = customerId != null
+                ? registerPurchase.handle(customerId, request.purchasedOn(), request.lines())
+                : registerPurchase.forNewCustomer(
+                        Objects.requireNonNull(request.newCustomerName(), "newCustomerName"),
+                        request.newCustomerPhone(),
+                        request.purchasedOn(),
+                        request.lines());
+        return PurchaseResponse.from(outcome);
     }
 
     /**
