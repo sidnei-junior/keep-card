@@ -79,6 +79,33 @@ createServer(async (request, response) => {
   if (request.method === "GET" && request.url === "/api/admin/cards") {
     return send(response, 200, cards);
   }
+  if (request.method === "GET" && request.url?.startsWith("/api/admin/customers?")) {
+    const query = new URL(request.url, "http://mock").searchParams.get("query")?.trim().toLowerCase() ?? "";
+    const owners = new Map(cards.map((card) => [card.customer.id, card.customer]));
+    const found = [...owners.values()].filter((owner) => query && owner.name.toLowerCase().includes(query));
+    return send(response, 200, found);
+  }
+  if (request.method === "POST" && request.url === "/api/admin/cards") {
+    const { customerId, customerName } = await readJson(request);
+    const existing = cards.find((card) => card.customer.id === customerId)?.customer;
+    if (customerId && !existing) {
+      return send(response, 404, { status: 404, code: "customer-not-found" });
+    }
+    const customer = existing ?? {
+      id: `c-${cards.length + 10}`,
+      name: customerName.trim(),
+      email: null,
+      anonymous: true,
+    };
+    const card = {
+      id: `k-${cards.length + 1}`,
+      number: cards.length + 1,
+      issuedAt: new Date().toISOString(),
+      customer,
+    };
+    cards.unshift(card);
+    return send(response, 201, card);
+  }
   if (request.method === "GET" && request.url === "/api/admin/products") {
     return send(response, 200, [...products.values()]);
   }
