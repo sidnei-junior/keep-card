@@ -22,13 +22,16 @@ public record Customer(
         @Nullable Instant linkedAt,
         Instant createdAt) {
 
+    /** Longest name accepted, the same limit as account names. */
+    public static final int MAX_NAME_LENGTH = 120;
+
     /** Validates the fields. */
     public Customer {
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(createdAt, "createdAt");
         name = Objects.requireNonNull(name, "name").strip();
-        if (name.isEmpty()) {
-            throw new IllegalArgumentException("Customer name must not be blank");
+        if (name.isEmpty() || name.length() > MAX_NAME_LENGTH) {
+            throw new IllegalArgumentException("Customer name must have 1 to " + MAX_NAME_LENGTH + " characters");
         }
         if ((accountId == null) != (linkedAt == null)) {
             throw new IllegalArgumentException("accountId and linkedAt must be set together");
@@ -46,6 +49,17 @@ public record Customer(
      */
     public static Customer forAccount(UUID accountId, String name, Instant now) {
         return new Customer(accountId, name, accountId, now, now);
+    }
+
+    /**
+     * A customer the admin registers by name when issuing a card, before the person has an account.
+     *
+     * @param name name given by the admin
+     * @param now creation time
+     * @return the anonymous customer
+     */
+    public static Customer anonymous(String name, Instant now) {
+        return new Customer(UUID.randomUUID(), name, null, null, now);
     }
 
     /**

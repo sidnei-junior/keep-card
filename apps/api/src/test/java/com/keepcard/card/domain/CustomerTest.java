@@ -40,6 +40,22 @@ class CustomerTest {
     }
 
     @Test
+    void rejectsNamesThatAreTooLong() {
+        var name = "x".repeat(Customer.MAX_NAME_LENGTH + 1);
+
+        assertThatThrownBy(() -> Customer.anonymous(name, NOW)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void anonymousCustomersHaveNoAccount() {
+        var customer = Customer.anonymous(" Bia ", NOW);
+
+        assertThat(customer.name()).isEqualTo("Bia");
+        assertThat(customer.isAnonymous()).isTrue();
+        assertThat(customer.createdAt()).isEqualTo(NOW);
+    }
+
+    @Test
     void requiresAccountAndLinkTimeTogether() {
         assertThatThrownBy(() -> new Customer(UUID.randomUUID(), "Ana", UUID.randomUUID(), null, NOW))
                 .isInstanceOf(IllegalArgumentException.class);

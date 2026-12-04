@@ -1,8 +1,10 @@
 package com.keepcard.card.infra;
 
+import com.keepcard.card.application.CardRepository;
 import com.keepcard.card.application.CreateAccountCustomer;
 import com.keepcard.card.application.CustomerRepository;
 import com.keepcard.card.application.GetAccountCustomer;
+import com.keepcard.card.application.IssueCard;
 import java.time.Clock;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -19,5 +21,10 @@ public class CardConfiguration {
     @Bean
     GetAccountCustomer getAccountCustomer(CustomerRepository customers) {
         return new GetAccountCustomer(customers);
+    }
+
+    @Bean
+    IssueCard issueCard(CardRepository cards, CustomerRepository customers, Clock clock) {
+        return new IssueCard(cards, customers, clock);
     }
 }
