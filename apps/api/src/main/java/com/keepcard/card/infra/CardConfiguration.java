@@ -7,6 +7,7 @@ import com.keepcard.card.application.GetAccountCustomer;
 import com.keepcard.card.application.IssueCard;
 import com.keepcard.card.application.LinkCustomer;
 import com.keepcard.card.application.ListCards;
+import com.keepcard.card.application.ListMyCards;
 import com.keepcard.card.application.SearchCustomers;
 import com.keepcard.identity.AccountDirectory;
 import java.time.Clock;
@@ -40,6 +41,11 @@ public class CardConfiguration {
     @Bean
     ListCards listCards(CardRepository cards, CustomerRepository customers, AccountDirectory accounts) {
         return new ListCards(cards, customers, accounts);
+    }
+
+    @Bean
+    ListMyCards listMyCards(CardRepository cards, CustomerRepository customers) {
+        return new ListMyCards(cards, customers);
     }
 
     @Bean

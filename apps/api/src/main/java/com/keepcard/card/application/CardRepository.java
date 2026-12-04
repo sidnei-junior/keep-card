@@ -1,7 +1,9 @@
 package com.keepcard.card.application;
 
 import com.keepcard.card.domain.Card;
+import java.util.Collection;
 import java.util.List;
+import java.util.UUID;
 
 /** Stores cards and hands out their numbers. */
 public interface CardRepository {
@@ -27,4 +29,12 @@ public interface CardRepository {
      * @return the cards
      */
     List<Card> findAll();
+
+    /**
+     * Lists the cards of several customers, newest number first.
+     *
+     * @param customerIds the owners
+     * @return the cards
+     */
+    List<Card> findAllByCustomerIds(Collection<UUID> customerIds);
 }

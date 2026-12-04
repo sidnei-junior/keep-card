@@ -83,6 +83,7 @@ Errors use [problem details](https://www.rfc-editor.org/rfc/rfc9457) (`applicati
 | `GET /api/admin/products/{id}` | Admin | One product; `404 product-not-found` |
 | `POST /api/admin/products` | Admin | Create a product (`name`, `price` in cents, `stampValue` in hundredths of a stamp, optional `rewardCost` in hundredths of a stamp, `active`); `201` with `Location`. `409 product-name-taken` when the name is in use, ignoring case |
 | `PUT /api/admin/products/{id}` | Admin | Replace a product's fields, same body; products are deactivated, never deleted |
+| `GET /api/cards/me` | Customer | Cards of every customer linked to the logged-in account (`id`, `number`, `issuedAt`, `stampCapacity` = 10), newest number first |
 | `GET /api/admin/cards` | Admin | Every card with its owner (`id`, `name`, `email` or `null`, `phone` digits or `null`, `anonymous`), newest number first |
 | `POST /api/admin/cards` | Admin | Issue a card with the next sequential `number`, to an existing `customerId` or to a new anonymous customer named `customerName` (exactly one), with an optional `customerPhone`; `201`. `404 customer-not-found` for an unknown id |
 | `GET /api/admin/customers?query=` | Admin | Up to 20 customers whose name or account email contains `query` (ignoring case), or whose phone contains its digits (4 or more), anonymous or with an account, in alphabetical order; blank finds nothing |

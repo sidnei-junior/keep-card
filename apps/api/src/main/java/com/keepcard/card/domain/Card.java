@@ -15,6 +15,9 @@ import java.util.UUID;
  */
 public record Card(UUID id, long number, UUID customerId, Instant issuedAt) {
 
+    /** Stamps that fill a card; a purchase that goes past it continues on a new card. */
+    public static final int STAMP_CAPACITY = 10;
+
     /** Validates the fields. */
     public Card {
         Objects.requireNonNull(id, "id");
