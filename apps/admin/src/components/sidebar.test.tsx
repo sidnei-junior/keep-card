@@ -13,6 +13,7 @@ describe("Sidebar", () => {
     { pathname: "/products/p-1", current: "Produtos", other: "Painel" },
     { pathname: "/cards", current: "Cards", other: "Produtos" },
     { pathname: "/purchases/new", current: "Compras", other: "Cards" },
+    { pathname: "/redemptions/new", current: "Resgates", other: "Compras" },
   ])("marks $current as the current page on $pathname", ({ pathname, current, other }) => {
     vi.mocked(usePathname).mockReturnValue(pathname);
 
@@ -22,15 +23,10 @@ describe("Sidebar", () => {
     expect(screen.getByRole("link", { name: other })).not.toHaveAttribute("aria-current");
   });
 
-  it.each(["Resgates"])("lists %s as coming soon", (section) => {
-    render(<Sidebar />);
-
-    expect(screen.getByText(section)).toHaveAttribute("aria-disabled", "true");
-  });
-
-  it("no longer lists stock", () => {
+  it("no longer lists stock or upcoming sections", () => {
     render(<Sidebar />);
 
     expect(screen.queryByText("Estoque")).not.toBeInTheDocument();
+    expect(screen.queryByText("em breve")).not.toBeInTheDocument();
   });
 });

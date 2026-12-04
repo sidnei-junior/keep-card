@@ -17,6 +17,7 @@ const products = new Map(
   [
     { id: "p-1", name: "Dindin Uva", price: 300, stampValue: 70, rewardCost: null, active: true },
     { id: "p-2", name: "Dindin Morango", price: 300, stampValue: 70, rewardCost: 1000, active: true },
+    { id: "p-3", name: "Picolé Prêmio", price: 250, stampValue: 0, rewardCost: 500, active: true },
   ].map((product) => [product.id, product]),
 );
 
@@ -55,6 +56,31 @@ const purchases = [
 
 const cardCapacity = 1000;
 
+const redemptions = [];
+
+function redeemedBy(customerId) {
+  return redemptions
+    .filter((redemption) => redemption.customer.id === customerId && redemption.status === "ACTIVE")
+    .reduce((sum, redemption) => sum + redemption.cost, 0);
+}
+
+function withRedeemed(customerCards) {
+  let left = customerCards.length > 0 ? redeemedBy(customerCards[0].customer.id) : 0;
+  return customerCards.map((card) => {
+    const redeemed = Math.min(left, card.stamps);
+    left -= redeemed;
+    return { ...card, redeemed };
+  });
+}
+
+function cardsOf(customerId) {
+  return withRedeemed(cards.filter((card) => card.customer.id === customerId).sort((a, b) => a.number - b.number));
+}
+
+function available(customerId) {
+  return cardsOf(customerId).reduce((sum, card) => sum + card.stamps - card.redeemed, 0);
+}
+
 function refreshCards(customer) {
   const earned = purchases
     .filter((purchase) => purchase.customer.id === customer.id && purchase.status === "ACTIVE")
@@ -72,11 +98,21 @@ function refreshCards(customer) {
     });
   }
   let left = earned;
-  return owned().map((card, index, all) => {
+  owned().forEach((card, index, all) => {
     card.stamps = index === all.length - 1 ? left : Math.min(left, cardCapacity);
     left -= card.stamps;
-    return { id: card.id, number: card.number, stamps: card.stamps, stampCapacity: card.stampCapacity };
   });
+  return cardStates(customer.id);
+}
+
+function cardStates(customerId) {
+  return cardsOf(customerId).map(({ id, number, stamps, redeemed, stampCapacity }) => ({
+    id,
+    number,
+    stamps,
+    redeemed,
+    stampCapacity,
+  }));
 }
 
 const tokens = new Map(Object.values(accounts).map(({ account }) => [`token-${account.id}`, account]));
@@ -214,8 +250,81 @@ createServer(async (request, response) => {
       purchases.filter((purchase) => !customerId || purchase.customer.id === customerId),
     );
   }
+  if (request.method === "GET" && request.url?.startsWith("/api/admin/redemptions/rewards?")) {
+    const customerId = new URL(request.url, "http://mock").searchParams.get("customerId");
+    const customer = cards.find((card) => card.customer.id === customerId)?.customer;
+    if (!customer) {
+      return send(response, 404, { status: 404, code: "customer-not-found" });
+    }
+    if (customer.anonymous) {
+      return send(response, 409, { status: 409, code: "customer-not-linked" });
+    }
+    const balance = available(customer.id);
+    const rewards = [...products.values()]
+      .filter((product) => product.active && product.rewardCost)
+      .sort((a, b) => a.rewardCost - b.rewardCost)
+      .map((product) => ({
+        productId: product.id,
+        name: product.name,
+        cost: product.rewardCost,
+        missing: Math.max(product.rewardCost - balance, 0),
+      }));
+    return send(response, 200, { available: balance, rewards });
+  }
+  if (request.method === "GET" && request.url === "/api/admin/redemptions") {
+    return send(response, 200, redemptions);
+  }
+  if (request.method === "POST" && request.url === "/api/admin/redemptions") {
+    const { customerId, productId } = await readJson(request);
+    const customer = cards.find((card) => card.customer.id === customerId)?.customer;
+    const product = products.get(productId);
+    if (!customer) {
+      return send(response, 404, { status: 404, code: "customer-not-found" });
+    }
+    if (customer.anonymous) {
+      return send(response, 409, { status: 409, code: "customer-not-linked" });
+    }
+    if (!product?.active || !product.rewardCost) {
+      return send(response, 400, { status: 400, code: "reward-unavailable" });
+    }
+    if (available(customer.id) < product.rewardCost) {
+      return send(response, 409, { status: 409, code: "insufficient-stamps" });
+    }
+    const now = new Date().toISOString();
+    const redemption = {
+      id: `r-${redemptions.length + 1}`,
+      customer,
+      productId,
+      productName: product.name,
+      cost: product.rewardCost,
+      status: "ACTIVE",
+      createdAt: now,
+      updatedAt: now,
+    };
+    redemptions.unshift(redemption);
+    return send(response, 201, { redemption, cards: cardStates(customer.id) });
+  }
+  const cancellingId = request.url?.match(/^\/api\/admin\/redemptions\/([^/]+)\/cancel$/)?.[1];
+  if (request.method === "POST" && cancellingId) {
+    const redemption = redemptions.find((candidate) => candidate.id === cancellingId);
+    if (!redemption) {
+      return send(response, 404, { status: 404, code: "redemption-not-found" });
+    }
+    if (redemption.status === "CANCELLED") {
+      return send(response, 409, { status: 409, code: "redemption-cancelled" });
+    }
+    redemption.status = "CANCELLED";
+    redemption.updatedAt = new Date().toISOString();
+    return send(response, 200, { redemption, cards: cardStates(redemption.customer.id) });
+  }
   if (request.method === "GET" && request.url === "/api/admin/cards") {
-    return send(response, 200, cards);
+    const owners = [...new Set(cards.map((card) => card.customer.id))];
+    const redeemed = new Map(owners.flatMap((owner) => cardsOf(owner).map((card) => [card.id, card.redeemed])));
+    return send(
+      response,
+      200,
+      cards.map((card) => ({ ...card, redeemed: redeemed.get(card.id) ?? 0 })),
+    );
   }
   if (request.method === "GET" && request.url?.startsWith("/api/admin/customers?")) {
     const query = new URL(request.url, "http://mock").searchParams.get("query")?.trim().toLowerCase() ?? "";
