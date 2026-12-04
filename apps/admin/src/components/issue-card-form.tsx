@@ -52,7 +52,7 @@ function IssuedCard({
     <section role="status" className="flex max-w-xl flex-col gap-4 rounded-card border border-line bg-surface p-6">
       <p className="font-display text-5xl font-bold tabular-nums">{formatCardNumber(issued.number)}</p>
       <p className="text-lg">
-        Card emitido para <strong>{issued.customerName}</strong>. Escreva esse número no cartão.
+        Card emitido para <strong>{issued.customerName}</strong>.
       </p>
       <div className="flex flex-wrap gap-3">
         <button type="button" onClick={onIssueAnother} className={primaryButtonClass}>
