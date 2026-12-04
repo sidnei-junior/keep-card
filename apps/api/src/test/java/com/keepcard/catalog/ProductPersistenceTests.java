@@ -65,9 +65,21 @@ class ProductPersistenceTests {
 
         assertThat(found)
                 .containsOnlyKeys(active.id(), inactive.id())
-                .containsEntry(active.id(), new CatalogProduct(active.id(), "Picolé Uva", 250, 70, true))
-                .containsEntry(inactive.id(), new CatalogProduct(inactive.id(), "Picolé Kiwi", 300, 50, false));
+                .containsEntry(active.id(), new CatalogProduct(active.id(), "Picolé Uva", 250, 70, null, true))
+                .containsEntry(inactive.id(), new CatalogProduct(inactive.id(), "Picolé Kiwi", 300, 50, null, false));
         assertThat(productCatalog.findAllById(List.of())).isEmpty();
+    }
+
+    @Test
+    void listsActiveRewardsCheapestFirst() {
+        var dear = createProduct.handle(new Product.Details("Prêmio Pote", 2000, 0, 1500, true));
+        var cheap = createProduct.handle(new Product.Details("Prêmio Picolé", 250, 0, 500, true));
+        var paused = createProduct.handle(new Product.Details("Prêmio Kiwi", 250, 0, 300, false));
+
+        var rewards =
+                productCatalog.findRewards().stream().map(CatalogProduct::id).toList();
+
+        assertThat(rewards).containsSubsequence(cheap.id(), dear.id()).doesNotContain(paused.id());
     }
 
     @Test
