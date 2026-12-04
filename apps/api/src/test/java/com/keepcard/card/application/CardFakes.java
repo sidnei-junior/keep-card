@@ -3,6 +3,7 @@ package com.keepcard.card.application;
 import com.keepcard.card.domain.Card;
 import com.keepcard.card.domain.Customer;
 import com.keepcard.card.domain.Purchase;
+import com.keepcard.card.domain.Redemption;
 import com.keepcard.card.domain.StampEntry;
 import com.keepcard.catalog.CatalogProduct;
 import com.keepcard.catalog.ProductCatalog;
@@ -196,6 +197,54 @@ final class CardFakes {
                     .filter(entry -> customerIds.contains(entry.customerId()))
                     .forEach(entry -> earned.merge(entry.customerId(), entry.amount(), Integer::sum));
             return earned;
+        }
+    }
+
+    static final class InMemoryRedemptions implements RedemptionRepository {
+
+        final Map<UUID, Redemption> byId = new LinkedHashMap<>();
+
+        @Override
+        public void save(Redemption redemption) {
+            byId.put(redemption.id(), redemption);
+        }
+
+        @Override
+        public Optional<Redemption> findById(UUID id) {
+            return Optional.ofNullable(byId.get(id));
+        }
+
+        @Override
+        public Optional<UUID> findCustomerOf(UUID id) {
+            return findById(id).map(Redemption::customerId);
+        }
+
+        @Override
+        public Map<UUID, Integer> redeemedBy(Collection<UUID> customerIds) {
+            var redeemed = new HashMap<UUID, Integer>();
+            customerIds.forEach(id -> redeemed.put(id, 0));
+            byId.values().stream()
+                    .filter(Redemption::isActive)
+                    .flatMap(redemption -> redemption.parts().stream())
+                    .filter(part -> customerIds.contains(part.customerId()))
+                    .forEach(part -> redeemed.merge(part.customerId(), part.amount(), Integer::sum));
+            return redeemed;
+        }
+
+        @Override
+        public List<Redemption> findByCustomers(Collection<UUID> customerIds) {
+            return newestFirst(byId.values().stream().filter(r -> customerIds.contains(r.customerId())));
+        }
+
+        @Override
+        public List<Redemption> findRecent(int limit) {
+            return newestFirst(byId.values().stream()).stream().limit(limit).toList();
+        }
+
+        private static List<Redemption> newestFirst(Stream<Redemption> redemptions) {
+            return redemptions
+                    .sorted(Comparator.comparing(Redemption::createdAt).reversed())
+                    .toList();
         }
     }
 

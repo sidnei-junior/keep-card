@@ -13,6 +13,7 @@ import com.keepcard.card.application.ListMyCards;
 import com.keepcard.card.application.ListPurchases;
 import com.keepcard.card.application.PurchaseLines;
 import com.keepcard.card.application.PurchaseRepository;
+import com.keepcard.card.application.RedemptionRepository;
 import com.keepcard.card.application.RegisterPurchase;
 import com.keepcard.card.application.SearchCustomers;
 import com.keepcard.card.application.StampLedger;
@@ -71,8 +72,8 @@ public class CardConfiguration {
     }
 
     @Bean
-    CustomerCards customerCards(CardRepository cards, StampLedger ledger) {
-        return new CustomerCards(cards, ledger);
+    CustomerCards customerCards(CardRepository cards, StampLedger ledger, RedemptionRepository redemptions) {
+        return new CustomerCards(cards, ledger, redemptions);
     }
 
     @Bean

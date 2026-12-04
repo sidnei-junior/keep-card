@@ -14,10 +14,12 @@ import org.jspecify.annotations.Nullable;
  * @param number sequential number; apps show it zero-padded
  * @param issuedAt issue time
  * @param stamps stamps on the card, in hundredths
+ * @param redeemed stamps of the card spent on rewards, in hundredths
  * @param stampCapacity stamps that fill the card
  * @param customer the owner
  */
-public record CardResponse(UUID id, long number, Instant issuedAt, int stamps, int stampCapacity, Owner customer) {
+public record CardResponse(
+        UUID id, long number, Instant issuedAt, int stamps, int redeemed, int stampCapacity, Owner customer) {
 
     /**
      * Maps a card with its owner.
@@ -31,6 +33,7 @@ public record CardResponse(UUID id, long number, Instant issuedAt, int stamps, i
                 card.card().number(),
                 card.card().issuedAt(),
                 card.stamps(),
+                card.redeemed(),
                 Card.STAMP_CAPACITY,
                 Owner.from(card.owner()));
     }

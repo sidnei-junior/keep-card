@@ -8,5 +8,6 @@ import com.keepcard.card.domain.Card;
  * @param card the card
  * @param owner the owner
  * @param stamps stamps on the card, in hundredths
+ * @param redeemed stamps of the card spent on rewards, in hundredths
  */
-public record CardWithOwner(Card card, CustomerView owner, int stamps) {}
+public record CardWithOwner(Card card, CustomerView owner, int stamps, int redeemed) {}
