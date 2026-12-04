@@ -1,5 +1,7 @@
 package com.keepcard.card.infra;
 
+import com.keepcard.card.application.AccountStamps;
+import com.keepcard.card.application.CancelRedemption;
 import com.keepcard.card.application.CardRepository;
 import com.keepcard.card.application.ChangePurchase;
 import com.keepcard.card.application.CreateAccountCustomer;
@@ -11,8 +13,11 @@ import com.keepcard.card.application.LinkCustomer;
 import com.keepcard.card.application.ListCards;
 import com.keepcard.card.application.ListMyCards;
 import com.keepcard.card.application.ListPurchases;
+import com.keepcard.card.application.ListRedemptions;
+import com.keepcard.card.application.ListRewards;
 import com.keepcard.card.application.PurchaseLines;
 import com.keepcard.card.application.PurchaseRepository;
+import com.keepcard.card.application.RedeemReward;
 import com.keepcard.card.application.RedemptionRepository;
 import com.keepcard.card.application.RegisterPurchase;
 import com.keepcard.card.application.SearchCustomers;
@@ -86,6 +91,43 @@ public class CardConfiguration {
             AccountDirectory accounts,
             Clock clock) {
         return new RegisterPurchase(customers, purchases, ledger, lines, customerCards, accounts, clock);
+    }
+
+    @Bean
+    AccountStamps accountStamps(CustomerRepository customers, CustomerCards customerCards) {
+        return new AccountStamps(customers, customerCards);
+    }
+
+    @Bean
+    RedeemReward redeemReward(
+            CustomerRepository customers,
+            RedemptionRepository redemptions,
+            AccountStamps accountStamps,
+            ProductCatalog catalog,
+            AccountDirectory accounts,
+            Clock clock) {
+        return new RedeemReward(customers, redemptions, accountStamps, catalog, accounts, clock);
+    }
+
+    @Bean
+    CancelRedemption cancelRedemption(
+            CustomerRepository customers,
+            RedemptionRepository redemptions,
+            AccountStamps accountStamps,
+            AccountDirectory accounts,
+            Clock clock) {
+        return new CancelRedemption(customers, redemptions, accountStamps, accounts, clock);
+    }
+
+    @Bean
+    ListRedemptions listRedemptions(
+            RedemptionRepository redemptions, CustomerRepository customers, AccountDirectory accounts) {
+        return new ListRedemptions(redemptions, customers, accounts);
+    }
+
+    @Bean
+    ListRewards listRewards(CustomerRepository customers, AccountStamps accountStamps, ProductCatalog catalog) {
+        return new ListRewards(customers, accountStamps, catalog);
     }
 
     @Bean
