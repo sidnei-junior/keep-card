@@ -2,6 +2,7 @@ import "server-only";
 
 import { adminFetch, adminGetJson, ApiUnavailableError } from "./admin-api";
 import type { CardOwner } from "./cards-api";
+import type { PurchaseInput } from "./purchase-form";
 
 export type PurchaseItem = {
   productId: string;
@@ -91,11 +92,7 @@ async function send(path: string, init: RequestInit): Promise<PurchaseResult> {
   return { ok: true, outcome: await response.json() };
 }
 
-export function registerPurchase(input: {
-  customerId: string;
-  purchasedOn: string;
-  items: { productId: string; quantity: number }[];
-}): Promise<PurchaseResult> {
+export function registerPurchase(input: PurchaseInput): Promise<PurchaseResult> {
   return send(purchasesPath, {
     method: "POST",
     headers: { "Content-Type": "application/json" },

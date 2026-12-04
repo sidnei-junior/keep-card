@@ -51,6 +51,51 @@ function Registered({
   );
 }
 
+function NewCustomerFields({ initialName, onSearchInstead }: { initialName: string; onSearchInstead: () => void }) {
+  const nameId = useId();
+  const phoneId = useId();
+  return (
+    <div className="flex flex-col gap-3 rounded-card border border-line bg-surface p-4">
+      <p className="font-bold">Cliente novo, sem conta. O primeiro card dele abre junto com a compra.</p>
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor={nameId} className="font-bold">
+          Nome do cliente novo
+        </label>
+        <input
+          id={nameId}
+          name="newCustomerName"
+          autoComplete="off"
+          maxLength={120}
+          defaultValue={/\p{L}/u.test(initialName) ? initialName : ""}
+          className={inputClass}
+        />
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor={phoneId} className="font-bold">
+          Telefone (opcional)
+        </label>
+        <input
+          id={phoneId}
+          name="newCustomerPhone"
+          type="tel"
+          inputMode="tel"
+          autoComplete="off"
+          maxLength={20}
+          placeholder="(84) 99818-3984"
+          className={inputClass}
+        />
+      </div>
+      <button
+        type="button"
+        onClick={onSearchInstead}
+        className="self-start font-bold text-accent underline hover:text-accent-strong"
+      >
+        Buscar cliente existente
+      </button>
+    </div>
+  );
+}
+
 function RegisterPurchaseFields({
   products,
   today,
@@ -63,8 +108,9 @@ function RegisterPurchaseFields({
   const [state, formAction, pending] = useActionState<RegisterPurchaseState, FormData>(registerPurchaseAction, {});
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<CardOwner | undefined>();
+  const [newCustomer, setNewCustomer] = useState(false);
   const [lines, setLines] = useLines();
-  const customers = useCustomerSearch(query, !selected);
+  const customers = useCustomerSearch(query, !selected && !newCustomer);
   const searchId = useId();
   const dateId = useId();
   const errorId = useId();
@@ -89,6 +135,8 @@ function RegisterPurchaseFields({
             Trocar cliente
           </button>
         </div>
+      ) : newCustomer ? (
+        <NewCustomerFields initialName={query} onSearchInstead={() => setNewCustomer(false)} />
       ) : (
         <div className="flex flex-col gap-1.5">
           <label htmlFor={searchId} className="font-bold">
@@ -118,6 +166,13 @@ function RegisterPurchaseFields({
               ))}
             </ul>
           ) : null}
+          <button
+            type="button"
+            onClick={() => setNewCustomer(true)}
+            className="mt-1 self-start font-bold text-accent underline hover:text-accent-strong"
+          >
+            Cliente novo
+          </button>
         </div>
       )}
       <PurchaseLines products={products} lines={lines} onChange={setLines} />
