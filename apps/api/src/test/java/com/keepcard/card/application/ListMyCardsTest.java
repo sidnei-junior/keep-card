@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.keepcard.card.application.CardFakes.InMemoryCards;
 import com.keepcard.card.application.CardFakes.InMemoryCustomers;
 import com.keepcard.card.application.CardFakes.InMemoryLedger;
+import com.keepcard.card.application.CardFakes.InMemoryRedemptions;
 import com.keepcard.card.domain.Card;
 import com.keepcard.card.domain.Customer;
 import com.keepcard.card.domain.StampEntry;
@@ -16,7 +17,9 @@ class ListMyCardsTest {
     private final InMemoryCards cards = new InMemoryCards();
     private final InMemoryCustomers customers = new InMemoryCustomers();
     private final InMemoryLedger ledger = new InMemoryLedger();
-    private final ListMyCards listMyCards = new ListMyCards(cards, customers, new CustomerCards(cards, ledger));
+    private final InMemoryRedemptions redemptions = new InMemoryRedemptions();
+    private final ListMyCards listMyCards =
+            new ListMyCards(cards, customers, new CustomerCards(cards, ledger, redemptions));
 
     @Test
     void listsOwnAndLinkedCardsNewestFirstWithTheirStamps() {

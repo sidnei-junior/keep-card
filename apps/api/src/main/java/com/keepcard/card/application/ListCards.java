@@ -57,7 +57,8 @@ public class ListCards {
         return IntStream.range(0, allCards.size())
                 .mapToObj(index -> {
                     var card = allCards.get(index);
-                    return new CardWithOwner(card, views.get(index), stamps.getOrDefault(card.id(), 0));
+                    var stamped = stamps.getOrDefault(card.id(), new CardStamps(card, 0));
+                    return new CardWithOwner(card, views.get(index), stamped.stamps(), stamped.redeemed());
                 })
                 .toList();
     }

@@ -6,6 +6,7 @@ import com.keepcard.card.application.CardFakes.InMemoryAccountDirectory;
 import com.keepcard.card.application.CardFakes.InMemoryCards;
 import com.keepcard.card.application.CardFakes.InMemoryCustomers;
 import com.keepcard.card.application.CardFakes.InMemoryLedger;
+import com.keepcard.card.application.CardFakes.InMemoryRedemptions;
 import com.keepcard.card.domain.Customer;
 import com.keepcard.card.domain.StampEntry;
 import java.time.Clock;
@@ -22,7 +23,9 @@ class ListCardsTest {
     private final IssueCard issueCard =
             new IssueCard(cards, customers, accounts, Clock.fixed(CardFakes.NOW, ZoneOffset.UTC));
     private final InMemoryLedger ledger = new InMemoryLedger();
-    private final ListCards listCards = new ListCards(cards, customers, accounts, new CustomerCards(cards, ledger));
+    private final InMemoryRedemptions redemptions = new InMemoryRedemptions();
+    private final ListCards listCards =
+            new ListCards(cards, customers, accounts, new CustomerCards(cards, ledger, redemptions));
 
     @Test
     void listsNewestFirstWithOwnersAndTheirEmails() {
