@@ -20,6 +20,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Stream;
+import org.jspecify.annotations.Nullable;
 
 final class CardFakes {
 
@@ -203,7 +204,11 @@ final class CardFakes {
         final Map<UUID, CatalogProduct> byId = new HashMap<>();
 
         CatalogProduct add(String name, int price, int stampValue, boolean active) {
-            var product = new CatalogProduct(UUID.randomUUID(), name, price, stampValue, active);
+            return add(name, price, stampValue, null, active);
+        }
+
+        CatalogProduct add(String name, int price, int stampValue, @Nullable Integer rewardCost, boolean active) {
+            var product = new CatalogProduct(UUID.randomUUID(), name, price, stampValue, rewardCost, active);
             byId.put(product.id(), product);
             return product;
         }
@@ -213,6 +218,16 @@ final class CardFakes {
             var found = new HashMap<UUID, CatalogProduct>();
             productIds.stream().filter(byId::containsKey).forEach(id -> found.put(id, byId.get(id)));
             return found;
+        }
+
+        @Override
+        public List<CatalogProduct> findRewards() {
+            return byId.values().stream()
+                    .filter(CatalogProduct::isRedeemable)
+                    .sorted(Comparator.comparing(
+                                    CatalogProduct::rewardCost, Comparator.nullsLast(Comparator.naturalOrder()))
+                            .thenComparing(CatalogProduct::name))
+                    .toList();
         }
     }
 }

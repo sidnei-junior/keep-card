@@ -4,6 +4,7 @@ import com.keepcard.catalog.CatalogProduct;
 import com.keepcard.catalog.ProductCatalog;
 import com.keepcard.catalog.domain.Product;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
@@ -38,9 +39,23 @@ public class JpaProductCatalog implements ProductCatalog {
                 .collect(Collectors.toMap(CatalogProduct::id, Function.identity()));
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public List<CatalogProduct> findRewards() {
+        return jpa.findRewards().stream()
+                .map(ProductEntity::toDomain)
+                .map(JpaProductCatalog::toCatalogProduct)
+                .toList();
+    }
+
     private static CatalogProduct toCatalogProduct(Product product) {
         var details = product.details();
         return new CatalogProduct(
-                product.id(), details.name(), details.price(), details.stampValue(), details.active());
+                product.id(),
+                details.name(),
+                details.price(),
+                details.stampValue(),
+                details.rewardCost(),
+                details.active());
     }
 }

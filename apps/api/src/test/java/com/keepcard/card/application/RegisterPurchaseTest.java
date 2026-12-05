@@ -145,7 +145,7 @@ class RegisterPurchaseTest {
         var uva = catalog.add("Dindin Uva", 300, 70, true);
         var lines = new PurchaseLines(catalog);
         var copied = new PurchaseItem(uva.id(), "Dindin Uva (antigo)", 250, 50, 1);
-        catalog.byId.put(uva.id(), new CatalogProduct(uva.id(), "Dindin Uva", 300, 70, false));
+        catalog.byId.put(uva.id(), new CatalogProduct(uva.id(), "Dindin Uva", 300, 70, null, false));
 
         assertThat(lines.price(List.of(new Line(uva.id(), 4)), List.of(copied)))
                 .containsExactly(new PurchaseItem(uva.id(), "Dindin Uva (antigo)", 250, 50, 4));

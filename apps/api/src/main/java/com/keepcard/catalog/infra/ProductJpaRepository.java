@@ -25,4 +25,13 @@ public interface ProductJpaRepository extends JpaRepository<ProductEntity, UUID>
      */
     @Query("select p from ProductEntity p order by p.active desc, lower(p.name)")
     List<ProductEntity> findAllForCatalog();
+
+    /**
+     * Lists the active products with a reward cost, cheapest first, then by name ignoring case.
+     *
+     * @return the rewards
+     */
+    @Query("select p from ProductEntity p where p.active = true and p.rewardCost is not null"
+            + " order by p.rewardCost, lower(p.name)")
+    List<ProductEntity> findRewards();
 }
