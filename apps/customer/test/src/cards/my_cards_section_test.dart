@@ -123,6 +123,31 @@ void stampTests() {
     );
   });
 
+  final spent = <({int stamps, int redeemed, int redeemedSlots, int full, bool partial, String label})>[
+    (stamps: 770, redeemed: 500, redeemedSlots: 5, full: 2, partial: true, label: '5 resgatados'),
+    (stamps: 1000, redeemed: 1000, redeemedSlots: 10, full: 0, partial: false, label: '10 resgatados'),
+    (stamps: 300, redeemed: 250, redeemedSlots: 2, full: 0, partial: true, label: '2,5 resgatados'),
+  ];
+  for (final c in spent) {
+    testWidgets('a card with ${c.label} fades the spent stamps', (tester) async {
+      final card = MyCard(
+        id: 'k-1',
+        number: 1,
+        issuedAt: DateTime.utc(2026),
+        stampCapacity: 10,
+        stamps: c.stamps,
+        redeemed: c.redeemed,
+      );
+      await tester.pumpWidget(_wrap(StampCard(card: card)));
+
+      expect(find.text(c.label), findsOneWidget);
+      expect(find.byKey(const ValueKey('redeemed-stamp')), findsNWidgets(c.redeemedSlots));
+      expect(find.byKey(const ValueKey('full-stamp')), findsNWidgets(c.full));
+      expect(find.byKey(const ValueKey('partial-stamp')), c.partial ? findsOneWidget : findsNothing);
+      expect(find.bySemanticsLabel(RegExp(', ${c.label}\$')), findsOneWidget);
+    });
+  }
+
   test('cards read their stamps from the API', () {
     final card = MyCard.fromJson({
       'id': 'k-1',
@@ -130,8 +155,10 @@ void stampTests() {
       'issuedAt': '2026-12-04T15:00:00Z',
       'stampCapacity': 10,
       'stamps': 770,
+      'redeemed': 500,
     });
 
     expect(card.stamps, 770);
+    expect(card.redeemed, 500);
   });
 }

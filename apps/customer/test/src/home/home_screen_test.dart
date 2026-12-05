@@ -8,6 +8,8 @@ import 'package:material_ui/material_ui.dart';
 
 Widget _wrap(Widget child) => MaterialApp(theme: keepCardTheme(), home: child);
 
+Future<MyRewards> _noRewards() async => const MyRewards(available: 0, rewards: []);
+
 void main() {
   _layoutTests();
 
@@ -30,12 +32,15 @@ void main() {
   testWidgets('HomeScreen greets the customer, shows the cards and logs out', (tester) async {
     var loggedOut = false;
     await tester.pumpWidget(
-      _wrap(HomeScreen(name: 'Ana', onLogOut: () => loggedOut = true, loadCards: () async => [])),
+      _wrap(
+        HomeScreen(name: 'Ana', onLogOut: () => loggedOut = true, loadCards: () async => [], loadRewards: _noRewards),
+      ),
     );
     await tester.pumpAndSettle();
 
     expect(find.text('Ana'), findsOneWidget);
     expect(find.text('Meus cards'), findsOneWidget);
+    expect(find.text('Prêmios'), findsOneWidget);
 
     await tester.tap(find.text('Sair'));
     expect(loggedOut, isTrue);
@@ -55,7 +60,9 @@ void _layoutTests() {
       addTearDown(tester.view.reset);
       final card = MyCard(id: 'k-1', number: 1, issuedAt: DateTime.utc(2026, 12, 4), stampCapacity: 10);
 
-      await tester.pumpWidget(_wrap(HomeScreen(name: 'Ana', onLogOut: () {}, loadCards: () async => [card])));
+      await tester.pumpWidget(
+        _wrap(HomeScreen(name: 'Ana', onLogOut: () {}, loadCards: () async => [card], loadRewards: _noRewards)),
+      );
       await tester.pumpAndSettle();
 
       final size = tester.getSize(find.byType(StampCard));
