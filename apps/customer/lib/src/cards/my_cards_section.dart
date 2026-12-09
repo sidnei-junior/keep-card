@@ -54,8 +54,16 @@ class _MyCardsSectionState extends State<MyCardsSection> {
             }
             final cards = snapshot.requireData;
             if (cards.isEmpty) {
-              return const _Message(
-                text: 'Você ainda não tem cards. Peça o seu na loja: ele aparece aqui assim que for emitido.',
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const StampCard.empty(),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Peça seu card na loja: ele ganha número e carimbos assim que for emitido.',
+                    style: textTheme.bodyMedium?.copyWith(color: KeepCardColors.inkMuted),
+                  ),
+                ],
               );
             }
             return Column(

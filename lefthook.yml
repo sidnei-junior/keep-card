@@ -14,7 +14,7 @@ pre-commit:
     customer-lint:
       root: apps/customer/
       glob: "*.dart"
-      run: dart format --output=none --set-exit-if-changed . && flutter analyze
+      run: dart format --output=none --set-exit-if-changed . && env -u GIT_DIR -u GIT_INDEX_FILE -u GIT_WORK_TREE flutter analyze
 
     notification-service-lint:
       root: services/notification-service/
@@ -42,7 +42,7 @@ pre-push:
     customer-test:
       root: apps/customer/
       glob: "*.dart"
-      run: flutter test
+      run: env -u GIT_DIR -u GIT_INDEX_FILE -u GIT_WORK_TREE flutter test
 
     notification-service-test:
       root: services/notification-service/
