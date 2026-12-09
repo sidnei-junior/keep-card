@@ -38,11 +38,15 @@ void main() {
     expect(find.bySemanticsLabel('Card #00042, 0 de 10 carimbos'), findsOneWidget);
   });
 
-  testWidgets('explains how to get a card when there is none', (tester) async {
+  testWidgets('shows an empty card without a number when there is none', (tester) async {
     await tester.pumpWidget(_wrap(MyCardsSection(loadCards: () async => [])));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Você ainda não tem cards'), findsOneWidget);
+    expect(find.byType(StampCard), findsOneWidget);
+    expect(find.byKey(const ValueKey('empty-stamp')), findsNWidgets(defaultStampCapacity));
+    expect(find.textContaining('#'), findsNothing);
+    expect(find.bySemanticsLabel('Card vazio, 0 de 10 carimbos'), findsOneWidget);
+    expect(find.textContaining('Peça seu card na loja'), findsOneWidget);
   });
 
   testWidgets('offers a retry when the API is unavailable', (tester) async {

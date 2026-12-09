@@ -12,24 +12,35 @@ String formatCardNumber(int number) => '#${number.toString().padLeft(cardNumberD
 /// Slots drawn per row of a card.
 const stampsPerRow = 5;
 
+/// Stamps a new card holds, the same as the API gives every card; used to draw the empty card before the first one.
+const defaultStampCapacity = 10;
+
 /// A loyalty card drawn like the paper one: its number and one circle per stamp it holds, filled as stamps are earned
 /// and faded once they are spent on a reward.
 class StampCard extends StatelessWidget {
   /// Creates the card for [card].
-  const StampCard({super.key, required this.card});
+  const StampCard({super.key, required MyCard this.card});
 
-  /// The card to draw.
-  final MyCard card;
+  /// Creates a blank card, without a number, for an account that has no card yet.
+  const StampCard.empty({super.key}) : card = null;
+
+  /// The card to draw, or `null` for the blank one.
+  final MyCard? card;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final number = formatCardNumber(card.number);
+    final card = this.card;
+    final number = card == null ? '' : formatCardNumber(card.number);
+    final stamps = card?.stamps ?? 0;
+    final capacity = card?.stampCapacity ?? defaultStampCapacity;
+    final redeemed = card?.redeemed ?? 0;
     return Semantics(
       container: true,
-      label:
-          'Card $number, ${formatStampCount(card.stamps)} de ${card.stampCapacity} carimbos'
-          '${card.redeemed > 0 ? ', ${formatStampCount(card.redeemed)} resgatados' : ''}',
+      label: card == null
+          ? 'Card vazio, 0 de $capacity carimbos'
+          : 'Card $number, ${formatStampCount(stamps)} de $capacity carimbos'
+                '${redeemed > 0 ? ', ${formatStampCount(redeemed)} resgatados' : ''}',
       child: ExcludeSemantics(
         child: AspectRatio(
           aspectRatio: cardAspectRatio,
@@ -55,12 +66,12 @@ class StampCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
                           Text(
-                            '${formatStampCount(card.stamps)} de ${card.stampCapacity}',
+                            '${formatStampCount(stamps)} de $capacity',
                             style: textTheme.labelLarge?.copyWith(color: KeepCardColors.onAccent),
                           ),
-                          if (card.redeemed > 0)
+                          if (redeemed > 0)
                             Text(
-                              '${formatStampCount(card.redeemed)} resgatados',
+                              '${formatStampCount(redeemed)} resgatados',
                               style: textTheme.labelSmall?.copyWith(color: KeepCardColors.onAccent),
                             ),
                         ],
@@ -69,7 +80,7 @@ class StampCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   Expanded(
-                    child: _StampGrid(capacity: card.stampCapacity, stamps: card.stamps, redeemed: card.redeemed),
+                    child: _StampGrid(capacity: capacity, stamps: stamps, redeemed: redeemed),
                   ),
                 ],
               ),
