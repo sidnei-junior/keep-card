@@ -31,7 +31,8 @@ test("admin logs in on the purchases, sees the panel and logs out", async ({ pag
   await expect(page).toHaveURL(/\/insights$/);
   await expect(page.getByRole("heading", { level: 1, name: "Painel", exact: true })).toBeVisible();
   await expect(page.getByRole("status")).toHaveText("API online");
-  await expect(page.getByTestId("admin-name")).toBeVisible();
+  const menu = page.getByRole("navigation", { name: "Menu principal" });
+  await expect(menu.getByTestId("admin-name")).toBeVisible();
 
   await page.getByRole("button", { name: "Sair" }).click();
   await expect(page).toHaveURL(/\/login$/);
