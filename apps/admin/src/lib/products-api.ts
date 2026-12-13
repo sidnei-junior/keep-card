@@ -11,6 +11,8 @@ export type Product = {
   active: boolean;
 };
 
+export type CatalogProduct = Product & { createdAt: string };
+
 export type ProductInput = Omit<Product, "id">;
 
 export type SaveError = "name-taken" | "not-found" | "invalid" | "unavailable";
@@ -19,7 +21,7 @@ export type SaveResult = { ok: true; product: Product } | { ok: false; error: Sa
 
 const productsPath = "/api/admin/products";
 
-export function listProducts(): Promise<Product[]> {
+export function listProducts(): Promise<CatalogProduct[]> {
   return adminGetJson(productsPath);
 }
 

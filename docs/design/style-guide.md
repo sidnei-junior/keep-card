@@ -23,6 +23,22 @@ Mocks: [style mocks canvas](https://claude.ai/artifact/UuJf2sGjHmKV1bYhJqhQ4F) (
 
 Text must keep a 4.5:1 contrast ratio; `ink-muted` is the lightest color allowed for text on `cream` or `surface`.
 
+### Flavours
+
+Chart colors, one per flavour. The color follows the product's position in the catalog, oldest first, so a flavour keeps it in every month and filter.
+
+| Token | Hex | Position |
+| --- | --- | --- |
+| `flavour-1` | `#E2588C` | 1st product |
+| `flavour-2` | `#2F7FB8` | 2nd |
+| `flavour-3` | `#8A3E1E` | 3rd |
+| `flavour-4` | `#E0A010` | 4th |
+| `flavour-5` | `#7650B8` | 5th |
+| `flavour-6` | `#5F9A2E` | 6th |
+| `flavour-other` | `#9A8A7C` | Every product after the 6th, grouped as "Outros sabores" |
+
+The order was checked for color vision deficiencies. Charts always keep a legend, a 2 px gap between segments and a table with the same numbers, so color is never the only clue; text never uses these colors.
+
 ## Typography
 
 | Role | Font | Weights |

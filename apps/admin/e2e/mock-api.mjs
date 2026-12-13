@@ -18,7 +18,7 @@ const products = new Map(
     { id: "p-1", name: "Dindin Uva", price: 300, stampValue: 100, rewardCost: null, active: true },
     { id: "p-2", name: "Dindin Morango", price: 300, stampValue: 100, rewardCost: 1000, active: true },
     { id: "p-3", name: "Picolé Prêmio", price: 250, stampValue: 0, rewardCost: 500, active: true },
-  ].map((product) => [product.id, product]),
+  ].map((product, index) => [product.id, { ...product, createdAt: `2026-11-0${index + 1}T12:00:00Z` }]),
 );
 
 const cards = [
@@ -113,6 +113,52 @@ function cardStates(customerId) {
     redeemed,
     stampCapacity,
   }));
+}
+
+function salesOf(month) {
+  const lines = purchases
+    .filter((purchase) => purchase.status === "ACTIVE" && purchase.purchasedOn.startsWith(month))
+    .flatMap(({ purchasedOn, items }) => items.map((item) => ({ ...item, day: purchasedOn })));
+  return {
+    lines,
+    quantity: lines.reduce((sum, line) => sum + line.quantity, 0),
+    revenue: lines.reduce((sum, line) => sum + line.quantity * line.unitPrice, 0),
+  };
+}
+
+function groupSales(lines, key) {
+  const groups = new Map();
+  for (const line of lines) {
+    const group = groups.get(line[key]) ?? { quantity: 0, revenue: 0 };
+    group.quantity += line.quantity;
+    group.revenue += line.quantity * line.unitPrice;
+    groups.set(line[key], group);
+  }
+  return [...groups].sort(([a], [b]) => a.localeCompare(b));
+}
+
+function salesSummary(month) {
+  const { lines, quantity, revenue } = salesOf(month);
+  const before = new Date(`${month}-01T00:00:00Z`);
+  before.setUTCDate(0);
+  const to = before.toISOString().slice(0, 10);
+  const previous = salesOf(to.slice(0, 7));
+  return {
+    month,
+    quantity,
+    revenue,
+    products: groupSales(lines, "productId")
+      .map(([productId, totals]) => ({ productId, name: products.get(productId).name, ...totals }))
+      .sort((a, b) => b.quantity - a.quantity),
+    days: groupSales(lines, "day").map(([day]) => ({
+      day,
+      sales: groupSales(
+        lines.filter((line) => line.day === day),
+        "productId",
+      ).map(([productId, totals]) => ({ productId, ...totals })),
+    })),
+    previous: { from: `${to.slice(0, 7)}-01`, to, quantity: previous.quantity, revenue: previous.revenue },
+  };
 }
 
 const tokens = new Map(Object.values(accounts).map(({ account }) => [`token-${account.id}`, account]));
@@ -249,6 +295,9 @@ createServer(async (request, response) => {
       200,
       purchases.filter((purchase) => !customerId || purchase.customer.id === customerId),
     );
+  }
+  if (request.method === "GET" && request.url?.startsWith("/api/admin/insights/sales?")) {
+    return send(response, 200, salesSummary(new URL(request.url, "http://mock").searchParams.get("month")));
   }
   if (request.method === "GET" && request.url?.startsWith("/api/admin/redemptions/rewards?")) {
     const customerId = new URL(request.url, "http://mock").searchParams.get("customerId");
@@ -405,7 +454,8 @@ createServer(async (request, response) => {
     if (nameTaken) {
       return send(response, 409, { status: 409, code: "product-name-taken" });
     }
-    const product = { id, name: name.trim(), price, stampValue, rewardCost, active };
+    const createdAt = products.get(id)?.createdAt ?? new Date().toISOString();
+    const product = { id, name: name.trim(), price, stampValue, rewardCost, active, createdAt };
     products.set(id, product);
     return send(response, creating ? 201 : 200, product);
   }
