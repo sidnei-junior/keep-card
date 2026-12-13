@@ -8,8 +8,10 @@ import {
   formatPhone,
   formatPrice,
   formatPriceInput,
+  formatStampCount,
   formatStamps,
   parseHundredths,
+  parseStamps,
 } from "./format";
 
 describe("formatPrice", () => {
@@ -57,6 +59,30 @@ describe("parseHundredths", () => {
 
   it.each(["", "abc", "-1", "3,555", "1.234,56", "3,", ",5"])("rejects %j", (text) => {
     expect(parseHundredths(text)).toBeUndefined();
+  });
+});
+
+describe("formatStampCount", () => {
+  it.each([
+    { hundredths: 0, text: "0 carimbos" },
+    { hundredths: 100, text: "1 carimbo" },
+    { hundredths: 2000, text: "20 carimbos" },
+  ])("formats $hundredths as $text", ({ hundredths, text }) => {
+    expect(formatStampCount(hundredths)).toBe(text);
+  });
+});
+
+describe("parseStamps", () => {
+  it.each([
+    { text: "0", value: 0 },
+    { text: " 1 ", value: 100 },
+    { text: "20", value: 2000 },
+  ])("reads $text as $value", ({ text, value }) => {
+    expect(parseStamps(text)).toBe(value);
+  });
+
+  it.each(["", "abc", "-1", "0,5", "1.5", "123456"])("rejects %j", (text) => {
+    expect(parseStamps(text)).toBeUndefined();
   });
 });
 

@@ -5,7 +5,7 @@ import { useActionState, useId, useState } from "react";
 
 import { registerPurchaseAction, type RegisterPurchaseState } from "@/app/(dashboard)/purchases/actions";
 import type { CardOwner } from "@/lib/cards-api";
-import { formatCardNumber, formatCardStamps, formatStamps } from "@/lib/format";
+import { formatCardNumber, formatCardStamps, formatStampCount } from "@/lib/format";
 import type { ProductOption } from "@/lib/purchase-form";
 
 import {
@@ -29,7 +29,7 @@ function Registered({
     <section role="status" className="flex max-w-xl flex-col gap-4 rounded-card border border-line bg-surface p-6">
       <p className="text-lg">
         Compra registrada para <strong>{registered.customerName}</strong>:{" "}
-        <strong className="tabular-nums">+{formatStamps(registered.stamps)}</strong> carimbos.
+        <strong className="tabular-nums">+{formatStampCount(registered.stamps)}</strong>.
       </p>
       <ul aria-label="Cards do cliente" className="flex flex-col gap-1">
         {registered.cards.map((card) => (

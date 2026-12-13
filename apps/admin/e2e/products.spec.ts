@@ -26,7 +26,7 @@ test("admin creates a reward and then deactivates it", async ({ page }) => {
 
   await page.getByRole("textbox", { name: "Nome" }).fill("Dindin Coco");
   await page.getByRole("textbox", { name: "Preço (R$)" }).fill("3,5");
-  await page.getByRole("textbox", { name: "Carimbos por unidade" }).fill("0,7");
+  await page.getByRole("textbox", { name: "Carimbos por unidade" }).fill("1");
   await page.getByRole("checkbox", { name: "Pode ser resgatado como prêmio" }).check();
   await page.getByRole("textbox", { name: "Custo do prêmio (carimbos)" }).fill("12");
   await page.getByRole("button", { name: "Salvar" }).click();

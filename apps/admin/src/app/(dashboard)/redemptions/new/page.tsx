@@ -9,9 +9,7 @@ export default function RedeemPage() {
     <>
       <div className="flex flex-col gap-1">
         <h1 className="font-display text-4xl font-bold">Resgatar prêmio</h1>
-        <p className="text-ink-muted">
-          Os carimbos saem dos cards mais antigos do cliente primeiro. Frações de carimbo também contam.
-        </p>
+        <p className="text-ink-muted">Os carimbos saem dos cards mais antigos do cliente primeiro.</p>
       </div>
       <RedeemForm />
     </>

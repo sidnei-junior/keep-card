@@ -10,19 +10,19 @@ function formData(entries: Record<string, string>): FormData {
   return data;
 }
 
-const valid = { ...emptyProduct, name: "Dindin Uva", price: "3,00", stampValue: "0,7" };
+const valid = { ...emptyProduct, name: "Dindin Uva", price: "3,00", stampValue: "1" };
 
 describe("toFormValues", () => {
   it.each([
     {
       name: "a product",
-      product: { id: "p-1", name: "Dindin Uva", price: 350, stampValue: 70, rewardCost: null, active: true },
-      values: { name: "Dindin Uva", price: "3,50", stampValue: "0,7", isReward: false, rewardCost: "", active: true },
+      product: { id: "p-1", name: "Dindin Uva", price: 350, stampValue: 100, rewardCost: null, active: true },
+      values: { name: "Dindin Uva", price: "3,50", stampValue: "1", isReward: false, rewardCost: "", active: true },
     },
     {
       name: "an inactive reward",
-      product: { id: "p-2", name: "Açaí", price: 1200, stampValue: 300, rewardCost: 1050, active: false },
-      values: { name: "Açaí", price: "12,00", stampValue: "3", isReward: true, rewardCost: "10,5", active: false },
+      product: { id: "p-2", name: "Açaí", price: 1200, stampValue: 300, rewardCost: 2000, active: false },
+      values: { name: "Açaí", price: "12,00", stampValue: "3", isReward: true, rewardCost: "20", active: false },
     },
   ])("fills the form with $name", ({ product, values }) => {
     expect(toFormValues(product)).toEqual(values);
@@ -55,7 +55,7 @@ describe("validateProduct", () => {
     {
       name: "a regular product",
       values: valid,
-      input: { name: "Dindin Uva", price: 300, stampValue: 70, rewardCost: null, active: true },
+      input: { name: "Dindin Uva", price: 300, stampValue: 100, rewardCost: null, active: true },
     },
     {
       name: "a reward that earns no stamps",
@@ -65,7 +65,7 @@ describe("validateProduct", () => {
     {
       name: "a reward cost left over after unchecking",
       values: { ...valid, isReward: false, rewardCost: "abc" },
-      input: { name: "Dindin Uva", price: 300, stampValue: 70, rewardCost: null, active: true },
+      input: { name: "Dindin Uva", price: 300, stampValue: 100, rewardCost: null, active: true },
     },
   ])("accepts $name", ({ values, input }) => {
     expect(validateProduct(values)).toEqual({ input, fieldErrors: {} });
@@ -76,6 +76,8 @@ describe("validateProduct", () => {
     { name: "a long name", values: { ...valid, name: "x".repeat(121) }, field: "name" },
     { name: "an invalid price", values: { ...valid, price: "três" }, field: "price" },
     { name: "a missing stamp value", values: { ...valid, stampValue: "" }, field: "stampValue" },
+    { name: "a fractional stamp value", values: { ...valid, stampValue: "0,5" }, field: "stampValue" },
+    { name: "a fractional reward cost", values: { ...valid, isReward: true, rewardCost: "10,5" }, field: "rewardCost" },
     { name: "a zero reward cost", values: { ...valid, isReward: true, rewardCost: "0" }, field: "rewardCost" },
     { name: "a missing reward cost", values: { ...valid, isReward: true, rewardCost: "" }, field: "rewardCost" },
   ])("rejects $name", ({ values, field }) => {
