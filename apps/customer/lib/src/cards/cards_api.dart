@@ -36,7 +36,7 @@ class MyCard {
   /// Stamps that fill the card; one slot is drawn for each.
   final int stampCapacity;
 
-  /// Stamps on the card, in hundredths of a stamp (`770` is 7,7 stamps).
+  /// Stamps on the card, always whole, in hundredths (`700` is 7 stamps).
   final int stamps;
 
   /// Stamps of this card already spent on rewards, in hundredths; the oldest cards are spent first.

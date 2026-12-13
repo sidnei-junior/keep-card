@@ -98,19 +98,15 @@ const cardAspectRatio = 1.6;
 /// Space between stamp circles.
 const stampGap = 10.0;
 
-/// Hundredths of a stamp in one stamp.
+/// Stamps are whole, but the API sends them in hundredths.
 const hundredthsPerStamp = 100;
 
-/// Stamps with a decimal comma and no trailing zeros: `770` reads as `7,7`, `1000` as `10`.
-String formatStampCount(int hundredths) {
-  final whole = hundredths ~/ hundredthsPerStamp;
-  final fraction = hundredths % hundredthsPerStamp;
-  if (fraction == 0) {
-    return '$whole';
-  }
-  final decimals = fraction.toString().padLeft(2, '0').replaceFirst(RegExp(r'0$'), '');
-  return '$whole,$decimals';
-}
+/// Whole stamps in an API amount: `700` reads as `7`.
+String formatStampCount(int hundredths) => '${hundredths ~/ hundredthsPerStamp}';
+
+/// Whole stamps with their unit: `1 carimbo`, `7 carimbos`.
+String formatStamps(int hundredths) =>
+    '${formatStampCount(hundredths)} ${hundredths ~/ hundredthsPerStamp == 1 ? 'carimbo' : 'carimbos'}';
 
 class _StampGrid extends StatelessWidget {
   const _StampGrid({required this.capacity, required this.stamps, required this.redeemed});
@@ -140,7 +136,7 @@ class _StampGrid extends StatelessWidget {
                       if (slot > first) const SizedBox(width: stampGap),
                       SizedBox.square(
                         dimension: size,
-                        child: _Stamp(hundredths: _slot(stamps, slot), redeemed: _slot(redeemed, slot)),
+                        child: _Stamp(earned: _reaches(stamps, slot), redeemed: _reaches(redeemed, slot)),
                       ),
                     ],
                   ],
@@ -153,32 +149,25 @@ class _StampGrid extends StatelessWidget {
   }
 }
 
-int _slot(int hundredths, int slot) => (hundredths - slot * hundredthsPerStamp).clamp(0, hundredthsPerStamp).toInt();
+/// Tells whether an API amount reaches the circle at [slot], counting from zero.
+bool _reaches(int hundredths, int slot) => hundredths >= (slot + 1) * hundredthsPerStamp;
 
 class _Stamp extends StatelessWidget {
-  const _Stamp({required this.hundredths, required this.redeemed});
+  const _Stamp({required this.earned, required this.redeemed});
 
-  final int hundredths;
-  final int redeemed;
+  final bool earned;
+  final bool redeemed;
 
   @override
   Widget build(BuildContext context) {
-    if (redeemed > 0 && redeemed >= hundredths) {
+    if (redeemed) {
       return DecoratedBox(
         key: const ValueKey('redeemed-stamp'),
         decoration: BoxDecoration(shape: BoxShape.circle, color: KeepCardColors.onAccent.withValues(alpha: 0.3)),
         child: CustomPaint(painter: _CheckPainter(color: KeepCardColors.onAccent.withValues(alpha: 0.8))),
       );
     }
-    final left = hundredths - redeemed;
-    final border = Border.all(color: KeepCardColors.onAccent.withValues(alpha: 0.6), width: 2);
-    if (left == 0) {
-      return DecoratedBox(
-        key: const ValueKey('empty-stamp'),
-        decoration: BoxDecoration(shape: BoxShape.circle, border: border),
-      );
-    }
-    if (left == hundredthsPerStamp) {
+    if (earned) {
       return const DecoratedBox(
         key: ValueKey('full-stamp'),
         decoration: BoxDecoration(shape: BoxShape.circle, color: KeepCardColors.onAccent),
@@ -186,34 +175,10 @@ class _Stamp extends StatelessWidget {
       );
     }
     return DecoratedBox(
-      key: const ValueKey('partial-stamp'),
-      decoration: BoxDecoration(shape: BoxShape.circle, border: border),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          ClipOval(
-            child: Align(
-              alignment: Alignment.bottomCenter,
-              child: FractionallySizedBox(
-                heightFactor: left / hundredthsPerStamp,
-                widthFactor: 1,
-                child: ColoredBox(color: KeepCardColors.onAccent.withValues(alpha: 0.55)),
-              ),
-            ),
-          ),
-          Center(
-            child: DecoratedBox(
-              decoration: const ShapeDecoration(color: KeepCardColors.onAccent, shape: StadiumBorder()),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                child: Text(
-                  formatStampCount(left),
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(color: KeepCardColors.accent),
-                ),
-              ),
-            ),
-          ),
-        ],
+      key: const ValueKey('empty-stamp'),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: KeepCardColors.onAccent.withValues(alpha: 0.6), width: 2),
       ),
     );
   }

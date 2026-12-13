@@ -57,7 +57,7 @@ class _RewardsSectionState extends State<RewardsSection> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  'Você tem ${formatStampCount(rewards.available)} carimbos para trocar.',
+                  'Você tem ${formatStamps(rewards.available)} para trocar.',
                   style: textTheme.bodyMedium?.copyWith(color: KeepCardColors.inkMuted),
                 ),
                 const SizedBox(height: 12),
@@ -84,7 +84,7 @@ class _RewardTile extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final status = reward.affordable
         ? 'Já dá pra pegar! Peça na loja.'
-        : 'Faltam ${formatStampCount(reward.missing)} carimbos';
+        : '${reward.missing == hundredthsPerStamp ? 'Falta' : 'Faltam'} ${formatStamps(reward.missing)}';
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -106,7 +106,7 @@ class _RewardTile extends StatelessWidget {
                 ],
               ),
             ),
-            Text('${formatStampCount(reward.cost)} carimbos', style: textTheme.labelLarge),
+            Text(formatStamps(reward.cost), style: textTheme.labelLarge),
           ],
         ),
       ),
