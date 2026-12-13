@@ -10,7 +10,7 @@ import {
   type RewardsState,
 } from "@/app/(dashboard)/redemptions/actions";
 import type { CardOwner } from "@/lib/cards-api";
-import { formatCardNumber, formatCardStamps, formatStamps } from "@/lib/format";
+import { formatCardNumber, formatCardStamps, formatStampCount, formatStamps } from "@/lib/format";
 
 import {
   inputClass,
@@ -32,7 +32,7 @@ function Redeemed({
     <section role="status" className="flex max-w-xl flex-col gap-4 rounded-card border border-line bg-surface p-6">
       <p className="text-lg">
         <strong>{redeemed.productName}</strong> resgatado para <strong>{redeemed.customerName}</strong>:{" "}
-        <strong className="tabular-nums">−{formatStamps(redeemed.cost)}</strong> carimbos.
+        <strong className="tabular-nums">−{formatStampCount(redeemed.cost)}</strong>.
       </p>
       <ul aria-label="Cards do cliente" className="flex flex-col gap-1">
         {redeemed.cards.map((card) => (
@@ -97,7 +97,7 @@ function RewardChoices({ rewards }: { rewards: NonNullable<RewardsState["rewards
             <input type="radio" name="productId" value={reward.productId} disabled={!affordable} />
             <span className="flex-1 font-bold">{reward.name}</span>
             <span className="text-sm tabular-nums">
-              {formatStamps(reward.cost)} carimbos
+              {formatStampCount(reward.cost)}
               {affordable ? "" : ` · faltam ${formatStamps(reward.missing)}`}
             </span>
           </label>

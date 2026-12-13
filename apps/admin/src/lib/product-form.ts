@@ -1,4 +1,4 @@
-import { formatPriceInput, formatStamps, parseHundredths } from "./format";
+import { formatPriceInput, formatStamps, parseHundredths, parseStamps } from "./format";
 import type { Product, ProductInput } from "./products-api";
 
 export type ProductFormValues = {
@@ -64,13 +64,13 @@ export function validateProduct(values: ProductFormValues): { input?: ProductInp
   if (price === undefined) {
     fieldErrors.price = "Informe o preço em reais, por exemplo 3,50.";
   }
-  const stampValue = parseHundredths(values.stampValue);
+  const stampValue = parseStamps(values.stampValue);
   if (stampValue === undefined) {
-    fieldErrors.stampValue = "Informe os carimbos por unidade, por exemplo 0,7 ou 0.";
+    fieldErrors.stampValue = "Informe um número inteiro de carimbos, por exemplo 1 ou 0.";
   }
-  const rewardCost = values.isReward ? parseHundredths(values.rewardCost) : null;
+  const rewardCost = values.isReward ? parseStamps(values.rewardCost) : null;
   if (values.isReward && !rewardCost) {
-    fieldErrors.rewardCost = "Informe quantos carimbos o prêmio custa, maior que zero.";
+    fieldErrors.rewardCost = "Informe quantos carimbos o prêmio custa: um número inteiro, maior que zero.";
   }
   const hasErrors = Object.keys(fieldErrors).length > 0;
   if (hasErrors || price === undefined || stampValue === undefined || rewardCost === undefined) {

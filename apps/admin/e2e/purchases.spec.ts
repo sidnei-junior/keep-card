@@ -17,14 +17,14 @@ test("admin opens the purchase list from the menu", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "Compras" })).toBeVisible();
   const row = page.getByRole("row", { name: /30\/11\/2026/ });
   await expect(row).toContainText("Ana");
-  await expect(row).toContainText("11× Dindin Uva");
-  await expect(row).toContainText("7,7");
+  await expect(row).toContainText("8× Dindin Uva");
+  await expect(row).toContainText("R$ 24,00");
 });
 
 test("the card list shows each card's stamps", async ({ page }) => {
   await page.goto("/cards");
 
-  await expect(page.getByRole("row", { name: /#00002/ })).toContainText("7,7 de 10");
+  await expect(page.getByRole("row", { name: /#00002/ })).toContainText("8 de 10");
 });
 
 test("admin registers a purchase that fills a card and opens the next", async ({ page }) => {
@@ -33,17 +33,15 @@ test("admin registers a purchase that fills a card and opens the next", async ({
 
   await page.getByRole("textbox", { name: "Cliente" }).fill("ana@");
   await page.getByRole("list", { name: "Clientes encontrados" }).getByRole("button", { name: /Ana/ }).click();
-  await page
-    .getByRole("combobox", { name: "Produto 1" })
-    .selectOption({ label: "Dindin Uva · R$ 3,00 · 0,7 carimbos" });
+  await page.getByRole("combobox", { name: "Produto 1" }).selectOption({ label: "Dindin Uva · R$ 3,00 · 1 carimbo" });
   await page.getByRole("spinbutton", { name: "Quantidade 1" }).fill("5");
-  await expect(page.getByText("3,5 carimbos")).toBeVisible();
+  await expect(page.getByText("5 carimbos")).toBeVisible();
   await page.getByRole("button", { name: "Registrar compra" }).click();
 
   const registered = page.getByRole("status");
-  await expect(registered).toContainText("Compra registrada para Ana: +3,5 carimbos.");
+  await expect(registered).toContainText("Compra registrada para Ana: +5 carimbos.");
   await expect(registered).toContainText("#00002 · 10 de 10 · cheio");
-  await expect(registered).toContainText("1,2 de 10");
+  await expect(registered).toContainText("3 de 10");
 
   await page.getByRole("link", { name: "Ver compras" }).click();
   await expect(page.getByRole("row", { name: /5× Dindin Uva/ })).toContainText("Ana");
@@ -63,9 +61,7 @@ test("admin corrects a purchase and then cancels it", async ({ page }) => {
   await page.goto("/purchases/new");
   await page.getByRole("textbox", { name: "Cliente" }).fill("Bia");
   await page.getByRole("list", { name: "Clientes encontrados" }).getByRole("button", { name: /Bia/ }).click();
-  await page
-    .getByRole("combobox", { name: "Produto 1" })
-    .selectOption({ label: "Dindin Uva · R$ 3,00 · 0,7 carimbos" });
+  await page.getByRole("combobox", { name: "Produto 1" }).selectOption({ label: "Dindin Uva · R$ 3,00 · 1 carimbo" });
   await page.getByRole("spinbutton", { name: "Quantidade 1" }).fill("2");
   await page.getByRole("button", { name: "Registrar compra" }).click();
   await page.getByRole("link", { name: "Ver compras" }).click();
@@ -78,7 +74,7 @@ test("admin corrects a purchase and then cancels it", async ({ page }) => {
 
   await expect(page).toHaveURL(/\/purchases$/);
   const corrected = page.getByRole("row", { name: /4× Dindin Uva/ }).filter({ hasText: "Bia Balcão" });
-  await expect(corrected).toContainText("2,8");
+  await expect(corrected).toContainText("R$ 12,00");
 
   await corrected.getByRole("link").click();
   await page.getByRole("button", { name: "Cancelar compra" }).click();
@@ -102,14 +98,12 @@ test("admin registers the first purchase of a new customer", async ({ page }) =>
   await page.getByRole("textbox", { name: "Cliente" }).fill("Lia Primeira");
   await page.getByRole("button", { name: "Cliente novo" }).click();
   await page.getByRole("textbox", { name: "Telefone (opcional)" }).fill("(84) 3322-1100");
-  await page
-    .getByRole("combobox", { name: "Produto 1" })
-    .selectOption({ label: "Dindin Uva · R$ 3,00 · 0,7 carimbos" });
+  await page.getByRole("combobox", { name: "Produto 1" }).selectOption({ label: "Dindin Uva · R$ 3,00 · 1 carimbo" });
   await page.getByRole("button", { name: "Registrar compra" }).click();
 
   const registered = page.getByRole("status");
-  await expect(registered).toContainText("Compra registrada para Lia Primeira: +0,7 carimbos.");
-  await expect(registered).toContainText("0,7 de 10");
+  await expect(registered).toContainText("Compra registrada para Lia Primeira: +1 carimbo.");
+  await expect(registered).toContainText("1 de 10");
 
   await page.goto("/cards");
   await expect(page.getByRole("row", { name: /Lia Primeira/ })).toContainText("(84) 3322-1100");

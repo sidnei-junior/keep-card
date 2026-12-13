@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 
-import { formatPrice, formatStamps } from "@/lib/format";
+import { formatPrice, formatStampCount } from "@/lib/format";
 import { maxLines, maxQuantity, type ProductOption, purchaseTotals } from "@/lib/purchase-form";
 
 import { inputClass } from "./customer-search";
@@ -18,10 +18,6 @@ export function newLine(productId = "", quantity = "1"): LineValue {
 
 export function useLines(initial?: LineValue[]) {
   return useState<LineValue[]>(() => initial ?? [newLine()]);
-}
-
-function stampsLabel(hundredths: number): string {
-  return hundredths === 100 ? "1 carimbo" : `${formatStamps(hundredths)} carimbos`;
 }
 
 /** Product and quantity rows of a purchase with live totals; submits `productId` and `quantity` pairs in order. */
@@ -61,7 +57,7 @@ export function PurchaseLines({
                 <option value="">Escolha o produto</option>
                 {products.map((product) => (
                   <option key={product.id} value={product.id}>
-                    {product.name} · {formatPrice(product.price)} · {stampsLabel(product.stampValue)}
+                    {product.name} · {formatPrice(product.price)} · {formatStampCount(product.stampValue)}
                   </option>
                 ))}
               </select>
@@ -105,7 +101,7 @@ export function PurchaseLines({
       ) : null}
       <p aria-live="polite" className="text-lg">
         Total <strong className="tabular-nums">{formatPrice(totals.total)}</strong> ·{" "}
-        <strong className="tabular-nums">{stampsLabel(totals.stamps)}</strong>
+        <strong className="tabular-nums">{formatStampCount(totals.stamps)}</strong>
       </p>
     </fieldset>
   );

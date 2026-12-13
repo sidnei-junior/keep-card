@@ -12,7 +12,7 @@ vi.mock("next/navigation", () => ({
   }),
 }));
 
-const uva = { id: "p-1", name: "Dindin Uva", price: 300, stampValue: 70, rewardCost: null, active: true };
+const uva = { id: "p-1", name: "Dindin Uva", price: 300, stampValue: 100, rewardCost: null, active: true };
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -82,7 +82,7 @@ describe("products API", () => {
 });
 
 describe("saveProduct", () => {
-  const input = { name: "Dindin Uva", price: 300, stampValue: 70, rewardCost: null, active: true };
+  const input = { name: "Dindin Uva", price: 300, stampValue: 100, rewardCost: null, active: true };
 
   beforeEach(() => {
     vi.mocked(readSessionToken).mockResolvedValue("token-1");

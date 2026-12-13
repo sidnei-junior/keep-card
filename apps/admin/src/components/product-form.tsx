@@ -18,11 +18,11 @@ type FieldProps = {
   value: string;
   error?: string;
   hint?: string;
-  decimal?: boolean;
+  inputMode?: "decimal" | "numeric";
   placeholder?: string;
 };
 
-function Field({ field, label, value, error, hint, decimal, placeholder }: FieldProps) {
+function Field({ field, label, value, error, hint, inputMode, placeholder }: FieldProps) {
   const inputId = `${useId()}${field}`;
   const hintId = `${inputId}-hint`;
   const errorId = `${inputId}-error`;
@@ -36,7 +36,7 @@ function Field({ field, label, value, error, hint, decimal, placeholder }: Field
         id={inputId}
         name={field}
         required
-        inputMode={decimal ? "decimal" : undefined}
+        inputMode={inputMode}
         placeholder={placeholder}
         defaultValue={value}
         aria-invalid={error ? true : undefined}
@@ -71,15 +71,22 @@ export function ProductForm({ id, initialValues }: { id?: string; initialValues:
       {id ? <input type="hidden" name="id" value={id} /> : null}
       <Field field="name" label="Nome" value={values.name} error={errors.name} />
       <div className="grid gap-5 sm:grid-cols-2">
-        <Field field="price" label="Preço (R$)" value={values.price} error={errors.price} decimal placeholder="3,50" />
+        <Field
+          field="price"
+          label="Preço (R$)"
+          value={values.price}
+          error={errors.price}
+          inputMode="decimal"
+          placeholder="3,50"
+        />
         <Field
           field="stampValue"
           label="Carimbos por unidade"
           value={values.stampValue}
           error={errors.stampValue}
           hint="Use 0 para produtos que não dão carimbo."
-          decimal
-          placeholder="0,7"
+          inputMode="numeric"
+          placeholder="1"
         />
       </div>
       <fieldset className="flex flex-col gap-3 rounded-card border border-line bg-surface p-4">
@@ -100,8 +107,8 @@ export function ProductForm({ id, initialValues }: { id?: string; initialValues:
             label="Custo do prêmio (carimbos)"
             value={values.rewardCost}
             error={errors.rewardCost}
-            decimal
-            placeholder="10"
+            inputMode="numeric"
+            placeholder="20"
           />
         ) : null}
       </fieldset>

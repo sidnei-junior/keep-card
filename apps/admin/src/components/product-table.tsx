@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { formatPrice, formatStamps } from "@/lib/format";
+import { formatPrice, formatStampCount, formatStamps } from "@/lib/format";
 import type { Product } from "@/lib/products-api";
 
 const headerClass = "px-4 py-3 text-left text-sm font-extrabold text-ink-muted";
@@ -48,7 +48,7 @@ export function ProductTable({ products }: { products: Product[] }) {
               <td className={`${cellClass} text-right tabular-nums`}>{formatPrice(product.price)}</td>
               <td className={`${cellClass} text-right tabular-nums`}>{formatStamps(product.stampValue)}</td>
               <td className={`${cellClass} text-right tabular-nums`}>
-                {product.rewardCost === null ? "—" : `${formatStamps(product.rewardCost)} carimbos`}
+                {product.rewardCost === null ? "—" : formatStampCount(product.rewardCost)}
               </td>
               <td className={cellClass}>
                 <span

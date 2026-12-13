@@ -1,5 +1,6 @@
 const centsPerReal = 100;
 const hundredthsPerStamp = 100;
+const wholeInput = /^\d{1,5}$/u;
 const decimalInput = /^\d{1,7}(?:[.,]\d{1,2})?$/u;
 
 const currency = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
@@ -10,9 +11,14 @@ export function formatPrice(cents: number): string {
   return currency.format(cents / centsPerReal).replace(/\s/u, " ");
 }
 
-/** Stamps are stored in hundredths, so `70` reads as `0,7`. */
+/** Stamps are whole but the API sends them in hundredths, so `700` reads as `7`. */
 export function formatStamps(hundredths: number): string {
   return stamps.format(hundredths / hundredthsPerStamp);
+}
+
+/** Stamps with their unit: `1 carimbo`, `7 carimbos`. */
+export function formatStampCount(hundredths: number): string {
+  return `${formatStamps(hundredths)} ${hundredths === hundredthsPerStamp ? "carimbo" : "carimbos"}`;
 }
 
 /** Price as typed in a form field: `350` becomes `3,50`. */
@@ -22,7 +28,7 @@ export function formatPriceInput(cents: number): string {
 
 /**
  * Reads a non-negative number with up to two decimals typed with a comma or a dot (`3,5`, `3.50`, `10`) as
- * hundredths, the unit the API uses for both cents and stamps. Returns `undefined` for anything else.
+ * hundredths, the unit the API uses for cents. Returns `undefined` for anything else.
  */
 export function parseHundredths(text: string): number | undefined {
   const trimmed = text.trim();
@@ -31,6 +37,12 @@ export function parseHundredths(text: string): number | undefined {
   }
   const [whole, fraction = ""] = trimmed.split(/[.,]/u);
   return Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
+}
+
+/** Reads a whole number of stamps as the hundredths the API uses. Returns `undefined` for fractions and anything else. */
+export function parseStamps(text: string): number | undefined {
+  const trimmed = text.trim();
+  return wholeInput.test(trimmed) ? Number(trimmed) * hundredthsPerStamp : undefined;
 }
 
 const cardNumberDigits = 5;
@@ -75,7 +87,7 @@ export function formatDay(day: string): string {
   return `${date}/${month}/${year}`;
 }
 
-/** A card's stamps out of its capacity, e.g. `7,7 de 10`. */
+/** A card's stamps out of its capacity, e.g. `7 de 10`. */
 export function formatCardStamps(hundredths: number, capacity: number): string {
   return `${formatStamps(hundredths)} de ${capacity}`;
 }

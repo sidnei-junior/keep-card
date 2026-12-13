@@ -15,8 +15,8 @@ const accounts = {
 
 const products = new Map(
   [
-    { id: "p-1", name: "Dindin Uva", price: 300, stampValue: 70, rewardCost: null, active: true },
-    { id: "p-2", name: "Dindin Morango", price: 300, stampValue: 70, rewardCost: 1000, active: true },
+    { id: "p-1", name: "Dindin Uva", price: 300, stampValue: 100, rewardCost: null, active: true },
+    { id: "p-2", name: "Dindin Morango", price: 300, stampValue: 100, rewardCost: 1000, active: true },
     { id: "p-3", name: "Picolé Prêmio", price: 250, stampValue: 0, rewardCost: 500, active: true },
   ].map((product) => [product.id, product]),
 );
@@ -26,7 +26,7 @@ const cards = [
     id: "k-2",
     number: 2,
     issuedAt: "2026-11-30T15:00:00Z",
-    stamps: 770,
+    stamps: 800,
     stampCapacity: 10,
     customer: { id: "c-1", name: "Ana", accountId: "c-1", email: "ana@example.com", phone: null, anonymous: false },
   },
@@ -46,9 +46,9 @@ const purchases = [
     customer: cards[0].customer,
     purchasedOn: "2026-11-30",
     status: "ACTIVE",
-    items: [{ productId: "p-1", productName: "Dindin Uva", unitPrice: 300, stampValue: 70, quantity: 11 }],
-    total: 3300,
-    stamps: 770,
+    items: [{ productId: "p-1", productName: "Dindin Uva", unitPrice: 300, stampValue: 100, quantity: 8 }],
+    total: 2400,
+    stamps: 800,
     createdAt: "2026-11-30T15:00:00Z",
     updatedAt: "2026-11-30T15:00:00Z",
   },
