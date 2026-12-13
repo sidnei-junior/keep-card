@@ -81,7 +81,7 @@ Errors use [problem details](https://www.rfc-editor.org/rfc/rfc9457) (`applicati
 | `GET /api/customers/me` | Bearer token | The customer profile created at sign-up (`id`, `name`); 404 for a moment right after sign-up |
 | `GET /api/admin/products` | Admin | Every product, active ones first, then by name |
 | `GET /api/admin/products/{id}` | Admin | One product; `404 product-not-found` |
-| `POST /api/admin/products` | Admin | Create a product (`name`, `price` in cents, `stampValue` in hundredths of a stamp, optional `rewardCost` in hundredths of a stamp, `active`); `201` with `Location`. `409 product-name-taken` when the name is in use, ignoring case |
+| `POST /api/admin/products` | Admin | Create a product (`name`, `price` in cents, `stampValue` and optional `rewardCost` in whole stamps, sent in hundredths (`100` = 1 stamp), `active`); `201` with `Location`. `409 product-name-taken` when the name is in use, ignoring case |
 | `PUT /api/admin/products/{id}` | Admin | Replace a product's fields, same body; products are deactivated, never deleted |
 | `GET /api/cards/me` | Customer | Cards of every customer linked to the logged-in account (`id`, `number`, `issuedAt`, `stamps` and `redeemed` in hundredths, `stampCapacity` = 10), newest number first |
 | `GET /api/rewards/me` | Customer | Stamps the account can spend (`available`, hundredths, across every linked customer) and the active rewards cheapest first (`productId`, `name`, `cost`, `missing` = 0 when affordable) |
@@ -96,7 +96,7 @@ Errors use [problem details](https://www.rfc-editor.org/rfc/rfc9457) (`applicati
 | `POST /api/admin/purchases/{id}/cancel` | Admin | Cancel a purchase: it stays in the history as `CANCELLED` and its stamps are reversed; returns `purchase` and `cards`. `409 purchase-cancelled` or `negative-balance` |
 | `GET /api/admin/redemptions?customerId=` | Admin | Redemptions made for one customer, or the latest 50 of the store; newest first, cancelled included. Each has `customer`, `productId`, copied `productName`, `cost` (hundredths) and `status` |
 | `GET /api/admin/redemptions/rewards?customerId=` | Admin | Same body as `GET /api/rewards/me` for the account of a linked customer. `404 customer-not-found`, `409 customer-not-linked` |
-| `POST /api/admin/redemptions` | Admin | Redeem `productId` for `customerId` (linked to an account): the cost, fractions included, is paid from the account's customers, oldest card first; returns `redemption` and the account's `cards`; `201`. `400 reward-unavailable`, `404 customer-not-found`, `409 customer-not-linked` or `insufficient-stamps` (with `cost` and `available`) |
+| `POST /api/admin/redemptions` | Admin | Redeem `productId` for `customerId` (linked to an account): the cost is paid from the account's customers, oldest card first; returns `redemption` and the account's `cards`; `201`. `400 reward-unavailable`, `404 customer-not-found`, `409 customer-not-linked` or `insufficient-stamps` (with `cost` and `available`) |
 | `POST /api/admin/redemptions/{id}/cancel` | Admin | Cancel a redemption: it stays as `CANCELLED` and the stamps return; returns `redemption` and `cards`. `404 redemption-not-found`, `409 redemption-cancelled` |
 | `GET /actuator/health` | Public | Health check |
 | `GET /actuator/modulith` | Admin | Module structure |

@@ -53,7 +53,7 @@ Accounts and authentication.
 The products the store sells. There is **no stock control**: the store only registers products and, on each purchase, how many units were bought. See [ADR 0005](../adr/0005-catalog-without-stock.md).
 
 - A **Product** has a `name`, a `price` in **cents** (`650` = R$ 6.50), a `stampValue` and an `active` flag; inactive products cannot be added to new purchases.
-- `stampValue` is how much of a stamp one unit earns, in **hundredths of a stamp** (`100` = 1 stamp, `70` = 0.7 stamp).
+- `stampValue` is how many **whole stamps** one unit earns, stored in hundredths (`100` = 1 stamp). Fractions are rejected, see [ADR 0006](../adr/0006-whole-stamps.md).
 - `rewardCost` is optional: when set, the product **is a reward** and costs that many stamps (in hundredths too); when empty, it cannot be redeemed. Each product has its own cost.
 
 ### card
@@ -65,7 +65,7 @@ The core domain: customers, cards, purchases, the stamp ledger and redemptions. 
   - An **anonymous customer** (no account) is created by an admin when issuing a card: a card always needs at least a customer name.
   - **Linking:** an admin links an anonymous customer to an existing account; the customer keeps its history and records `accountId` and `linkedAt`. Links are **final** (no unlinking). An account can therefore have several customers (its own plus any linked anonymous ones).
 - **Cards** exist only in the system (no physical card). They have a unique sequential `number`, shown as `#00001`, and belong to a customer (one customer, many cards). The customer app lists every card of the account's customers.
-- A card holds **10 stamps**. When a purchase fills a card, the system opens a new card for the same customer and the overflow goes to it (9.5 + 1.2 fills the card and starts the next one with 0.7).
+- A card holds **10 stamps**. When a purchase fills a card, the system opens a new card for the same customer and the overflow goes to it (9 + 3 fills the card and starts the next one with 2).
 - Each card records how many stamps were **redeemed** from it. The apps always draw 10 slots per card, marking earned and redeemed stamps.
 - **Purchases** are registered by an admin on a card, with items (product + quantity). Each one credits `sum(stampValue × quantity)` stamps. Items keep a **copy** of the product price and `stampValue` at purchase time, so later catalog changes do not rewrite history or reports. Purchases are **editable** (e.g. a product was exchanged).
 - **Stamp ledger:** every change is an entry linked to its card — credit (purchase), reversal (purchase edit) or debit (redemption). Entries are never overwritten.
@@ -118,7 +118,7 @@ Module boundaries are verified by a test with `ApplicationModules.verify()`: acc
 | --- | --- |
 | Modular monolith instead of microservices | One process and one deploy, cheap to host; modules can still be extracted later. See [ADR 0002](../adr/0002-modular-monolith.md). |
 | One PostgreSQL database, tables owned by modules | Simple operations; a module never queries another module's tables. |
-| Stamps as integers in hundredths | Avoids floating point errors, like money in cents. |
+| Whole stamps only, stored in hundredths | One dindin, one stamp is easy to explain; the unit stayed so the apps can be deployed separately. See [ADR 0006](../adr/0006-whole-stamps.md). |
 | Ledger instead of a balance column | Purchase edits and redemptions stay auditable. |
 | Block purchase edits that would make the balance negative | Rewards already redeemed cannot be taken back. |
 | Balance per account, not per card | Linking an anonymous customer adds its stamps to what the account already has. |

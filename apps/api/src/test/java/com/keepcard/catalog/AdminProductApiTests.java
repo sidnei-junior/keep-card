@@ -54,7 +54,7 @@ class AdminProductApiTests {
                 .hasStatusOk()
                 .bodyJson()
                 .extractingPath("$.stampValue")
-                .isEqualTo(70);
+                .isEqualTo(100);
 
         var updated = send(mvc.put().uri(PRODUCTS + "/" + id), product("Dindin Goiaba", 1000, false));
         assertThat(updated)
@@ -95,11 +95,13 @@ class AdminProductApiTests {
     @ParameterizedTest
     @ValueSource(
             strings = {
-                "{\"name\": \"\", \"price\": 300, \"stampValue\": 70, \"active\": true}",
-                "{\"name\": \"Dindin\", \"stampValue\": 70, \"active\": true}",
-                "{\"name\": \"Dindin\", \"price\": -1, \"stampValue\": 70, \"active\": true}",
-                "{\"name\": \"Dindin\", \"price\": 300, \"stampValue\": 70, \"rewardCost\": 0, \"active\": true}",
-                "{\"name\": \"Dindin\", \"price\": 300, \"stampValue\": 70}"
+                "{\"name\": \"\", \"price\": 300, \"stampValue\": 100, \"active\": true}",
+                "{\"name\": \"Dindin\", \"stampValue\": 100, \"active\": true}",
+                "{\"name\": \"Dindin\", \"price\": -1, \"stampValue\": 100, \"active\": true}",
+                "{\"name\": \"Dindin\", \"price\": 300, \"stampValue\": 100, \"rewardCost\": 0, \"active\": true}",
+                "{\"name\": \"Dindin\", \"price\": 300, \"stampValue\": 70, \"active\": true}",
+                "{\"name\": \"Dindin\", \"price\": 300, \"stampValue\": 100, \"rewardCost\": 1050, \"active\": true}",
+                "{\"name\": \"Dindin\", \"price\": 300, \"stampValue\": 100}"
             })
     void rejectsInvalidBodies(String body) {
         assertThat(send(mvc.post().uri(PRODUCTS), body)).hasStatus(HttpStatus.BAD_REQUEST);
@@ -130,7 +132,7 @@ class AdminProductApiTests {
 
     private static String product(String name, Integer rewardCost, boolean active) {
         return """
-                {"name": "%s", "price": 300, "stampValue": 70, "rewardCost": %s, "active": %s}
+                {"name": "%s", "price": 300, "stampValue": 100, "rewardCost": %s, "active": %s}
                 """.formatted(name, rewardCost, active);
     }
 

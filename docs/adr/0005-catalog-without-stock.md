@@ -1,6 +1,6 @@
 # ADR 0005 — Product catalog without stock control
 
-- **Status:** Accepted
+- **Status:** Accepted; fractional stamps superseded by [ADR 0006](./0006-whole-stamps.md)
 - **Date:** 2026-11-29
 
 ## Context
