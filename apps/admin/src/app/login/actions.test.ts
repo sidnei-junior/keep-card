@@ -47,7 +47,7 @@ describe("logIn action", () => {
     expect(saveSession).not.toHaveBeenCalled();
   });
 
-  it("saves the session and goes to the dashboard", async () => {
+  it("saves the session and opens the purchases", async () => {
     const expiresAt = new Date("2026-12-01T00:00:00Z");
     vi.mocked(logInAdmin).mockResolvedValue({
       ok: true,
@@ -56,7 +56,9 @@ describe("logIn action", () => {
       account: { id: "a-1", name: "Admin", email: "admin@store.test", role: "ADMIN" },
     });
 
-    await expect(logIn({}, form({ email: "admin@store.test", password: "secret" }))).rejects.toThrow("redirect:/");
+    await expect(logIn({}, form({ email: "admin@store.test", password: "secret" }))).rejects.toThrow(
+      "redirect:/purchases",
+    );
     expect(saveSession).toHaveBeenCalledWith("token-1", expiresAt);
   });
 });

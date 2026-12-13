@@ -8,7 +8,8 @@ vi.mock("next/navigation", () => ({ usePathname: vi.fn(() => "/") }));
 
 describe("Sidebar", () => {
   it.each([
-    { pathname: "/", current: "Painel", other: "Produtos" },
+    { pathname: "/purchases", current: "Compras", other: "Painel" },
+    { pathname: "/insights", current: "Painel", other: "Compras" },
     { pathname: "/products", current: "Produtos", other: "Painel" },
     { pathname: "/products/p-1", current: "Produtos", other: "Painel" },
     { pathname: "/cards", current: "Cards", other: "Produtos" },
@@ -21,6 +22,19 @@ describe("Sidebar", () => {
 
     expect(screen.getByRole("link", { name: current })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: other })).not.toHaveAttribute("aria-current");
+  });
+
+  it("lists purchases first and the panel next", () => {
+    render(<Sidebar />);
+
+    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual([
+      "keep·card",
+      "Compras",
+      "Painel",
+      "Produtos",
+      "Cards",
+      "Resgates",
+    ]);
   });
 
   it("no longer lists stock or upcoming sections", () => {

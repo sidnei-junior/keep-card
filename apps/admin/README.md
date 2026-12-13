@@ -14,7 +14,7 @@ keep-card back office for store staff, built with [Next.js](https://nextjs.org/)
 ## Requirements
 
 - Node.js 22+ and npm (tested with Node.js 26)
-- The API running for live data (see [apps/api](../api/README.md)); without it the dashboard shows "API offline"
+- The API running for live data (see [apps/api](../api/README.md)); without it the panel shows "API offline"
 
 ## Running
 
@@ -56,7 +56,7 @@ The admin talks to the API from the server (Server Components and Server Actions
 ## Project layout
 
 ```
-src/app/          routes (App Router): (dashboard)/ for logged-in pages, login/, globals.css
+src/app/          routes (App Router): (dashboard)/ for logged-in pages (`/` opens the purchases), login/, globals.css
 src/proxy.ts      redirects visitors without a session to /login
 src/components/   shared UI (sidebar, API status)
 src/lib/          configuration and API clients

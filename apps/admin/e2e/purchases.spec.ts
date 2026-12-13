@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => {
   await page.getByLabel("E-mail").fill("admin@store.test");
   await page.getByLabel("Senha").fill("admin-secret");
   await page.getByRole("button", { name: "Entrar" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Painel", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Compras" })).toBeVisible();
 });
 
 test("admin opens the purchase list from the menu", async ({ page }) => {
