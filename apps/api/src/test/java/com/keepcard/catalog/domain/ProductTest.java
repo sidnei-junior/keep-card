@@ -17,7 +17,7 @@ class ProductTest {
 
     @Test
     void createsWithTrimmedNameAndSameTimes() {
-        var product = Product.create(new Product.Details("  Dindin Uva ", 300, 70, null, true), NOW);
+        var product = Product.create(new Product.Details("  Dindin Uva ", 300, 100, null, true), NOW);
 
         assertThat(product.details().name()).isEqualTo("Dindin Uva");
         assertThat(product.createdAt()).isEqualTo(NOW);
@@ -26,7 +26,7 @@ class ProductTest {
 
     @Test
     void updateKeepsIdAndCreationTime() {
-        var product = Product.create(new Product.Details("Dindin Uva", 300, 70, null, true), NOW);
+        var product = Product.create(new Product.Details("Dindin Uva", 300, 100, null, true), NOW);
 
         var updated = product.update(new Product.Details("Dindin Morango", 350, 100, 1000, false), LATER);
 
@@ -41,7 +41,7 @@ class ProductTest {
             nullValues = "null",
             value = {"1000, true, true", "1000, false, false", "null, true, false"})
     void isRedeemableWhenActiveWithRewardCost(@Nullable Integer rewardCost, boolean active, boolean redeemable) {
-        var product = Product.create(new Product.Details("Dindin Uva", 300, 70, rewardCost, active), NOW);
+        var product = Product.create(new Product.Details("Dindin Uva", 300, 100, rewardCost, active), NOW);
 
         assertThat(product.isRedeemable()).isEqualTo(redeemable);
     }
@@ -55,7 +55,7 @@ class ProductTest {
     @ParameterizedTest
     @ValueSource(strings = {"", "   "})
     void rejectsBlankNames(String name) {
-        assertThatThrownBy(() -> new Product.Details(name, 300, 70, null, true))
+        assertThatThrownBy(() -> new Product.Details(name, 300, 100, null, true))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -63,14 +63,21 @@ class ProductTest {
     void rejectsNamesThatAreTooLong() {
         var name = "x".repeat(Product.MAX_NAME_LENGTH + 1);
 
-        assertThatThrownBy(() -> new Product.Details(name, 300, 70, null, true))
+        assertThatThrownBy(() -> new Product.Details(name, 300, 100, null, true))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
     @ParameterizedTest
     @CsvSource(
             nullValues = "null",
-            value = {"-1, 70, null", "300, -1, null", "300, 70, 0", "300, 70, -5"})
+            value = {
+                "-1, 100, null",
+                "300, -1, null",
+                "300, 100, 0",
+                "300, 100, -100",
+                "300, 70, null",
+                "300, 100, 1050"
+            })
     void rejectsInvalidNumbers(int price, int stampValue, @Nullable Integer rewardCost) {
         assertThatThrownBy(() -> new Product.Details("Dindin Uva", price, stampValue, rewardCost, true))
                 .isInstanceOf(IllegalArgumentException.class);

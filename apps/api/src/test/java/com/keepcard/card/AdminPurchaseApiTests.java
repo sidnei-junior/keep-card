@@ -75,7 +75,7 @@ class AdminPurchaseApiTests {
     void registersAPurchaseOpensTheNextCardAndListsIt() throws Exception {
         var customerId = customer();
         var ninho = product(100, true);
-        var uva = product(70, true);
+        var uva = product(100, true);
 
         var registered = post("""
                 {"customerId": "%s", "purchasedOn": "2026-11-20", "items": [
@@ -83,11 +83,11 @@ class AdminPurchaseApiTests {
                 """.formatted(customerId, ninho, uva));
 
         assertThat(registered).hasStatus(HttpStatus.CREATED).bodyJson().isLenientlyEqualTo("""
-                        {"purchase": {"purchasedOn": "2026-11-20", "status": "ACTIVE", "total": 3600, "stamps": 1110,
+                        {"purchase": {"purchasedOn": "2026-11-20", "status": "ACTIVE", "total": 3600, "stamps": 1200,
                           "customer": {"id": "%s", "name": "Cliente Compra"},
                           "items": [{"productId": "%s", "unitPrice": 300, "stampValue": 100, "quantity": 9},
                                     {"productId": "%s", "quantity": 3}]},
-                         "cards": [{"stamps": 1000, "stampCapacity": 10}, {"stamps": 110, "stampCapacity": 10}]}
+                         "cards": [{"stamps": 1000, "stampCapacity": 10}, {"stamps": 200, "stampCapacity": 10}]}
                         """.formatted(
                         customerId, ninho, uva));
         String id = JsonPath.read(registered.getResponse().getContentAsString(), "$.purchase.id");
@@ -108,14 +108,14 @@ class AdminPurchaseApiTests {
                 .hasStatusOk()
                 .bodyJson()
                 .extractingPath("$.stamps")
-                .isEqualTo(1110);
+                .isEqualTo(1200);
     }
 
     @Test
     void explainsWhatCannotBeRegistered() {
         var customerId = customer();
-        var retired = product(70, false);
-        var uva = product(70, true);
+        var retired = product(100, false);
+        var uva = product(100, true);
         var tomorrow = LocalDate.now(Purchase.STORE_ZONE).plusDays(1);
 
         assertThat(post(body(customerId, retired, 1)))
@@ -151,7 +151,7 @@ class AdminPurchaseApiTests {
     @Test
     void editsAndCancelsAPurchase() throws Exception {
         var customerId = customer();
-        var uva = product(70, true);
+        var uva = product(100, true);
         var ninho = product(100, true);
         var created = post(body(customerId, uva, 3));
         String id = JsonPath.read(created.getResponse().getContentAsString(), "$.purchase.id");
@@ -182,7 +182,7 @@ class AdminPurchaseApiTests {
 
     @Test
     void registersAPurchaseForANewCustomer() {
-        var uva = product(70, true);
+        var uva = product(100, true);
 
         assertThat(post("""
                         {"newCustomerName": "Zeca Novo", "newCustomerPhone": "(84) 3322-1100",
@@ -192,7 +192,7 @@ class AdminPurchaseApiTests {
                 .bodyJson()
                 .isLenientlyEqualTo("""
                         {"purchase": {"customer": {"name": "Zeca Novo", "phone": "8433221100", "anonymous": true}},
-                         "cards": [{"stamps": 70}]}
+                         "cards": [{"stamps": 100}]}
                         """);
     }
 
@@ -206,13 +206,13 @@ class AdminPurchaseApiTests {
                         + " \"items\": [{\"productId\": \"%s\", \"quantity\": 1}]}"
             })
     void requiresExactlyOneBuyerAndAValidPhone(String body) {
-        assertThat(post(body.formatted(product(70, true)))).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(post(body.formatted(product(100, true)))).hasStatus(HttpStatus.BAD_REQUEST);
     }
 
     @ParameterizedTest
     @ValueSource(ints = {0, 1000})
     void rejectsQuantitiesOutOfRange(int quantity) {
-        assertThat(post(body(customer(), product(70, true), quantity))).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(post(body(customer(), product(100, true), quantity))).hasStatus(HttpStatus.BAD_REQUEST);
     }
 
     @Test

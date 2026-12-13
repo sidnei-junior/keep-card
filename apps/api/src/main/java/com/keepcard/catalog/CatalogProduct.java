@@ -9,8 +9,8 @@ import org.jspecify.annotations.Nullable;
  * @param id product id
  * @param name current name
  * @param price current price in cents
- * @param stampValue stamps per unit, in hundredths of a stamp
- * @param rewardCost stamps needed to redeem it, in hundredths, or {@code null} when it is not a reward
+ * @param stampValue whole stamps per unit, in hundredths
+ * @param rewardCost whole stamps needed to redeem it, in hundredths, or {@code null} when it is not a reward
  * @param active whether it can be added to new purchases and redeemed
  */
 public record CatalogProduct(

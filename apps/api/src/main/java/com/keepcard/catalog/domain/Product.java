@@ -17,6 +17,9 @@ import org.jspecify.annotations.Nullable;
  */
 public record Product(UUID id, Details details, Instant createdAt, Instant updatedAt) {
 
+    /** Hundredths in one stamp; products only earn and cost whole stamps. */
+    public static final int HUNDREDTHS_PER_STAMP = 100;
+
     /** Longest name accepted. */
     public static final int MAX_NAME_LENGTH = 120;
 
@@ -70,12 +73,22 @@ public record Product(UUID id, Details details, Instant createdAt, Instant updat
     }
 
     /**
+     * Tells whether an amount has no fraction of a stamp.
+     *
+     * @param hundredths stamps in hundredths
+     * @return {@code true} for whole stamps, zero included
+     */
+    public static boolean isWholeStamps(int hundredths) {
+        return hundredths % HUNDREDTHS_PER_STAMP == 0;
+    }
+
+    /**
      * The fields the admin edits.
      *
      * @param name display name, unique ignoring case
      * @param price price in cents
-     * @param stampValue stamps earned per unit, in hundredths of a stamp ({@code 70} = 0.7); {@code 0} earns none
-     * @param rewardCost stamps needed to redeem it, in hundredths of a stamp, or {@code null} when it is not a reward
+     * @param stampValue whole stamps earned per unit, in hundredths ({@code 100} = 1 stamp); {@code 0} earns none
+     * @param rewardCost whole stamps needed to redeem it, in hundredths, or {@code null} when it is not a reward
      * @param active whether it can be sold and redeemed
      */
     public record Details(
@@ -99,6 +112,9 @@ public record Product(UUID id, Details details, Instant createdAt, Instant updat
             }
             if (rewardCost != null && rewardCost <= 0) {
                 throw new IllegalArgumentException("Reward cost must be positive");
+            }
+            if (!isWholeStamps(stampValue) || (rewardCost != null && !isWholeStamps(rewardCost))) {
+                throw new IllegalArgumentException("Product stamps must be whole");
             }
         }
     }

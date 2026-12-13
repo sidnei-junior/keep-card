@@ -11,8 +11,8 @@ import org.jspecify.annotations.Nullable;
  * @param id product id
  * @param name display name
  * @param price price in cents
- * @param stampValue stamps per unit, in hundredths of a stamp
- * @param rewardCost reward cost in hundredths of a stamp, or {@code null} when it is not a reward
+ * @param stampValue whole stamps per unit, in hundredths
+ * @param rewardCost reward cost in whole stamps, in hundredths, or {@code null} when it is not a reward
  * @param active whether it can be sold and redeemed
  * @param createdAt creation time
  * @param updatedAt last change time

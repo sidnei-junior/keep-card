@@ -88,7 +88,7 @@ class RedemptionApiTests {
                 .id();
         linkCustomer.handle(counter, isabel.accountId());
         var ninho = product(100, null);
-        var reward = product(0, 1050);
+        var reward = product(0, 1000);
         registerPurchase.handle(counter, null, List.of(new Line(ninho, 8)));
         registerPurchase.handle(isabel.accountId(), null, List.of(new Line(ninho, 3)));
 
@@ -104,21 +104,21 @@ class RedemptionApiTests {
                 """.formatted(isabel.accountId(), reward));
 
         assertThat(redeemed).hasStatus(HttpStatus.CREATED).bodyJson().isLenientlyEqualTo("""
-                {"redemption": {"cost": 1050, "status": "ACTIVE", "customer": {"id": "%s"}},
-                 "cards": [{"stamps": 800, "redeemed": 800}, {"stamps": 300, "redeemed": 250}]}
+                {"redemption": {"cost": 1000, "status": "ACTIVE", "customer": {"id": "%s"}},
+                 "cards": [{"stamps": 800, "redeemed": 800}, {"stamps": 300, "redeemed": 200}]}
                 """.formatted(
                         isabel.accountId()));
         assertThat(get("/api/rewards/me", isabel.token()))
                 .hasStatusOk()
                 .bodyJson()
                 .extractingPath("$.available")
-                .isEqualTo(50);
+                .isEqualTo(100);
         assertThat(get("/api/cards/me", isabel.token()))
                 .hasStatusOk()
                 .bodyJson()
                 .extractingPath("$[*].redeemed")
                 .asArray()
-                .containsExactlyInAnyOrder(800, 250);
+                .containsExactlyInAnyOrder(800, 200);
 
         assertThat(post(REDEMPTIONS, """
                         {"customerId": "%s", "productId": "%s"}
@@ -126,7 +126,7 @@ class RedemptionApiTests {
                 .hasStatus(HttpStatus.CONFLICT)
                 .bodyJson()
                 .isLenientlyEqualTo("""
-                        {"code": "insufficient-stamps", "cost": 1050, "available": 50}
+                        {"code": "insufficient-stamps", "cost": 1000, "available": 100}
                         """);
 
         String id = JsonPath.read(redeemed.getResponse().getContentAsString(), "$.redemption.id");

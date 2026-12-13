@@ -44,9 +44,9 @@ class ProductPersistenceTests {
 
     @Test
     void storesAndUpdatesAProduct() {
-        var product = createProduct.handle(new Product.Details("Picolé Limão", 250, 50, null, true));
+        var product = createProduct.handle(new Product.Details("Picolé Limão", 250, 100, null, true));
 
-        var updated = updateProduct.handle(product.id(), new Product.Details("Picolé Limão", 275, 60, 800, false));
+        var updated = updateProduct.handle(product.id(), new Product.Details("Picolé Limão", 275, 200, 800, false));
 
         var stored = getProduct.handle(product.id());
         assertThat(stored.details()).isEqualTo(updated.details());
@@ -57,16 +57,16 @@ class ProductPersistenceTests {
 
     @Test
     void otherModulesReadProductsThroughTheCatalog() {
-        var active = createProduct.handle(new Product.Details("Picolé Uva", 250, 70, null, true));
-        var inactive = createProduct.handle(new Product.Details("Picolé Kiwi", 300, 50, null, false));
+        var active = createProduct.handle(new Product.Details("Picolé Uva", 250, 100, null, true));
+        var inactive = createProduct.handle(new Product.Details("Picolé Kiwi", 300, 100, null, false));
         var unknown = UUID.randomUUID();
 
         var found = productCatalog.findAllById(List.of(active.id(), inactive.id(), unknown));
 
         assertThat(found)
                 .containsOnlyKeys(active.id(), inactive.id())
-                .containsEntry(active.id(), new CatalogProduct(active.id(), "Picolé Uva", 250, 70, null, true))
-                .containsEntry(inactive.id(), new CatalogProduct(inactive.id(), "Picolé Kiwi", 300, 50, null, false));
+                .containsEntry(active.id(), new CatalogProduct(active.id(), "Picolé Uva", 250, 100, null, true))
+                .containsEntry(inactive.id(), new CatalogProduct(inactive.id(), "Picolé Kiwi", 300, 100, null, false));
         assertThat(productCatalog.findAllById(List.of())).isEmpty();
     }
 
@@ -84,26 +84,26 @@ class ProductPersistenceTests {
 
     @Test
     void findsNamesIgnoringCase() {
-        createProduct.handle(new Product.Details("Picolé Coco", 250, 50, null, true));
+        createProduct.handle(new Product.Details("Picolé Coco", 250, 100, null, true));
 
-        assertThatThrownBy(() -> createProduct.handle(new Product.Details("PICOLÉ COCO", 250, 50, null, true)))
+        assertThatThrownBy(() -> createProduct.handle(new Product.Details("PICOLÉ COCO", 250, 100, null, true)))
                 .isInstanceOf(ProductNameTakenException.class);
     }
 
     @Test
     void databaseRejectsDuplicateNamesIgnoringCase() {
-        createProduct.handle(new Product.Details("Picolé Manga", 250, 50, null, true));
+        createProduct.handle(new Product.Details("Picolé Manga", 250, 100, null, true));
 
         assertThatThrownBy(() -> jdbc.update("""
                         INSERT INTO products (id, name, price, stamp_value, active, created_at, updated_at)
-                        VALUES (gen_random_uuid(), 'picolé manga', 1, 1, true, now(), now())
+                        VALUES (gen_random_uuid(), 'picolé manga', 1, 100, true, now(), now())
                         """)).hasMessageContaining("products_name_key");
     }
 
     @Test
     void listsActiveProductsFirst() {
-        createProduct.handle(new Product.Details("Zz Inativo", 100, 10, null, false));
-        createProduct.handle(new Product.Details("Zz Ativo", 100, 10, null, true));
+        createProduct.handle(new Product.Details("Zz Inativo", 100, 100, null, false));
+        createProduct.handle(new Product.Details("Zz Ativo", 100, 100, null, true));
 
         var names = listProducts.handle().stream()
                 .map(product -> product.details().name())

@@ -15,7 +15,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 class ProductUseCasesTest {
 
     private static final Instant NOW = Instant.parse("2026-11-30T12:00:00Z");
-    private static final Product.Details UVA = new Product.Details("Dindin Uva", 300, 70, null, true);
+    private static final Product.Details UVA = new Product.Details("Dindin Uva", 300, 100, null, true);
 
     private final InMemoryProducts products = new InMemoryProducts();
     private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
@@ -37,7 +37,7 @@ class ProductUseCasesTest {
     void rejectsANameAlreadyInUse(String name) {
         createProduct.handle(UVA);
 
-        assertThatThrownBy(() -> createProduct.handle(new Product.Details(name, 100, 50, null, true)))
+        assertThatThrownBy(() -> createProduct.handle(new Product.Details(name, 100, 100, null, true)))
                 .isInstanceOf(ProductNameTakenException.class);
         assertThat(products.size()).isEqualTo(1);
     }
@@ -57,7 +57,7 @@ class ProductUseCasesTest {
     @Test
     void updateRejectsTheNameOfAnotherProduct() {
         createProduct.handle(UVA);
-        var morango = createProduct.handle(new Product.Details("Dindin Morango", 300, 70, null, true));
+        var morango = createProduct.handle(new Product.Details("Dindin Morango", 300, 100, null, true));
 
         assertThatThrownBy(() -> updateProduct.handle(morango.id(), UVA)).isInstanceOf(ProductNameTakenException.class);
     }
@@ -72,7 +72,7 @@ class ProductUseCasesTest {
 
     @Test
     void listsActiveProductsFirstThenByName() {
-        createProduct.handle(new Product.Details("Dindin Morango", 300, 70, null, false));
+        createProduct.handle(new Product.Details("Dindin Morango", 300, 100, null, false));
         createProduct.handle(UVA);
         createProduct.handle(new Product.Details("Açaí", 1200, 300, null, true));
 
