@@ -14,8 +14,9 @@ void main() {
     const rewards = MyRewards(
       available: 1100,
       rewards: [
-        Reward(productId: 'p-2', name: 'Picolé', cost: 1050, missing: 0),
-        Reward(productId: 'p-3', name: 'Pote', cost: 5000, missing: 3950),
+        Reward(productId: 'p-2', name: 'Picolé', cost: 1000, missing: 0),
+        Reward(productId: 'p-3', name: 'Pote', cost: 5000, missing: 3900),
+        Reward(productId: 'p-4', name: 'Dindin', cost: 1200, missing: 100),
       ],
     );
     await tester.pumpWidget(_wrap(RewardsSection(loadRewards: () async => rewards)));
@@ -23,9 +24,10 @@ void main() {
 
     expect(find.text('Prêmios'), findsOneWidget);
     expect(find.text('Você tem 11 carimbos para trocar.'), findsOneWidget);
-    expect(find.text('10,5 carimbos'), findsOneWidget);
+    expect(find.text('10 carimbos'), findsOneWidget);
     expect(find.text('Já dá pra pegar! Peça na loja.'), findsOneWidget);
-    expect(find.text('Faltam 39,5 carimbos'), findsOneWidget);
+    expect(find.text('Faltam 39 carimbos'), findsOneWidget);
+    expect(find.text('Falta 1 carimbo'), findsOneWidget);
   });
 
   testWidgets('says when the store has no rewards', (tester) async {
@@ -45,7 +47,7 @@ void main() {
             if (calls == 1) {
               throw const CardsException(unauthorized: false);
             }
-            return const MyRewards(available: 50, rewards: []);
+            return const MyRewards(available: 100, rewards: []);
           },
         ),
       ),
@@ -55,7 +57,7 @@ void main() {
     expect(find.text('Não foi possível carregar os prêmios. Tente de novo em instantes.'), findsOneWidget);
     await tester.tap(find.text('Tentar de novo'));
     await tester.pumpAndSettle();
-    expect(find.text('Você tem 0,5 carimbos para trocar.'), findsOneWidget);
+    expect(find.text('Você tem 1 carimbo para trocar.'), findsOneWidget);
   });
 
   testWidgets('asks to log in again when the session expired', (tester) async {

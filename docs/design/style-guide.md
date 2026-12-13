@@ -38,8 +38,8 @@ Text must keep a 4.5:1 contrast ratio; `ink-muted` is the lightest color allowed
 
 ## Stamps
 
-- One stamp = one circle on the card. A partial stamp (e.g. `0,7`) is drawn as a partially filled circle with its value.
-- Numbers use a comma as decimal separator in the UI (`7,7 carimbos`), while the API uses integers in hundredths (`770`).
+- One stamp = one circle on the card. Stamps are whole: a circle is either filled or empty, and fades once the stamp is spent on a reward.
+- The UI shows whole numbers (`1 carimbo`, `7 carimbos`), while the API sends hundredths (`700`). See [ADR 0006](../adr/0006-whole-stamps.md).
 
 ## Implementation
 
