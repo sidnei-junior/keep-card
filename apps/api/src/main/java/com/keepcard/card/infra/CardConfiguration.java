@@ -22,6 +22,7 @@ import com.keepcard.card.application.RedemptionRepository;
 import com.keepcard.card.application.RegisterPurchase;
 import com.keepcard.card.application.SearchCustomers;
 import com.keepcard.card.application.StampLedger;
+import com.keepcard.card.application.SummarizeSales;
 import com.keepcard.catalog.ProductCatalog;
 import com.keepcard.identity.AccountDirectory;
 import java.time.Clock;
@@ -133,6 +134,11 @@ public class CardConfiguration {
     @Bean
     ListPurchases listPurchases(PurchaseRepository purchases, CustomerRepository customers, AccountDirectory accounts) {
         return new ListPurchases(purchases, customers, accounts);
+    }
+
+    @Bean
+    SummarizeSales summarizeSales(PurchaseRepository purchases, ProductCatalog catalog, Clock clock) {
+        return new SummarizeSales(purchases, catalog, clock);
     }
 
     @Bean

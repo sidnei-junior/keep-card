@@ -9,6 +9,7 @@ import com.keepcard.catalog.CatalogProduct;
 import com.keepcard.catalog.ProductCatalog;
 import com.keepcard.identity.AccountDirectory;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -19,6 +20,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.TreeMap;
 import java.util.UUID;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
@@ -170,6 +172,31 @@ final class CardFakes {
         @Override
         public List<Purchase> findRecent(int limit) {
             return newestFirst().limit(limit).toList();
+        }
+
+        @Override
+        public List<DailySales> findDailySales(LocalDate from, LocalDate to) {
+            var totals = new TreeMap<LocalDate, Map<UUID, DailySales>>();
+            for (var purchase : byId.values()) {
+                var day = purchase.purchasedOn();
+                if (!purchase.isActive() || day.isBefore(from) || day.isAfter(to)) {
+                    continue;
+                }
+                for (var item : purchase.items()) {
+                    totals.computeIfAbsent(day, ignored -> new LinkedHashMap<>())
+                            .merge(
+                                    item.productId(),
+                                    new DailySales(day, item.productId(), item.quantity(), item.total()),
+                                    (left, right) -> new DailySales(
+                                            day,
+                                            left.productId(),
+                                            left.quantity() + right.quantity(),
+                                            left.revenue() + right.revenue()));
+                }
+            }
+            return totals.values().stream()
+                    .flatMap(sales -> sales.values().stream())
+                    .toList();
         }
 
         private Stream<Purchase> newestFirst() {

@@ -1,7 +1,9 @@
 package com.keepcard.card.infra;
 
+import com.keepcard.card.application.DailySales;
 import com.keepcard.card.application.PurchaseRepository;
 import com.keepcard.card.domain.Purchase;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -50,5 +52,10 @@ public class JpaPurchaseRepository implements PurchaseRepository {
         return jpa.findRecent(Limit.of(limit)).stream()
                 .map(PurchaseEntity::toDomain)
                 .toList();
+    }
+
+    @Override
+    public List<DailySales> findDailySales(LocalDate from, LocalDate to) {
+        return jpa.findDailySales(from, to);
     }
 }

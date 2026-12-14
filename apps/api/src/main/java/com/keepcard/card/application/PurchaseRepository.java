@@ -1,6 +1,7 @@
 package com.keepcard.card.application;
 
 import com.keepcard.card.domain.Purchase;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -46,4 +47,13 @@ public interface PurchaseRepository {
      * @return the purchases, cancelled ones included
      */
     List<Purchase> findRecent(int limit);
+
+    /**
+     * Sums what each product sold on each day, ignoring cancelled purchases.
+     *
+     * @param from first day
+     * @param to last day, included
+     * @return one entry per day and product with sales, oldest day first
+     */
+    List<DailySales> findDailySales(LocalDate from, LocalDate to);
 }
