@@ -1,0 +1,48 @@
+import { expect, type Page, test } from "@playwright/test";
+
+async function openPanel(page: Page, query: string) {
+  await page.goto("/login");
+  await page.getByLabel("E-mail").fill(process.env.E2E_ADMIN_EMAIL ?? "admin@store.test");
+  await page.getByLabel("Senha").fill(process.env.E2E_ADMIN_PASSWORD ?? "admin-secret");
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Compras" })).toBeVisible();
+  await page.goto(`/insights${query}`);
+}
+
+test.describe("sales panel", () => {
+  test.skip(!!process.env.E2E_API_BASE_URL, "needs the mock API's purchases");
+
+  test("admin reads a month and switches to money", async ({ page }) => {
+    await openPanel(page, "?month=2026-11");
+
+    await expect(page.getByText("Novembro 2026")).toBeVisible();
+    await expect(page.getByLabel("Resumo do mês")).toContainText("R$ 24,00");
+    await expect(page.getByLabel("Resumo do mês")).toContainText("8 dindins");
+    const bar = page.getByRole("button", { name: "30/11: 8 dindins · R$ 24,00. Dindin Uva: 8" });
+    await bar.hover();
+    await expect(page.getByTestId("day-details")).toContainText("Dindin Uva");
+
+    await page.getByRole("button", { name: "R$", exact: true }).click();
+    await expect(page).toHaveURL(/month=2026-11&unit=revenue$/);
+    await page.reload();
+    await expect(page.getByRole("button", { name: "R$", exact: true })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("admin moves between months", async ({ page }) => {
+    await openPanel(page, "?month=2026-11");
+
+    await page.getByRole("link", { name: "Mês anterior" }).click();
+    await expect(page.getByRole("heading", { name: "Nenhuma venda em outubro" })).toBeVisible();
+    await page.getByRole("link", { name: "Próximo mês" }).click();
+    await expect(page.getByRole("heading", { name: "Vendas por dia" })).toBeVisible();
+  });
+
+  test("the panel fits a phone", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 800 });
+    await openPanel(page, "?month=2026-11");
+
+    await page.getByRole("button", { name: /^30\/11/u }).click();
+    await expect(page.getByTestId("day-details")).toContainText("8 dindins · R$ 24,00");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  });
+});

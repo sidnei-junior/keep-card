@@ -1,0 +1,149 @@
+import { describe, expect, it } from "vitest";
+
+import type { SalesSummary } from "./insights-api";
+import {
+  axisTicks,
+  chartDays,
+  chartSeries,
+  chooseUnit,
+  compare,
+  flavoursOf,
+  formatAverage,
+  formatTick,
+  formatUnits,
+  formatValue,
+  hasFewDays,
+  weekdayAverages,
+} from "./sales-panel";
+
+const summary: SalesSummary = {
+  month: "2026-12",
+  quantity: 9,
+  revenue: 6200,
+  products: [
+    { productId: "maracuja", name: "Maracujá", quantity: 5, revenue: 4000 },
+    { productId: "nutella", name: "Nutella", quantity: 4, revenue: 2200 },
+  ],
+  days: [
+    { day: "2026-12-05", sales: [{ productId: "nutella", quantity: 2, revenue: 1000 }] },
+    {
+      day: "2026-12-12",
+      sales: [
+        { productId: "maracuja", quantity: 5, revenue: 4000 },
+        { productId: "nutella", quantity: 2, revenue: 1200 },
+      ],
+    },
+  ],
+  previous: { from: "2026-11-01", to: "2026-11-13", quantity: 6, revenue: 6200 },
+};
+
+const catalog = [
+  { id: "maracuja", createdAt: "2026-12-12T16:17:01Z" },
+  { id: "uva", createdAt: "2026-12-08T13:50:48Z" },
+  { id: "nutella", createdAt: "2026-11-30T11:29:17Z" },
+];
+
+describe("flavoursOf", () => {
+  it("orders and colors flavours by their place in the catalog, sold or not", () => {
+    expect(flavoursOf(summary, catalog)).toEqual([
+      { productId: "nutella", name: "Nutella", color: "bg-flavour-1" },
+      { productId: "maracuja", name: "Maracujá", color: "bg-flavour-3" },
+    ]);
+  });
+
+  it("groups the flavours past the last color", () => {
+    const many = Array.from({ length: 8 }, (_, index) => ({ id: `p-${index}`, createdAt: `2026-01-0${index + 1}` }));
+    const products = many.map(({ id }) => ({ productId: id, name: id, quantity: 1, revenue: 100 }));
+    const series = chartSeries(flavoursOf({ ...summary, products }, many));
+
+    expect(series).toHaveLength(7);
+    expect(series.at(-1)).toEqual({
+      key: "others",
+      name: "Outros sabores",
+      color: "bg-flavour-other",
+      productIds: ["p-6", "p-7"],
+    });
+  });
+
+  it("gives products missing from the catalog the neutral color", () => {
+    expect(chartSeries(flavoursOf(summary, [])).map(({ key }) => key)).toEqual(["others"]);
+  });
+});
+
+describe("chartDays", () => {
+  it.each([
+    { unit: "quantity" as const, total: 7, values: [2, 5] },
+    { unit: "revenue" as const, total: 5200, values: [1200, 4000] },
+  ])("stacks each day's $unit in flavour order", ({ unit, total, values }) => {
+    const days = chartDays(summary, chartSeries(flavoursOf(summary, catalog)), unit);
+
+    expect(days).toHaveLength(31);
+    expect(days[11]).toMatchObject({ number: 12, total });
+    expect(days[11].segments.map(({ value }) => value)).toEqual(values);
+    expect(days[4].segments.map(({ key }) => key)).toEqual(["nutella"]);
+    expect(days[0]).toEqual({ number: 1, segments: [], total: 0 });
+  });
+});
+
+describe("axisTicks", () => {
+  it.each([
+    { highest: 26, unit: "quantity" as const, ticks: [0, 10, 20, 30] },
+    { highest: 3, unit: "quantity" as const, ticks: [0, 1, 2, 3] },
+    { highest: 1, unit: "quantity" as const, ticks: [0, 1] },
+    { highest: 0, unit: "quantity" as const, ticks: [0, 1] },
+    { highest: 25_900, unit: "revenue" as const, ticks: [0, 10_000, 20_000, 30_000] },
+    { highest: 600, unit: "revenue" as const, ticks: [0, 200, 400, 600] },
+  ])("goes up to $highest $unit in round steps", ({ highest, unit, ticks }) => {
+    expect(axisTicks(highest, unit)).toEqual(ticks);
+  });
+});
+
+describe("weekdayAverages", () => {
+  it("averages the days with sales, Monday first", () => {
+    const averages = weekdayAverages(summary.days, "quantity");
+
+    expect(averages.map(({ name }) => name)).toEqual(["seg", "ter", "qua", "qui", "sex", "sáb", "dom"]);
+    expect(averages[5].value).toBe(4.5);
+    expect(averages[6].value).toBeUndefined();
+  });
+
+  it("knows when there is little data", () => {
+    const days = Array.from({ length: 14 }, () => summary.days[0]);
+
+    expect(hasFewDays(summary)).toBe(true);
+    expect(hasFewDays({ ...summary, days })).toBe(false);
+  });
+});
+
+describe("compare", () => {
+  it.each([
+    { unit: "quantity" as const, to: "2026-11-13", percent: 50, period: "1 a 13 de novembro" },
+    { unit: "revenue" as const, to: "2026-11-30", percent: 0, period: "novembro" },
+  ])("compares $unit with the days up to $to", ({ unit, to, percent, period }) => {
+    expect(compare({ ...summary, previous: { ...summary.previous, to } }, unit)).toEqual({ percent, period });
+  });
+
+  it("has nothing to say without earlier sales", () => {
+    const previous = { ...summary.previous, quantity: 0, revenue: 0 };
+
+    expect(compare({ ...summary, previous }, "quantity")).toBeUndefined();
+  });
+});
+
+describe("formatting", () => {
+  it("reads the unit from the URL", () => {
+    expect(chooseUnit("revenue")).toBe("revenue");
+    expect(chooseUnit(undefined)).toBe("quantity");
+    expect(chooseUnit("anything")).toBe("quantity");
+  });
+
+  it("writes units and money", () => {
+    expect(formatUnits(1)).toBe("1 dindin");
+    expect(formatUnits(11.6)).toBe("11,6 dindins");
+    expect(formatAverage(4)).toBe("4,0");
+    expect(formatValue(26, "quantity")).toBe("26");
+    expect(formatValue(18_300, "revenue")).toBe("R$ 183,00");
+    expect(formatTick(20_000, "revenue")).toBe("R$ 200");
+    expect(formatTick(20, "quantity")).toBe("20");
+  });
+});
