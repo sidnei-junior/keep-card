@@ -93,6 +93,22 @@ tasks.bootJar {
     archiveFileName = "api.jar"
 }
 
+tasks.register("downloadDependencies") {
+    description = "Downloads everything bootJar needs, so the image build can run offline."
+    group = "build setup"
+    val classpaths =
+        listOf("compileClasspath", "annotationProcessor", "productionRuntimeClasspath")
+            .map {
+                configurations
+                    .named(it)
+                    .get()
+                    .incoming.files
+            }
+    doLast {
+        classpaths.forEach { it.files }
+    }
+}
+
 tasks.test {
     useJUnitPlatform {
         excludeTags(integrationTag)

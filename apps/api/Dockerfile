@@ -5,9 +5,9 @@ WORKDIR /workspace
 COPY gradlew settings.gradle.kts build.gradle.kts ./
 COPY gradle gradle
 COPY config config
-RUN --mount=type=cache,target=/root/.gradle ./gradlew --no-daemon dependencies > /dev/null
+RUN ./gradlew --no-daemon downloadDependencies
 COPY src/main src/main
-RUN --mount=type=cache,target=/root/.gradle ./gradlew --no-daemon bootJar \
+RUN ./gradlew --no-daemon --offline bootJar \
     && java -Djarmode=tools -jar build/libs/api.jar extract --layers --launcher --destination extracted
 
 FROM eclipse-temurin:25-jre

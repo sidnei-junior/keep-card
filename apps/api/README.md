@@ -43,7 +43,7 @@ Check it at http://localhost:8080/actuator/health.
 
 ### Container image
 
-The [Dockerfile](./Dockerfile) builds the boot jar with JDK 25 and runs it on JRE 25 as a non-root user, with the jar split into layers so dependency layers are reused between releases. The JVM uses 75% of the container memory limit and the serial GC; the API fits in a 768 MB container (about 300 MB used at idle). The health check calls `/actuator/health/readiness`.
+The [Dockerfile](./Dockerfile) builds the boot jar with JDK 25 and runs it on JRE 25 as a non-root user, with the jar split into layers so dependency layers are reused between releases. Build dependencies are downloaded in their own layer (`downloadDependencies`) and the jar is built offline, so a code-only change does not touch Maven Central when that layer is cached. The JVM uses 75% of the container memory limit and the serial GC; the API fits in a 768 MB container (about 300 MB used at idle). The health check calls `/actuator/health/readiness`.
 
 ```bash
 docker build -t keepcard-api .
