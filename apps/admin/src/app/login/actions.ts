@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 
 import { type LoginError, logInAdmin } from "@/lib/auth-api";
 import { loginPath } from "@/lib/auth";
+import { homePath } from "@/lib/routes";
 import { clearSession, saveSession } from "@/lib/session";
 
 export type LoginState = { error?: string; email?: string };
@@ -28,7 +29,7 @@ export async function logIn(_previous: LoginState, formData: FormData): Promise<
   }
 
   await saveSession(result.accessToken, result.expiresAt);
-  redirect("/");
+  redirect(homePath);
 }
 
 export async function logOut(): Promise<void> {

@@ -10,7 +10,7 @@ const currentClass = "bg-cream font-extrabold text-sidebar";
 const otherClass = "font-bold text-cream hover:bg-cream/10";
 
 function isCurrent(pathname: string, href: string): boolean {
-  return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+  return pathname === href || pathname.startsWith(`${href}/`);
 }
 
 export function NavLink({ section, current }: { section: NavSection; current: boolean }) {

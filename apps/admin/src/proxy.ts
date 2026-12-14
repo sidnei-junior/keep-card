@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 
+import { homePath } from "@/lib/routes";
 import { sessionCookieName } from "@/lib/session-cookie";
 
 const loginPath = "/login";
@@ -16,7 +17,7 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL(loginPath, request.url));
   }
   if (hasSession && onLogin) {
-    return NextResponse.redirect(new URL("/", request.url));
+    return NextResponse.redirect(new URL(homePath, request.url));
   }
   return NextResponse.next();
 }

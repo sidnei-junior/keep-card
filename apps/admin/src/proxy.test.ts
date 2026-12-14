@@ -18,7 +18,12 @@ describe("proxy", () => {
       session: false,
       location: "http://admin.test/login",
     },
-    { name: "sends logged-in admins away from login", path: "/login", session: true, location: "http://admin.test/" },
+    {
+      name: "sends logged-in admins away from login",
+      path: "/login",
+      session: true,
+      location: "http://admin.test/purchases",
+    },
     { name: "lets visitors open login", path: "/login", session: false, location: null },
     { name: "lets sessions through", path: "/", session: true, location: null },
   ])("$name", ({ path, session, location }) => {

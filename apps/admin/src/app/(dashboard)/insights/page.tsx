@@ -1,8 +1,11 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { ApiStatus, ApiStatusFallback } from "@/components/api-status";
 
-export default function DashboardPage() {
+export const metadata: Metadata = { title: "Painel · keep·card" };
+
+export default function InsightsPage() {
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-4">
