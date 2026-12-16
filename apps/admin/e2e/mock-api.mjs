@@ -164,6 +164,42 @@ function salesSummary(month) {
   };
 }
 
+const production = new Map([
+  [
+    "2026-11-20",
+    new Map([
+      ["p-1", { quantity: 30, unitCost: 180 }],
+      ["p-2", { quantity: 10, unitCost: 150 }],
+    ]),
+  ],
+]);
+
+const storeToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
+
+function productionDay(day) {
+  const entries = [...production.get(day)]
+    .map(([productId, { quantity, unitCost }]) => ({
+      productId,
+      name: products.get(productId).name,
+      quantity,
+      unitCost,
+      cost: quantity * unitCost,
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const sum = (key) => entries.reduce((total, entry) => total + entry[key], 0);
+  return { day, quantity: sum("quantity"), cost: sum("cost"), entries };
+}
+
+function productionMonth(month) {
+  const days = [...production.keys()]
+    .filter((day) => day.startsWith(month))
+    .sort()
+    .reverse()
+    .map(productionDay);
+  const sum = (key) => days.reduce((total, day) => total + day[key], 0);
+  return { month, quantity: sum("quantity"), cost: sum("cost"), days };
+}
+
 const tokens = new Map(Object.values(accounts).map(({ account }) => [`token-${account.id}`, account]));
 
 function send(response, status, body) {
@@ -435,6 +471,36 @@ createServer(async (request, response) => {
     };
     cards.unshift(card);
     return send(response, 201, card);
+  }
+  if (request.method === "GET" && request.url?.startsWith("/api/admin/production")) {
+    const month = new URL(request.url, "http://mock").searchParams.get("month") ?? storeToday().slice(0, 7);
+    return send(response, 200, productionMonth(month));
+  }
+  const productionDate = request.url?.match(/^\/api\/admin\/production\/(\d{4}-\d{2}-\d{2})$/)?.[1];
+  if (request.method === "PUT" && productionDate) {
+    if (productionDate > storeToday()) {
+      return send(response, 400, { status: 400, code: "production-date-in-future" });
+    }
+    const { entries } = await readJson(request);
+    const unknown = entries.find((entry) => !products.has(entry.productId));
+    if (unknown) {
+      return send(response, 400, { status: 400, code: "product-not-found", productId: unknown.productId });
+    }
+    const before = production.get(productionDate) ?? new Map();
+    const day = new Map(
+      entries
+        .filter((entry) => entry.quantity > 0)
+        .map(({ productId, quantity }) => [
+          productId,
+          { quantity, unitCost: before.get(productId)?.unitCost ?? products.get(productId).productionCost },
+        ]),
+    );
+    production.set(productionDate, day);
+    const saved = productionDay(productionDate);
+    if (day.size === 0) {
+      production.delete(productionDate);
+    }
+    return send(response, 200, saved);
   }
   if (request.method === "GET" && request.url === "/api/admin/products") {
     return send(response, 200, [...products.values()]);

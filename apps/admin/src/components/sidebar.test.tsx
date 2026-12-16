@@ -31,6 +31,7 @@ describe("Sidebar", () => {
       "keep·card",
       "Compras",
       "Painel",
+      "Produção",
       "Produtos",
       "Cards",
       "Resgates",
