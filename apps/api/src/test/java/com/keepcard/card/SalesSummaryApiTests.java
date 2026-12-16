@@ -8,6 +8,7 @@ import com.keepcard.card.application.IssueCard;
 import com.keepcard.card.application.PurchaseRepository;
 import com.keepcard.card.domain.Purchase;
 import com.keepcard.card.domain.PurchaseItem;
+import com.keepcard.catalog.ProductColor;
 import com.keepcard.catalog.application.CreateProduct;
 import com.keepcard.catalog.domain.Product;
 import java.time.Instant;
@@ -62,7 +63,7 @@ class SalesSummaryApiTests {
     }
 
     private Product product(String name) {
-        return createProduct.handle(new Product.Details(name, 600, 100, null, true));
+        return createProduct.handle(new Product.Details(name, 600, 100, null, true, ProductColor.PINK, 300));
     }
 
     private Purchase buy(UUID customerId, String day, PurchaseItem... items) {

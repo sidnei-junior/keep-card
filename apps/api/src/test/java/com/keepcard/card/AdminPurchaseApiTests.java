@@ -6,6 +6,7 @@ import com.jayway.jsonpath.JsonPath;
 import com.keepcard.TestcontainersConfiguration;
 import com.keepcard.card.application.IssueCard;
 import com.keepcard.card.domain.Purchase;
+import com.keepcard.catalog.ProductColor;
 import com.keepcard.catalog.application.CreateProduct;
 import com.keepcard.catalog.domain.Product;
 import java.time.LocalDate;
@@ -59,7 +60,7 @@ class AdminPurchaseApiTests {
     private UUID product(int stampValue, boolean active) {
         var name = "Compra " + UUID.randomUUID().toString().substring(0, 8);
         return createProduct
-                .handle(new Product.Details(name, 300, stampValue, null, active))
+                .handle(new Product.Details(name, 300, stampValue, null, active, ProductColor.PINK, 300))
                 .id();
     }
 

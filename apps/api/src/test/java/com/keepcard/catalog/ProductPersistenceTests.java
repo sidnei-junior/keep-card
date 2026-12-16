@@ -44,37 +44,51 @@ class ProductPersistenceTests {
 
     @Test
     void storesAndUpdatesAProduct() {
-        var product = createProduct.handle(new Product.Details("Picolé Limão", 250, 100, null, true));
+        var product =
+                createProduct.handle(new Product.Details("Picolé Limão", 250, 100, null, true, ProductColor.PINK, 300));
 
-        var updated = updateProduct.handle(product.id(), new Product.Details("Picolé Limão", 275, 200, 800, false));
+        var updated = updateProduct.handle(
+                product.id(), new Product.Details("Picolé Limão", 275, 200, 800, false, ProductColor.LILAC, 250));
 
         var stored = getProduct.handle(product.id());
         assertThat(stored.details()).isEqualTo(updated.details());
         assertThat(stored.details().rewardCost()).isEqualTo(800);
+        assertThat(stored.details().color()).isEqualTo(ProductColor.LILAC);
+        assertThat(stored.details().productionCost()).isEqualTo(250);
         assertThat(stored.createdAt()).isEqualTo(product.createdAt());
         assertThat(stored.updatedAt()).isEqualTo(updated.updatedAt());
     }
 
     @Test
     void otherModulesReadProductsThroughTheCatalog() {
-        var active = createProduct.handle(new Product.Details("Picolé Uva", 250, 100, null, true));
-        var inactive = createProduct.handle(new Product.Details("Picolé Kiwi", 300, 100, null, false));
+        var active =
+                createProduct.handle(new Product.Details("Picolé Uva", 250, 100, null, true, ProductColor.PINK, 300));
+        var inactive = createProduct.handle(
+                new Product.Details("Picolé Kiwi", 300, 100, null, false, ProductColor.GREEN, 120));
         var unknown = UUID.randomUUID();
 
         var found = productCatalog.findAllById(List.of(active.id(), inactive.id(), unknown));
 
         assertThat(found)
                 .containsOnlyKeys(active.id(), inactive.id())
-                .containsEntry(active.id(), new CatalogProduct(active.id(), "Picolé Uva", 250, 100, null, true))
-                .containsEntry(inactive.id(), new CatalogProduct(inactive.id(), "Picolé Kiwi", 300, 100, null, false));
+                .containsEntry(
+                        active.id(),
+                        new CatalogProduct(active.id(), "Picolé Uva", 250, 100, null, true, ProductColor.PINK, 300))
+                .containsEntry(
+                        inactive.id(),
+                        new CatalogProduct(
+                                inactive.id(), "Picolé Kiwi", 300, 100, null, false, ProductColor.GREEN, 120));
         assertThat(productCatalog.findAllById(List.of())).isEmpty();
     }
 
     @Test
     void listsActiveRewardsCheapestFirst() {
-        var dear = createProduct.handle(new Product.Details("Prêmio Pote", 2000, 0, 1500, true));
-        var cheap = createProduct.handle(new Product.Details("Prêmio Picolé", 250, 0, 500, true));
-        var paused = createProduct.handle(new Product.Details("Prêmio Kiwi", 250, 0, 300, false));
+        var dear =
+                createProduct.handle(new Product.Details("Prêmio Pote", 2000, 0, 1500, true, ProductColor.PINK, 300));
+        var cheap =
+                createProduct.handle(new Product.Details("Prêmio Picolé", 250, 0, 500, true, ProductColor.PINK, 300));
+        var paused =
+                createProduct.handle(new Product.Details("Prêmio Kiwi", 250, 0, 300, false, ProductColor.PINK, 300));
 
         var rewards =
                 productCatalog.findRewards().stream().map(CatalogProduct::id).toList();
@@ -84,26 +98,27 @@ class ProductPersistenceTests {
 
     @Test
     void findsNamesIgnoringCase() {
-        createProduct.handle(new Product.Details("Picolé Coco", 250, 100, null, true));
+        createProduct.handle(new Product.Details("Picolé Coco", 250, 100, null, true, ProductColor.PINK, 300));
 
-        assertThatThrownBy(() -> createProduct.handle(new Product.Details("PICOLÉ COCO", 250, 100, null, true)))
+        assertThatThrownBy(() -> createProduct.handle(
+                        new Product.Details("PICOLÉ COCO", 250, 100, null, true, ProductColor.PINK, 300)))
                 .isInstanceOf(ProductNameTakenException.class);
     }
 
     @Test
     void databaseRejectsDuplicateNamesIgnoringCase() {
-        createProduct.handle(new Product.Details("Picolé Manga", 250, 100, null, true));
+        createProduct.handle(new Product.Details("Picolé Manga", 250, 100, null, true, ProductColor.PINK, 300));
 
         assertThatThrownBy(() -> jdbc.update("""
-                        INSERT INTO products (id, name, price, stamp_value, active, created_at, updated_at)
-                        VALUES (gen_random_uuid(), 'picolé manga', 1, 100, true, now(), now())
+                        INSERT INTO products (id, name, price, stamp_value, active, color, production_cost, created_at, updated_at)
+                        VALUES (gen_random_uuid(), 'picolé manga', 1, 100, true, 'PINK', 300, now(), now())
                         """)).hasMessageContaining("products_name_key");
     }
 
     @Test
     void listsActiveProductsFirst() {
-        createProduct.handle(new Product.Details("Zz Inativo", 100, 100, null, false));
-        createProduct.handle(new Product.Details("Zz Ativo", 100, 100, null, true));
+        createProduct.handle(new Product.Details("Zz Inativo", 100, 100, null, false, ProductColor.PINK, 300));
+        createProduct.handle(new Product.Details("Zz Ativo", 100, 100, null, true, ProductColor.PINK, 300));
 
         var names = listProducts.handle().stream()
                 .map(product -> product.details().name())

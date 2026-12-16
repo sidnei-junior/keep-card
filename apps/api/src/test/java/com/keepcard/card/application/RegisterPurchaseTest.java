@@ -15,6 +15,7 @@ import com.keepcard.card.domain.Card;
 import com.keepcard.card.domain.Customer;
 import com.keepcard.card.domain.PurchaseItem;
 import com.keepcard.catalog.CatalogProduct;
+import com.keepcard.catalog.ProductColor;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
@@ -147,7 +148,8 @@ class RegisterPurchaseTest {
         var uva = catalog.add("Dindin Uva", 300, 70, true);
         var lines = new PurchaseLines(catalog);
         var copied = new PurchaseItem(uva.id(), "Dindin Uva (antigo)", 250, 50, 1);
-        catalog.byId.put(uva.id(), new CatalogProduct(uva.id(), "Dindin Uva", 300, 70, null, false));
+        catalog.byId.put(
+                uva.id(), new CatalogProduct(uva.id(), "Dindin Uva", 300, 70, null, false, ProductColor.PINK, 300));
 
         assertThat(lines.price(List.of(new Line(uva.id(), 4)), List.of(copied)))
                 .containsExactly(new PurchaseItem(uva.id(), "Dindin Uva (antigo)", 250, 50, 4));

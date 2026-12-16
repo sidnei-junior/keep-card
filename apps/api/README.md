@@ -81,7 +81,7 @@ Errors use [problem details](https://www.rfc-editor.org/rfc/rfc9457) (`applicati
 | `GET /api/customers/me` | Bearer token | The customer profile created at sign-up (`id`, `name`); 404 for a moment right after sign-up |
 | `GET /api/admin/products` | Admin | Every product, active ones first, then by name |
 | `GET /api/admin/products/{id}` | Admin | One product; `404 product-not-found` |
-| `POST /api/admin/products` | Admin | Create a product (`name`, `price` in cents, `stampValue` and optional `rewardCost` in whole stamps, sent in hundredths (`100` = 1 stamp), `active`); `201` with `Location`. `409 product-name-taken` when the name is in use, ignoring case |
+| `POST /api/admin/products` | Admin | Create a product (`name`, `price` in cents, `stampValue` and optional `rewardCost` in whole stamps, sent in hundredths (`100` = 1 stamp), `active`, `color` (`PINK`, `BLUE`, `BROWN`, `YELLOW`, `GREEN`, `PURPLE`, `AQUA` or `LILAC`) and `productionCost`, the cost of one unit in cents); `201` with `Location`. `409 product-name-taken` when the name is in use, ignoring case |
 | `PUT /api/admin/products/{id}` | Admin | Replace a product's fields, same body; products are deactivated, never deleted |
 | `GET /api/cards/me` | Customer | Cards of every customer linked to the logged-in account (`id`, `number`, `issuedAt`, `stamps` and `redeemed` in hundredths, `stampCapacity` = 10), newest number first |
 | `GET /api/rewards/me` | Customer | Stamps the account can spend (`available`, hundredths, across every linked customer) and the active rewards cheapest first (`productId`, `name`, `cost`, `missing` = 0 when affordable) |
@@ -118,7 +118,7 @@ Send the token as `Authorization: Bearer <accessToken>`.
 src/main/java/com/keepcard/
   ApiApplication.java   entry point
   identity/             module: users, roles, authentication
-  catalog/              module: products, price, stamp value, reward cost
+  catalog/              module: products, price, stamp value, reward cost, color, production cost
   card/                 module: customers, cards, purchases, stamp ledger, redemptions
 src/main/resources/
   application.yml

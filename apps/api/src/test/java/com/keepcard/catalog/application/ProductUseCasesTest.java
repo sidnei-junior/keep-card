@@ -3,6 +3,7 @@ package com.keepcard.catalog.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.keepcard.catalog.ProductColor;
 import com.keepcard.catalog.domain.Product;
 import java.time.Clock;
 import java.time.Instant;
@@ -15,7 +16,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 class ProductUseCasesTest {
 
     private static final Instant NOW = Instant.parse("2026-11-30T12:00:00Z");
-    private static final Product.Details UVA = new Product.Details("Dindin Uva", 300, 100, null, true);
+    private static final Product.Details UVA =
+            new Product.Details("Dindin Uva", 300, 100, null, true, ProductColor.PINK, 300);
 
     private final InMemoryProducts products = new InMemoryProducts();
     private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
@@ -37,7 +39,8 @@ class ProductUseCasesTest {
     void rejectsANameAlreadyInUse(String name) {
         createProduct.handle(UVA);
 
-        assertThatThrownBy(() -> createProduct.handle(new Product.Details(name, 100, 100, null, true)))
+        assertThatThrownBy(() ->
+                        createProduct.handle(new Product.Details(name, 100, 100, null, true, ProductColor.PINK, 300)))
                 .isInstanceOf(ProductNameTakenException.class);
         assertThat(products.size()).isEqualTo(1);
     }
@@ -46,7 +49,8 @@ class ProductUseCasesTest {
     void updatesDetailsKeepingTheName() {
         var product = createProduct.handle(UVA);
 
-        var updated = updateProduct.handle(product.id(), new Product.Details("dindin uva", 350, 100, 1000, false));
+        var updated = updateProduct.handle(
+                product.id(), new Product.Details("dindin uva", 350, 100, 1000, false, ProductColor.PINK, 300));
 
         assertThat(updated.details().price()).isEqualTo(350);
         assertThat(updated.details().rewardCost()).isEqualTo(1000);
@@ -57,7 +61,8 @@ class ProductUseCasesTest {
     @Test
     void updateRejectsTheNameOfAnotherProduct() {
         createProduct.handle(UVA);
-        var morango = createProduct.handle(new Product.Details("Dindin Morango", 300, 100, null, true));
+        var morango = createProduct.handle(
+                new Product.Details("Dindin Morango", 300, 100, null, true, ProductColor.PINK, 300));
 
         assertThatThrownBy(() -> updateProduct.handle(morango.id(), UVA)).isInstanceOf(ProductNameTakenException.class);
     }
@@ -72,9 +77,9 @@ class ProductUseCasesTest {
 
     @Test
     void listsActiveProductsFirstThenByName() {
-        createProduct.handle(new Product.Details("Dindin Morango", 300, 100, null, false));
+        createProduct.handle(new Product.Details("Dindin Morango", 300, 100, null, false, ProductColor.PINK, 300));
         createProduct.handle(UVA);
-        createProduct.handle(new Product.Details("Açaí", 1200, 300, null, true));
+        createProduct.handle(new Product.Details("Açaí", 1200, 300, null, true, ProductColor.PINK, 300));
 
         assertThat(listProducts.handle())
                 .extracting(product -> product.details().name())

@@ -63,6 +63,8 @@ class AdminProductApiTests {
                 .extractingPath("$.rewardCost")
                 .isEqualTo(1000);
         assertThat(updated).bodyJson().extractingPath("$.active").isEqualTo(false);
+        assertThat(updated).bodyJson().extractingPath("$.color").isEqualTo("AQUA");
+        assertThat(updated).bodyJson().extractingPath("$.productionCost").isEqualTo(300);
 
         assertThat(asAdmin(mvc.get().uri(PRODUCTS)))
                 .hasStatusOk()
@@ -95,13 +97,17 @@ class AdminProductApiTests {
     @ParameterizedTest
     @ValueSource(
             strings = {
-                "{\"name\": \"\", \"price\": 300, \"stampValue\": 100, \"active\": true}",
-                "{\"name\": \"Dindin\", \"stampValue\": 100, \"active\": true}",
-                "{\"name\": \"Dindin\", \"price\": -1, \"stampValue\": 100, \"active\": true}",
-                "{\"name\": \"Dindin\", \"price\": 300, \"stampValue\": 100, \"rewardCost\": 0, \"active\": true}",
-                "{\"name\": \"Dindin\", \"price\": 300, \"stampValue\": 70, \"active\": true}",
-                "{\"name\": \"Dindin\", \"price\": 300, \"stampValue\": 100, \"rewardCost\": 1050, \"active\": true}",
-                "{\"name\": \"Dindin\", \"price\": 300, \"stampValue\": 100}"
+                "{\"name\": \"\", \"price\": 300, \"stampValue\": 100, \"active\": true, \"color\": \"PINK\", \"productionCost\": 300}",
+                "{\"name\": \"Dindin\", \"stampValue\": 100, \"active\": true, \"color\": \"PINK\", \"productionCost\": 300}",
+                "{\"name\": \"Dindin\", \"price\": -1, \"stampValue\": 100, \"active\": true, \"color\": \"PINK\", \"productionCost\": 300}",
+                "{\"name\": \"Dindin\", \"price\": 300, \"stampValue\": 100, \"rewardCost\": 0, \"active\": true, \"color\": \"PINK\", \"productionCost\": 300}",
+                "{\"name\": \"Dindin\", \"price\": 300, \"stampValue\": 70, \"active\": true, \"color\": \"PINK\", \"productionCost\": 300}",
+                "{\"name\": \"Dindin\", \"price\": 300, \"stampValue\": 100, \"rewardCost\": 1050, \"active\": true, \"color\": \"PINK\", \"productionCost\": 300}",
+                "{\"name\": \"Dindin\", \"price\": 300, \"stampValue\": 100, \"color\": \"PINK\", \"productionCost\": 300}",
+                "{\"name\": \"Dindin\", \"price\": 300, \"stampValue\": 100, \"active\": true, \"productionCost\": 300}",
+                "{\"name\": \"Dindin\", \"price\": 300, \"stampValue\": 100, \"active\": true, \"color\": \"RED\", \"productionCost\": 300}",
+                "{\"name\": \"Dindin\", \"price\": 300, \"stampValue\": 100, \"active\": true, \"color\": \"PINK\"}",
+                "{\"name\": \"Dindin\", \"price\": 300, \"stampValue\": 100, \"active\": true, \"color\": \"PINK\", \"productionCost\": -1}"
             })
     void rejectsInvalidBodies(String body) {
         assertThat(send(mvc.post().uri(PRODUCTS), body)).hasStatus(HttpStatus.BAD_REQUEST);
@@ -132,8 +138,9 @@ class AdminProductApiTests {
 
     private static String product(String name, Integer rewardCost, boolean active) {
         return """
-                {"name": "%s", "price": 300, "stampValue": 100, "rewardCost": %s, "active": %s}
-                """.formatted(name, rewardCost, active);
+                {"name": "%s", "price": 300, "stampValue": 100, "rewardCost": %s, "active": %s,
+                 "color": "%s", "productionCost": 300}
+                """.formatted(name, rewardCost, active, active ? "PINK" : "AQUA");
     }
 
     private static String token(MvcTestResult authResult) throws Exception {

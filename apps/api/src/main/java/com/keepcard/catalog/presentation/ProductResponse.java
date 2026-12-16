@@ -1,5 +1,6 @@
 package com.keepcard.catalog.presentation;
 
+import com.keepcard.catalog.ProductColor;
 import com.keepcard.catalog.domain.Product;
 import java.time.Instant;
 import java.util.UUID;
@@ -14,6 +15,8 @@ import org.jspecify.annotations.Nullable;
  * @param stampValue whole stamps per unit, in hundredths
  * @param rewardCost reward cost in whole stamps, in hundredths, or {@code null} when it is not a reward
  * @param active whether it can be sold and redeemed
+ * @param color label color in the admin
+ * @param productionCost cost to make one unit, in cents
  * @param createdAt creation time
  * @param updatedAt last change time
  */
@@ -24,6 +27,8 @@ public record ProductResponse(
         int stampValue,
         @Nullable Integer rewardCost,
         boolean active,
+        ProductColor color,
+        int productionCost,
         Instant createdAt,
         Instant updatedAt) {
 
@@ -42,6 +47,8 @@ public record ProductResponse(
                 details.stampValue(),
                 details.rewardCost(),
                 details.active(),
+                details.color(),
+                details.productionCost(),
                 product.createdAt(),
                 product.updatedAt());
     }
