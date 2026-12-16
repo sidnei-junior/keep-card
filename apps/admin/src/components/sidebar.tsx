@@ -8,6 +8,7 @@ import { NavLink, NavLinks, type NavSection } from "./nav-link";
 const sections: NavSection[] = [
   { href: homePath, label: "Compras" },
   { href: "/insights", label: "Painel" },
+  { href: "/production", label: "Produção" },
   { href: "/products", label: "Produtos" },
   { href: "/cards", label: "Cards" },
   { href: "/redemptions", label: "Resgates" },
