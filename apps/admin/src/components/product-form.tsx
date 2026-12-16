@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useId, useState } from "react";
 
 import { saveProductAction } from "@/app/(dashboard)/products/actions";
+import { colorNames, colorSwatches, productColors } from "@/lib/product-colors";
 import type { ProductFormField, ProductFormState, ProductFormValues } from "@/lib/product-form";
 
 import { ErrorToast } from "./error-toast";
@@ -57,6 +58,36 @@ function Field({ field, label, value, error, hint, inputMode, placeholder }: Fie
   );
 }
 
+function ColorPicker({ value, error }: { value: string; error?: string }) {
+  const errorId = `${useId()}color-error`;
+  return (
+    <fieldset
+      className="flex flex-col gap-3 rounded-card border border-line bg-surface p-4"
+      aria-describedby={error ? errorId : undefined}
+    >
+      <legend className="px-1 font-bold">Cor</legend>
+      <span className={hintClass}>Aparece nos gráficos do painel.</span>
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-2">
+        {productColors.map((color) => (
+          <label
+            key={color}
+            className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-line px-3 whitespace-nowrap has-checked:border-accent has-checked:bg-accent-soft has-focus-visible:outline-2 has-focus-visible:outline-accent"
+          >
+            <input type="radio" name="color" value={color} defaultChecked={value === color} className="sr-only" />
+            <span className={`size-5 shrink-0 rounded-full ${colorSwatches[color]}`} aria-hidden="true" />
+            {colorNames[color]}
+          </label>
+        ))}
+      </div>
+      {error ? (
+        <span id={errorId} className="text-sm font-bold text-alert">
+          {error}
+        </span>
+      ) : null}
+    </fieldset>
+  );
+}
+
 export function ProductForm({ id, initialValues }: { id?: string; initialValues: ProductFormValues }) {
   const [state, formAction, pending] = useActionState<ProductFormState, FormData>(saveProductAction, {
     values: initialValues,
@@ -80,6 +111,15 @@ export function ProductForm({ id, initialValues }: { id?: string; initialValues:
           placeholder="3,50"
         />
         <Field
+          field="productionCost"
+          label="Custo de produção (R$)"
+          value={values.productionCost}
+          error={errors.productionCost}
+          hint="Quanto custa fazer uma unidade."
+          inputMode="decimal"
+          placeholder="1,80"
+        />
+        <Field
           field="stampValue"
           label="Carimbos por unidade"
           value={values.stampValue}
@@ -89,6 +129,7 @@ export function ProductForm({ id, initialValues }: { id?: string; initialValues:
           placeholder="1"
         />
       </div>
+      <ColorPicker value={values.color} error={errors.color} />
       <fieldset className="flex flex-col gap-3 rounded-card border border-line bg-surface p-4">
         <legend className="px-1 font-bold">Prêmio</legend>
         <label className="flex min-h-11 items-center gap-3 font-bold">

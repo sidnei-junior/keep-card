@@ -1,6 +1,7 @@
 import "server-only";
 
 import { adminFetch, adminGetJson, ApiUnavailableError } from "./admin-api";
+import type { ProductColor } from "./product-colors";
 
 export type Product = {
   id: string;
@@ -9,6 +10,8 @@ export type Product = {
   stampValue: number;
   rewardCost: number | null;
   active: boolean;
+  color: ProductColor;
+  productionCost: number;
 };
 
 export type CatalogProduct = Product & { createdAt: string };

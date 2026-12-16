@@ -1,4 +1,5 @@
 import { formatPrice } from "./format";
+import { colorSwatches, type ProductColor, unknownSwatch } from "./product-colors";
 import type { Sale, SalesDay, SalesSummary } from "./insights-api";
 import { daysIn, formatMonthName } from "./months";
 
@@ -17,8 +18,6 @@ export type WeekdayAverage = { name: string; value: number | undefined };
 
 export type Comparison = { percent: number; period: string };
 
-const flavourColors = ["bg-flavour-1", "bg-flavour-2", "bg-flavour-3", "bg-flavour-4", "bg-flavour-5", "bg-flavour-6"];
-const otherColor = "bg-flavour-other";
 const ticksWanted = 4;
 const reliableDays = 14;
 const centsPerReal = 100;
@@ -49,30 +48,24 @@ export function formatTick(value: number, unit: Unit): string {
 }
 
 /**
- * Lists the flavours sold in the month in catalog order. The color follows the product's position in the whole
- * catalog, oldest first, so a flavour looks the same in every month; past the last color they share a neutral one.
+ * Lists the flavours sold in the month in catalog order, oldest first, so the stacks keep the same order every month.
+ * Each flavour wears the color chosen on its product.
  */
-export function flavoursOf(summary: SalesSummary, catalog: { id: string; createdAt: string }[]): Flavour[] {
-  const positions = new Map(
-    catalog.toSorted((a, b) => a.createdAt.localeCompare(b.createdAt)).map((product, index) => [product.id, index]),
-  );
+export function flavoursOf(
+  summary: SalesSummary,
+  catalog: { id: string; createdAt: string; color: ProductColor }[],
+): Flavour[] {
+  const ordered = catalog.toSorted((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const positions = new Map(ordered.map((product, index) => [product.id, index]));
+  const colors = new Map(ordered.map((product) => [product.id, colorSwatches[product.color]]));
   const positionOf = (productId: string) => positions.get(productId) ?? Number.MAX_SAFE_INTEGER;
   return summary.products
     .toSorted((a, b) => positionOf(a.productId) - positionOf(b.productId))
-    .map(({ productId, name }) => ({ productId, name, color: flavourColors[positionOf(productId)] ?? otherColor }));
+    .map(({ productId, name }) => ({ productId, name, color: colors.get(productId) ?? unknownSwatch }));
 }
 
-/** One series per flavour with its own color, and a last one for the flavours without it. */
 export function chartSeries(flavours: Flavour[]): ChartSeries[] {
-  const others = flavours.filter((flavour) => flavour.color === otherColor);
-  const series = flavours
-    .filter((flavour) => flavour.color !== otherColor)
-    .map(({ productId, name, color }) => ({ key: productId, name, color, productIds: [productId] }));
-  if (others.length === 0) {
-    return series;
-  }
-  const productIds = others.map((flavour) => flavour.productId);
-  return [...series, { key: "others", name: "Outros sabores", color: otherColor, productIds }];
+  return flavours.map(({ productId, name, color }) => ({ key: productId, name, color, productIds: [productId] }));
 }
 
 function sumOf(sales: Sale[], unit: Unit): number {

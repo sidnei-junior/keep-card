@@ -13,7 +13,16 @@ vi.mock("next/navigation", () => ({
   }),
 }));
 
-const uva = { id: "p-1", name: "Dindin Uva", price: 300, stampValue: 100, rewardCost: null, active: true };
+const uva = {
+  id: "p-1",
+  name: "Dindin Uva",
+  price: 300,
+  stampValue: 100,
+  rewardCost: null,
+  active: true,
+  color: "PINK" as const,
+  productionCost: 180,
+};
 
 function form(entries: Record<string, string>): FormData {
   const data = new FormData();
@@ -23,7 +32,14 @@ function form(entries: Record<string, string>): FormData {
   return data;
 }
 
-const validFields = { name: "Dindin Uva", price: "3,00", stampValue: "1", active: "on" };
+const validFields = {
+  name: "Dindin Uva",
+  price: "3,00",
+  stampValue: "1",
+  active: "on",
+  color: "PINK",
+  productionCost: "1,80",
+};
 
 describe("saveProductAction", () => {
   beforeEach(() => {
@@ -39,7 +55,15 @@ describe("saveProductAction", () => {
 
     await expect(saveProductAction({}, form(fields))).rejects.toThrow("redirect:/products");
     expect(saveProduct).toHaveBeenCalledWith(
-      { name: "Dindin Uva", price: 300, stampValue: 100, rewardCost: null, active: true },
+      {
+        name: "Dindin Uva",
+        price: 300,
+        stampValue: 100,
+        rewardCost: null,
+        active: true,
+        color: "PINK" as const,
+        productionCost: 180,
+      },
       id,
     );
     expect(revalidatePath).toHaveBeenCalledWith("/products");

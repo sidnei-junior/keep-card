@@ -42,7 +42,7 @@ export default function ProductsPage() {
         <div className="flex flex-col gap-1">
           <h1 className="font-display text-4xl font-bold">Produtos</h1>
           <p className="text-ink-muted">
-            Preço, carimbos por unidade e quais produtos podem ser resgatados como prêmio.
+            Preço, custo, cor, carimbos por unidade e quais produtos podem ser resgatados como prêmio.
           </p>
         </div>
         <Link

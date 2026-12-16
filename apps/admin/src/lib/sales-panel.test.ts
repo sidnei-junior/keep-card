@@ -38,35 +38,33 @@ const summary: SalesSummary = {
 };
 
 const catalog = [
-  { id: "maracuja", createdAt: "2026-12-12T16:17:01Z" },
-  { id: "uva", createdAt: "2026-12-08T13:50:48Z" },
-  { id: "nutella", createdAt: "2026-11-30T11:29:17Z" },
+  { id: "maracuja", createdAt: "2026-12-12T16:17:01Z", color: "YELLOW" as const },
+  { id: "uva", createdAt: "2026-12-08T13:50:48Z", color: "PURPLE" as const },
+  { id: "nutella", createdAt: "2026-11-30T11:29:17Z", color: "BROWN" as const },
 ];
 
 describe("flavoursOf", () => {
-  it("orders and colors flavours by their place in the catalog, sold or not", () => {
+  it("orders flavours by their place in the catalog and paints them with the product color", () => {
     expect(flavoursOf(summary, catalog)).toEqual([
-      { productId: "nutella", name: "Nutella", color: "bg-flavour-1" },
-      { productId: "maracuja", name: "Maracujá", color: "bg-flavour-3" },
+      { productId: "nutella", name: "Nutella", color: "bg-flavour-brown" },
+      { productId: "maracuja", name: "Maracujá", color: "bg-flavour-yellow" },
     ]);
   });
 
-  it("groups the flavours past the last color", () => {
-    const many = Array.from({ length: 8 }, (_, index) => ({ id: `p-${index}`, createdAt: `2026-01-0${index + 1}` }));
-    const products = many.map(({ id }) => ({ productId: id, name: id, quantity: 1, revenue: 100 }));
-    const series = chartSeries(flavoursOf({ ...summary, products }, many));
+  it("keeps one series per flavour even when two share a color", () => {
+    const sameColor = catalog.map((product) => ({ ...product, color: "PINK" as const }));
 
-    expect(series).toHaveLength(7);
-    expect(series.at(-1)).toEqual({
-      key: "others",
-      name: "Outros sabores",
-      color: "bg-flavour-other",
-      productIds: ["p-6", "p-7"],
-    });
+    expect(chartSeries(flavoursOf(summary, sameColor))).toEqual([
+      { key: "nutella", name: "Nutella", color: "bg-flavour-pink", productIds: ["nutella"] },
+      { key: "maracuja", name: "Maracujá", color: "bg-flavour-pink", productIds: ["maracuja"] },
+    ]);
   });
 
-  it("gives products missing from the catalog the neutral color", () => {
-    expect(chartSeries(flavoursOf(summary, [])).map(({ key }) => key)).toEqual(["others"]);
+  it("gives products missing from the catalog a neutral color, after the known ones", () => {
+    expect(flavoursOf(summary, catalog.slice(2))).toEqual([
+      { productId: "nutella", name: "Nutella", color: "bg-flavour-brown" },
+      { productId: "maracuja", name: "Maracujá", color: "bg-flavour-unknown" },
+    ]);
   });
 });
 

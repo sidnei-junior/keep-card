@@ -1,4 +1,5 @@
 import { formatPriceInput, formatStamps, parseHundredths, parseStamps } from "./format";
+import { isProductColor, type ProductColor } from "./product-colors";
 import type { Product, ProductInput } from "./products-api";
 
 export type ProductFormValues = {
@@ -8,9 +9,11 @@ export type ProductFormValues = {
   isReward: boolean;
   rewardCost: string;
   active: boolean;
+  color: ProductColor;
+  productionCost: string;
 };
 
-export type ProductFormField = "name" | "price" | "stampValue" | "rewardCost";
+export type ProductFormField = "name" | "price" | "productionCost" | "stampValue" | "rewardCost" | "color";
 
 export type FieldErrors = Partial<Record<ProductFormField, string>>;
 
@@ -29,6 +32,8 @@ export const emptyProduct: ProductFormValues = {
   isReward: false,
   rewardCost: "",
   active: true,
+  color: "PINK",
+  productionCost: "",
 };
 
 export function toFormValues(product: Product): ProductFormValues {
@@ -39,6 +44,8 @@ export function toFormValues(product: Product): ProductFormValues {
     isReward: product.rewardCost !== null,
     rewardCost: product.rewardCost === null ? "" : formatStamps(product.rewardCost),
     active: product.active,
+    color: product.color,
+    productionCost: formatPriceInput(product.productionCost),
   };
 }
 
@@ -50,6 +57,8 @@ export function readFormValues(formData: FormData): ProductFormValues {
     isReward: formData.get("isReward") === "on",
     rewardCost: String(formData.get("rewardCost") ?? ""),
     active: formData.get("active") === "on",
+    color: String(formData.get("color") ?? "") as ProductColor,
+    productionCost: String(formData.get("productionCost") ?? ""),
   };
 }
 
@@ -64,6 +73,13 @@ export function validateProduct(values: ProductFormValues): { input?: ProductInp
   if (price === undefined) {
     fieldErrors.price = "Informe o preço em reais, por exemplo 3,50.";
   }
+  const productionCost = parseHundredths(values.productionCost);
+  if (productionCost === undefined) {
+    fieldErrors.productionCost = "Informe quanto custa fazer uma unidade, por exemplo 1,80.";
+  }
+  if (!isProductColor(values.color)) {
+    fieldErrors.color = "Escolha uma cor.";
+  }
   const stampValue = parseStamps(values.stampValue);
   if (stampValue === undefined) {
     fieldErrors.stampValue = "Informe um número inteiro de carimbos, por exemplo 1 ou 0.";
@@ -73,8 +89,15 @@ export function validateProduct(values: ProductFormValues): { input?: ProductInp
     fieldErrors.rewardCost = "Informe quantos carimbos o prêmio custa: um número inteiro, maior que zero.";
   }
   const hasErrors = Object.keys(fieldErrors).length > 0;
-  if (hasErrors || price === undefined || stampValue === undefined || rewardCost === undefined) {
+  if (
+    hasErrors ||
+    price === undefined ||
+    productionCost === undefined ||
+    stampValue === undefined ||
+    rewardCost === undefined
+  ) {
     return { fieldErrors };
   }
-  return { input: { name: values.name, price, stampValue, rewardCost, active: values.active }, fieldErrors };
+  const { name, active, color } = values;
+  return { input: { name, price, stampValue, rewardCost, active, color, productionCost }, fieldErrors };
 }

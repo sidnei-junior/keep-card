@@ -14,13 +14,15 @@
   --color-alert: #a3401a;
   --color-success: #5b6e4a;
 
-  --color-flavour-1: #e2588c;
-  --color-flavour-2: #2f7fb8;
-  --color-flavour-3: #8a3e1e;
-  --color-flavour-4: #e0a010;
-  --color-flavour-5: #7650b8;
-  --color-flavour-6: #5f9a2e;
-  --color-flavour-other: #9a8a7c;
+  --color-flavour-pink: #e2588c;
+  --color-flavour-blue: #2f7fb8;
+  --color-flavour-brown: #8a3e1e;
+  --color-flavour-yellow: #e0a010;
+  --color-flavour-green: #298509;
+  --color-flavour-purple: #771fa5;
+  --color-flavour-aqua: #00b894;
+  --color-flavour-lilac: #b0a0ec;
+  --color-flavour-unknown: #9a8a7c;
 
   --font-display: var(--font-fraunces);
   --font-sans: var(--font-nunito);
