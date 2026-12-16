@@ -1,0 +1,180 @@
+package com.keepcard.production;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.jayway.jsonpath.JsonPath;
+import com.keepcard.TestcontainersConfiguration;
+import com.keepcard.catalog.ProductColor;
+import com.keepcard.catalog.application.CreateProduct;
+import com.keepcard.catalog.application.UpdateProduct;
+import com.keepcard.catalog.domain.Product;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+
+@Tag("integration")
+@SpringBootTest(properties = {"keepcard.admin.email=admin@store.test", "keepcard.admin.password=admin-secret"})
+@AutoConfigureMockMvc
+@Import(TestcontainersConfiguration.class)
+class ProductionApiTests {
+
+    private static final String PRODUCTION = "/api/admin/production";
+
+    @Autowired
+    private MockMvcTester mvc;
+
+    @Autowired
+    private CreateProduct createProduct;
+
+    @Autowired
+    private UpdateProduct updateProduct;
+
+    private String adminToken = "";
+
+    @BeforeEach
+    void logInAsAdmin() throws Exception {
+        adminToken = token(mvc.post()
+                .uri("/api/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"email": "admin@store.test", "password": "admin-secret"}
+                        """)
+                .exchange());
+    }
+
+    private Product product(String name, int productionCost) {
+        return createProduct.handle(
+                new Product.Details(name, 600, 100, null, true, ProductColor.GREEN, productionCost));
+    }
+
+    private MvcTestResult record(String day, String entries) {
+        return mvc.put()
+                .uri(PRODUCTION + "/" + day)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"entries\": [" + entries + "]}")
+                .exchange();
+    }
+
+    private static String entry(Product product, int quantity) {
+        return "{\"productId\": \"%s\", \"quantity\": %d}".formatted(product.id(), quantity);
+    }
+
+    private MvcTestResult month(String month) {
+        return mvc.get()
+                .uri(PRODUCTION + "?month=" + month)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
+                .exchange();
+    }
+
+    @Test
+    void recordsDaysAndListsTheMonth() {
+        var coco = product("Produção Coco", 250);
+        var uva = product("Produção Uva", 300);
+
+        assertThat(record("2025-03-10", entry(uva, 20) + "," + entry(coco, 4)))
+                .hasStatusOk()
+                .bodyJson()
+                .isLenientlyEqualTo("""
+                        {"day": "2025-03-10", "quantity": 24, "cost": 7000, "entries": [
+                          {"productId": "%s", "name": "Produção Coco", "quantity": 4, "unitCost": 250, "cost": 1000},
+                          {"productId": "%s", "name": "Produção Uva", "quantity": 20, "unitCost": 300, "cost": 6000}]}
+                        """.formatted(coco.id(), uva.id()));
+        record("2025-03-02", entry(uva, 10));
+        record("2025-04-01", entry(uva, 99));
+
+        assertThat(month("2025-03")).hasStatusOk().bodyJson().isLenientlyEqualTo("""
+                        {"month": "2025-03", "quantity": 34, "cost": 10000,
+                         "days": [{"day": "2025-03-10", "quantity": 24}, {"day": "2025-03-02", "quantity": 10}]}
+                        """);
+    }
+
+    @Test
+    void editingADayKeepsTheCopiedCostAndRemovesZeros() {
+        var abacaxi = product("Produção Abacaxi", 200);
+        var manga = product("Produção Manga", 200);
+        record("2025-05-20", entry(abacaxi, 10) + "," + entry(manga, 5));
+        updateProduct.handle(
+                abacaxi.id(), new Product.Details("Produção Abacaxi", 600, 100, null, true, ProductColor.GREEN, 900));
+
+        assertThat(record("2025-05-20", entry(abacaxi, 12) + "," + entry(manga, 0)))
+                .hasStatusOk()
+                .bodyJson()
+                .isLenientlyEqualTo("""
+                        {"quantity": 12, "cost": 2400, "entries": [{"name": "Produção Abacaxi", "unitCost": 200}]}
+                        """);
+        assertThat(record("2025-05-20", "")).hasStatusOk().bodyJson().isLenientlyEqualTo("""
+                        {"day": "2025-05-20", "quantity": 0, "cost": 0, "entries": []}
+                        """);
+        assertThat(month("2025-05")).bodyJson().isLenientlyEqualTo("""
+                        {"quantity": 0, "days": []}
+                        """);
+    }
+
+    @Test
+    void explainsWhatCannotBeRecorded() {
+        var unknown = UUID.randomUUID();
+
+        assertThat(record("2025-06-01", "{\"productId\": \"%s\", \"quantity\": 1}".formatted(unknown)))
+                .hasStatus(HttpStatus.BAD_REQUEST)
+                .bodyJson()
+                .isLenientlyEqualTo("""
+                        {"code": "product-not-found", "productId": "%s"}
+                        """.formatted(unknown));
+        assertThat(record("2999-01-01", ""))
+                .hasStatus(HttpStatus.BAD_REQUEST)
+                .bodyJson()
+                .extractingPath("$.code")
+                .isEqualTo("production-date-in-future");
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "{}",
+                "{\"entries\": [{\"quantity\": 1}]}",
+                "{\"entries\": [{\"productId\": \"00000000-0000-0000-0000-000000000001\", \"quantity\": -1}]}",
+                "{\"entries\": [{\"productId\": \"00000000-0000-0000-0000-000000000001\", \"quantity\": 10000}]}",
+                "{\"entries\": [{\"productId\": \"00000000-0000-0000-0000-000000000001\", \"quantity\": 1},"
+                        + " {\"productId\": \"00000000-0000-0000-0000-000000000001\", \"quantity\": 2}]}"
+            })
+    void rejectsInvalidBodies(String body) {
+        assertThat(mvc.put()
+                        .uri(PRODUCTION + "/2025-06-02")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void onlyAdminsSeeTheProduction() throws Exception {
+        var customerToken = token(mvc.post()
+                .uri("/api/auth/signup")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"name": "Duda", "email": "duda@example.com", "password": "secret123"}
+                        """)
+                .exchange());
+
+        assertThat(mvc.get().uri(PRODUCTION).header(HttpHeaders.AUTHORIZATION, "Bearer " + customerToken))
+                .hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(mvc.get().uri(PRODUCTION)).hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
+    private static String token(MvcTestResult authResult) throws Exception {
+        return JsonPath.read(authResult.getResponse().getContentAsString(), "$.accessToken");
+    }
+}
