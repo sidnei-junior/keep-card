@@ -14,8 +14,10 @@ flowchart LR
     identity
     catalog
     card
+    production
   end
   card -- public API --> catalog
+  production -- public API --> catalog
   card -- public API --> identity
   identity -. events .-> card
   api --> db[(PostgreSQL)]
@@ -55,6 +57,7 @@ The products the store sells. There is **no stock control**: the store only regi
 - A **Product** has a `name`, a `price` in **cents** (`650` = R$ 6.50), a `stampValue` and an `active` flag; inactive products cannot be added to new purchases.
 - `stampValue` is how many **whole stamps** one unit earns, stored in hundredths (`100` = 1 stamp). Fractions are rejected, see [ADR 0006](../adr/0006-whole-stamps.md).
 - `rewardCost` is optional: when set, the product **is a reward** and costs that many stamps (in hundredths too); when empty, it cannot be redeemed. Each product has its own cost.
+- `color` is one of eight label colors the admin charts use, and `productionCost` is what one unit costs to make, in cents.
 
 ### card
 
@@ -81,6 +84,14 @@ erDiagram
 ```
 
 `ACCOUNT` lives in `identity`; `CUSTOMER`, `CARD` and `STAMP_ENTRY` live in `card`, which stores only the account id.
+
+### production
+
+What the store makes each day, recorded by the admin.
+
+- A **production entry** is the units of one product made on a day (at most one per product and day). It keeps a **copy** of the product's `productionCost`, like purchases copy the price, so a later cost change does not rewrite past days.
+- The admin saves a **whole day** at once; editing a day keeps the costs copied before and copies the current cost only for products new to that day.
+- Days are counted in the store's time zone (São Paulo) and cannot be in the future.
 
 ## Layers
 

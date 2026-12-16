@@ -95,6 +95,8 @@ Errors use [problem details](https://www.rfc-editor.org/rfc/rfc9457) (`applicati
 | `PUT /api/admin/purchases/{id}` | Admin | Correct `items` and optional `purchasedOn`; products already in the purchase keep their copied price and stamp value. The ledger reverses the old stamps and credits the new ones; returns `purchase` and `cards`. `409 purchase-cancelled` or `negative-balance`, plus the errors of `POST` |
 | `POST /api/admin/purchases/{id}/cancel` | Admin | Cancel a purchase: it stays in the history as `CANCELLED` and its stamps are reversed; returns `purchase` and `cards`. `409 purchase-cancelled` or `negative-balance` |
 | `GET /api/admin/insights/sales?month=` | Admin | Sales of a month (`2026-12`; default the current one in São Paulo), without cancelled purchases or redemptions: `quantity` and `revenue` (cents), `products` (`productId`, current `name`, `quantity`, `revenue`; most units first), `days` with sales (`day`, `sales` per `productId`) and `previous`, the totals of the month before (`from`, `to`), cut at today's day number while the month is running |
+| `GET /api/admin/production?month=` | Admin | Production of a month (`2026-12`; default the current one in São Paulo): `quantity`, `cost` (cents) and `days` with production, newest first, each with `day`, `quantity`, `cost` and `entries` (`productId`, current `name`, `quantity`, copied `unitCost`, `cost`) by name |
+| `PUT /api/admin/production/{day}` | Admin | Replace the production of `day` (never future, São Paulo time) with `entries` (`productId`, `quantity` 0–9999, each product once); `0` or a product left out removes it. Products already recorded that day keep their copied unit cost; new ones copy the current `productionCost`. Returns the day. `400 product-not-found` (with `productId`) or `production-date-in-future` |
 | `GET /api/admin/redemptions?customerId=` | Admin | Redemptions made for one customer, or the latest 50 of the store; newest first, cancelled included. Each has `customer`, `productId`, copied `productName`, `cost` (hundredths) and `status` |
 | `GET /api/admin/redemptions/rewards?customerId=` | Admin | Same body as `GET /api/rewards/me` for the account of a linked customer. `404 customer-not-found`, `409 customer-not-linked` |
 | `POST /api/admin/redemptions` | Admin | Redeem `productId` for `customerId` (linked to an account): the cost is paid from the account's customers, oldest card first; returns `redemption` and the account's `cards`; `201`. `400 reward-unavailable`, `404 customer-not-found`, `409 customer-not-linked` or `insufficient-stamps` (with `cost` and `available`) |
@@ -120,6 +122,7 @@ src/main/java/com/keepcard/
   identity/             module: users, roles, authentication
   catalog/              module: products, price, stamp value, reward cost, color, production cost
   card/                 module: customers, cards, purchases, stamp ledger, redemptions
+  production/           module: units made per day and product, with their copied cost
 src/main/resources/
   application.yml
   db/migration/         Flyway migrations

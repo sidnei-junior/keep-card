@@ -18,6 +18,6 @@ class ModularityTests {
     @Test
     void detectsBusinessModules() {
         assertThat(modules.stream().map(ApplicationModule::getIdentifier).map(Object::toString))
-                .containsExactlyInAnyOrder("identity", "catalog", "card");
+                .containsExactlyInAnyOrder("identity", "catalog", "card", "production");
     }
 }
