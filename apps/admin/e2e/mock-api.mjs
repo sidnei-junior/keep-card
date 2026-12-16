@@ -15,10 +15,13 @@ const accounts = {
 
 const products = new Map(
   [
-    { id: "p-1", name: "Dindin Uva", price: 300, stampValue: 100, rewardCost: null, active: true },
-    { id: "p-2", name: "Dindin Morango", price: 300, stampValue: 100, rewardCost: 1000, active: true },
-    { id: "p-3", name: "Picolé Prêmio", price: 250, stampValue: 0, rewardCost: 500, active: true },
-  ].map((product, index) => [product.id, { ...product, createdAt: `2026-11-0${index + 1}T12:00:00Z` }]),
+    { id: "p-1", name: "Dindin Uva", price: 300, stampValue: 100, rewardCost: null, active: true, color: "PURPLE" },
+    { id: "p-2", name: "Dindin Morango", price: 300, stampValue: 100, rewardCost: 1000, active: true, color: "PINK" },
+    { id: "p-3", name: "Picolé Prêmio", price: 250, stampValue: 0, rewardCost: 500, active: true, color: "YELLOW" },
+  ].map((product, index) => [
+    product.id,
+    { ...product, productionCost: 180, createdAt: `2026-11-0${index + 1}T12:00:00Z` },
+  ]),
 );
 
 const cards = [
@@ -447,7 +450,7 @@ createServer(async (request, response) => {
     if (!creating && !products.has(id)) {
       return send(response, 404, { status: 404, code: "product-not-found" });
     }
-    const { name, price, stampValue, rewardCost = null, active } = await readJson(request);
+    const { name, price, stampValue, rewardCost = null, active, color, productionCost } = await readJson(request);
     const nameTaken = [...products.values()].some(
       (product) => product.id !== id && product.name.toLowerCase() === name.trim().toLowerCase(),
     );
@@ -455,7 +458,7 @@ createServer(async (request, response) => {
       return send(response, 409, { status: 409, code: "product-name-taken" });
     }
     const createdAt = products.get(id)?.createdAt ?? new Date().toISOString();
-    const product = { id, name: name.trim(), price, stampValue, rewardCost, active, createdAt };
+    const product = { id, name: name.trim(), price, stampValue, rewardCost, active, color, productionCost, createdAt };
     products.set(id, product);
     return send(response, creating ? 201 : 200, product);
   }

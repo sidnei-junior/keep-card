@@ -8,7 +8,16 @@ import { ProductForm } from "./product-form";
 
 vi.mock("@/app/(dashboard)/products/actions", () => ({ saveProductAction: vi.fn() }));
 
-const reward = { name: "Açaí", price: "12,00", stampValue: "3", isReward: true, rewardCost: "10", active: false };
+const reward = {
+  name: "Açaí",
+  price: "12,00",
+  stampValue: "3",
+  isReward: true,
+  rewardCost: "10",
+  active: false,
+  color: "AQUA" as const,
+  productionCost: "1,80",
+};
 
 describe("ProductForm", () => {
   beforeEach(() => {
@@ -35,6 +44,19 @@ describe("ProductForm", () => {
     expect(screen.getByLabelText("Custo do prêmio (carimbos)")).toHaveValue("10");
     expect(screen.getByLabelText("Ativo")).not.toBeChecked();
     expect(container.querySelector('input[name="id"]')).toHaveValue("p-9");
+  });
+
+  it("shows the product color and production cost, and lets the admin pick another color", () => {
+    render(<ProductForm id="p-9" initialValues={reward} />);
+
+    expect(screen.getByRole("group", { name: "Cor" })).toBeInTheDocument();
+    expect(screen.getAllByRole("radio")).toHaveLength(8);
+    expect(screen.getByRole("radio", { name: "Verde-água" })).toBeChecked();
+    expect(screen.getByLabelText("Custo de produção (R$)")).toHaveValue("1,80");
+
+    fireEvent.click(screen.getByRole("radio", { name: "Lilás" }));
+    expect(screen.getByRole("radio", { name: "Lilás" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Verde-água" })).not.toBeChecked();
   });
 
   it("shows the reward cost only while the product is a reward", () => {

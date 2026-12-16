@@ -18,6 +18,7 @@ test("admin opens the product list from the menu", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Produtos" })).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("row", { name: /Dindin Uva/ })).toContainText("R$ 3,00");
   await expect(page.getByRole("row", { name: /Dindin Morango/ })).toContainText("10 carimbos");
+  await expect(page.getByRole("row", { name: /Dindin Morango/ })).toContainText("R$ 1,80");
 });
 
 test("admin creates a reward and then deactivates it", async ({ page }) => {
@@ -26,6 +27,9 @@ test("admin creates a reward and then deactivates it", async ({ page }) => {
 
   await page.getByRole("textbox", { name: "Nome" }).fill("Dindin Coco");
   await page.getByRole("textbox", { name: "Preço (R$)" }).fill("3,5");
+  await page.getByRole("textbox", { name: "Custo de produção (R$)" }).fill("1,2");
+  await expect(page.getByRole("radio", { name: "Azul" })).toBeChecked();
+  await page.getByText("Verde-água").click();
   await page.getByRole("textbox", { name: "Carimbos por unidade" }).fill("1");
   await page.getByRole("checkbox", { name: "Pode ser resgatado como prêmio" }).check();
   await page.getByRole("textbox", { name: "Custo do prêmio (carimbos)" }).fill("12");
@@ -40,6 +44,8 @@ test("admin creates a reward and then deactivates it", async ({ page }) => {
   await row.getByRole("link", { name: "Dindin Coco" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Dindin Coco" })).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Preço (R$)" })).toHaveValue("3,50");
+  await expect(page.getByRole("textbox", { name: "Custo de produção (R$)" })).toHaveValue("1,20");
+  await expect(page.getByRole("radio", { name: "Verde-água" })).toBeChecked();
   await page.getByRole("checkbox", { name: "Ativo" }).uncheck();
   await page.getByRole("button", { name: "Salvar" }).click();
 
@@ -56,6 +62,7 @@ test("form shows invalid fields and names already in use", async ({ page }) => {
 
   await page.getByRole("textbox", { name: "Nome" }).fill("dindin uva");
   await page.getByRole("textbox", { name: "Preço (R$)" }).fill("3");
+  await page.getByRole("textbox", { name: "Custo de produção (R$)" }).fill("1");
   await page.getByRole("textbox", { name: "Carimbos por unidade" }).fill("1");
   await page.getByRole("button", { name: "Salvar" }).click();
 

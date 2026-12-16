@@ -5,7 +5,16 @@ import type { Product } from "@/lib/products-api";
 
 import { ProductTable } from "./product-table";
 
-const uva: Product = { id: "p-1", name: "Dindin Uva", price: 300, stampValue: 70, rewardCost: null, active: true };
+const uva: Product = {
+  id: "p-1",
+  name: "Dindin Uva",
+  price: 300,
+  stampValue: 70,
+  rewardCost: null,
+  active: true,
+  color: "PINK",
+  productionCost: 180,
+};
 const morango: Product = {
   id: "p-2",
   name: "Dindin Morango",
@@ -13,6 +22,8 @@ const morango: Product = {
   stampValue: 100,
   rewardCost: 1000,
   active: false,
+  color: "BLUE",
+  productionCost: 250,
 };
 
 describe("ProductTable", () => {
@@ -28,6 +39,8 @@ describe("ProductTable", () => {
 
     const morangoRow = screen.getByRole("row", { name: /Dindin Morango/ });
     expect(within(morangoRow).getByText("10 carimbos")).toBeInTheDocument();
+    expect(within(morangoRow).getByText("R$ 2,50")).toBeInTheDocument();
+    expect(within(uvaRow).getByText("R$ 1,80")).toBeInTheDocument();
     expect(within(morangoRow).getByText("Inativo")).toBeInTheDocument();
   });
 

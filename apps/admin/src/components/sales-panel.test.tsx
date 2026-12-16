@@ -27,8 +27,8 @@ const summary: SalesSummary = {
 };
 
 const flavours = [
-  { productId: "nutella", name: "Nutella", color: "bg-flavour-1" },
-  { productId: "maracuja", name: "Maracujá", color: "bg-flavour-2" },
+  { productId: "nutella", name: "Nutella", color: "bg-flavour-pink" },
+  { productId: "maracuja", name: "Maracujá", color: "bg-flavour-blue" },
 ];
 
 function renderPanel(change: Partial<SalesSummary> = {}) {

@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { formatPrice, formatStampCount, formatStamps } from "@/lib/format";
+import { colorNames, colorSwatches } from "@/lib/product-colors";
 import type { Product } from "@/lib/products-api";
 
 const headerClass = "px-4 py-3 text-left text-sm font-extrabold text-ink-muted";
@@ -27,6 +28,9 @@ export function ProductTable({ products }: { products: Product[] }) {
               Preço
             </th>
             <th scope="col" className={`${headerClass} text-right`}>
+              Custo
+            </th>
+            <th scope="col" className={`${headerClass} text-right`}>
               Carimbos
             </th>
             <th scope="col" className={`${headerClass} text-right`}>
@@ -41,11 +45,19 @@ export function ProductTable({ products }: { products: Product[] }) {
           {products.map((product) => (
             <tr key={product.id} className={product.active ? undefined : "text-ink-muted"}>
               <th scope="row" className={`${cellClass} text-left font-bold`}>
-                <Link href={`/products/${product.id}`} className="text-accent hover:text-accent-strong">
-                  {product.name}
-                </Link>
+                <span className="flex items-center gap-2">
+                  <span
+                    className={`size-3 shrink-0 rounded-full ${colorSwatches[product.color]}`}
+                    title={colorNames[product.color]}
+                    aria-hidden="true"
+                  />
+                  <Link href={`/products/${product.id}`} className="text-accent hover:text-accent-strong">
+                    {product.name}
+                  </Link>
+                </span>
               </th>
               <td className={`${cellClass} text-right tabular-nums`}>{formatPrice(product.price)}</td>
+              <td className={`${cellClass} text-right tabular-nums`}>{formatPrice(product.productionCost)}</td>
               <td className={`${cellClass} text-right tabular-nums`}>{formatStamps(product.stampValue)}</td>
               <td className={`${cellClass} text-right tabular-nums`}>
                 {product.rewardCost === null ? "—" : formatStampCount(product.rewardCost)}

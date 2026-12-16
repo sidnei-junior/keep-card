@@ -25,19 +25,21 @@ Text must keep a 4.5:1 contrast ratio; `ink-muted` is the lightest color allowed
 
 ### Flavours
 
-Chart colors, one per flavour. The color follows the product's position in the catalog, oldest first, so a flavour keeps it in every month and filter.
+Chart colors. The admin picks one per product on the product form, so a flavour keeps it in every month and filter; two products may share a color. A new product starts on the first color nobody uses.
 
-| Token | Hex | Position |
+| Token | Hex | Name in the form |
 | --- | --- | --- |
-| `flavour-1` | `#E2588C` | 1st product |
-| `flavour-2` | `#2F7FB8` | 2nd |
-| `flavour-3` | `#8A3E1E` | 3rd |
-| `flavour-4` | `#E0A010` | 4th |
-| `flavour-5` | `#7650B8` | 5th |
-| `flavour-6` | `#5F9A2E` | 6th |
-| `flavour-other` | `#9A8A7C` | Every product after the 6th, grouped as "Outros sabores" |
+| `flavour-pink` | `#E2588C` | Rosa |
+| `flavour-blue` | `#2F7FB8` | Azul |
+| `flavour-brown` | `#8A3E1E` | Marrom |
+| `flavour-yellow` | `#E0A010` | Amarelo |
+| `flavour-green` | `#298509` | Verde |
+| `flavour-purple` | `#771FA5` | Roxo |
+| `flavour-aqua` | `#00B894` | Verde-água |
+| `flavour-lilac` | `#B0A0EC` | Lilás |
+| `flavour-unknown` | `#9A8A7C` | Not in the form: products the catalog no longer returns |
 
-The order was checked for color vision deficiencies. Charts always keep a legend, a 2 px gap between segments and a table with the same numbers, so color is never the only clue; text never uses these colors.
+Any two products can end up side by side, so every pair was checked, not only neighbours: all pairs stay apart for normal vision (OKLab ΔE ≥ 18). Some pairs meet for color vision deficiencies (pink and aqua, for example), and red and orange stay out of the palette because they meet brown and yellow. Charts always keep a legend, a 2 px gap between segments and a table with the same numbers, and the ranking and tooltips name each flavour, so color is never the only clue; text never uses these colors.
 
 ## Typography
 
