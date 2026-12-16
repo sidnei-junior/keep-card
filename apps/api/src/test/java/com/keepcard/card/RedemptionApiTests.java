@@ -10,6 +10,7 @@ import com.keepcard.card.application.IssueCard;
 import com.keepcard.card.application.LinkCustomer;
 import com.keepcard.card.application.PurchaseLines.Line;
 import com.keepcard.card.application.RegisterPurchase;
+import com.keepcard.catalog.ProductColor;
 import com.keepcard.catalog.application.CreateProduct;
 import com.keepcard.catalog.domain.Product;
 import java.time.Duration;
@@ -74,7 +75,7 @@ class RedemptionApiTests {
     private UUID product(int stampValue, Integer rewardCost) {
         var name = "Resgate " + UUID.randomUUID().toString().substring(0, 8);
         return createProduct
-                .handle(new Product.Details(name, 300, stampValue, rewardCost, true))
+                .handle(new Product.Details(name, 300, stampValue, rewardCost, true, ProductColor.PINK, 300))
                 .id();
     }
 

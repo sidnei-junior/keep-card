@@ -56,6 +56,8 @@ public class JpaProductCatalog implements ProductCatalog {
                 details.price(),
                 details.stampValue(),
                 details.rewardCost(),
-                details.active());
+                details.active(),
+                details.color(),
+                details.productionCost());
     }
 }

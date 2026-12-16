@@ -7,6 +7,7 @@ import com.keepcard.card.domain.Redemption;
 import com.keepcard.card.domain.StampEntry;
 import com.keepcard.catalog.CatalogProduct;
 import com.keepcard.catalog.ProductCatalog;
+import com.keepcard.catalog.ProductColor;
 import com.keepcard.identity.AccountDirectory;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -284,7 +285,8 @@ final class CardFakes {
         }
 
         CatalogProduct add(String name, int price, int stampValue, @Nullable Integer rewardCost, boolean active) {
-            var product = new CatalogProduct(UUID.randomUUID(), name, price, stampValue, rewardCost, active);
+            var product = new CatalogProduct(
+                    UUID.randomUUID(), name, price, stampValue, rewardCost, active, ProductColor.PINK, 300);
             byId.put(product.id(), product);
             return product;
         }

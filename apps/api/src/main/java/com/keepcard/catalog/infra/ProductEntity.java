@@ -1,8 +1,11 @@
 package com.keepcard.catalog.infra;
 
+import com.keepcard.catalog.ProductColor;
 import com.keepcard.catalog.domain.Product;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
@@ -32,6 +35,13 @@ public class ProductEntity {
     @Column(nullable = false)
     private boolean active;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private ProductColor color;
+
+    @Column(name = "production_cost", nullable = false)
+    private int productionCost;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -50,6 +60,8 @@ public class ProductEntity {
         this.stampValue = details.stampValue();
         this.rewardCost = details.rewardCost();
         this.active = details.active();
+        this.color = details.color();
+        this.productionCost = details.productionCost();
         this.createdAt = product.createdAt();
         this.updatedAt = product.updatedAt();
     }
@@ -70,6 +82,10 @@ public class ProductEntity {
      * @return the product
      */
     public Product toDomain() {
-        return new Product(id, new Product.Details(name, price, stampValue, rewardCost, active), createdAt, updatedAt);
+        return new Product(
+                id,
+                new Product.Details(name, price, stampValue, rewardCost, active, color, productionCost),
+                createdAt,
+                updatedAt);
     }
 }

@@ -1,5 +1,6 @@
 package com.keepcard.catalog.domain;
 
+import com.keepcard.catalog.ProductColor;
 import java.time.Instant;
 import java.util.Locale;
 import java.util.Objects;
@@ -90,22 +91,30 @@ public record Product(UUID id, Details details, Instant createdAt, Instant updat
      * @param stampValue whole stamps earned per unit, in hundredths ({@code 100} = 1 stamp); {@code 0} earns none
      * @param rewardCost whole stamps needed to redeem it, in hundredths, or {@code null} when it is not a reward
      * @param active whether it can be sold and redeemed
+     * @param color label color in the admin
+     * @param productionCost cost to make one unit, in cents
      */
     public record Details(
             String name,
             int price,
             int stampValue,
             @Nullable Integer rewardCost,
-            boolean active) {
+            boolean active,
+            ProductColor color,
+            int productionCost) {
 
         /** Validates and normalizes the fields. */
         public Details {
             name = Objects.requireNonNull(name, "name").strip();
+            Objects.requireNonNull(color, "color");
             if (name.isEmpty() || name.length() > MAX_NAME_LENGTH) {
                 throw new IllegalArgumentException("Product name must have 1 to " + MAX_NAME_LENGTH + " characters");
             }
             if (price < 0) {
                 throw new IllegalArgumentException("Product price must not be negative");
+            }
+            if (productionCost < 0) {
+                throw new IllegalArgumentException("Product production cost must not be negative");
             }
             if (stampValue < 0) {
                 throw new IllegalArgumentException("Product stamp value must not be negative");

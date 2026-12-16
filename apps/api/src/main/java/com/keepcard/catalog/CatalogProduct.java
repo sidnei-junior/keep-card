@@ -12,6 +12,8 @@ import org.jspecify.annotations.Nullable;
  * @param stampValue whole stamps per unit, in hundredths
  * @param rewardCost whole stamps needed to redeem it, in hundredths, or {@code null} when it is not a reward
  * @param active whether it can be added to new purchases and redeemed
+ * @param color label color in the admin
+ * @param productionCost current cost to make one unit, in cents
  */
 public record CatalogProduct(
         UUID id,
@@ -19,7 +21,9 @@ public record CatalogProduct(
         int price,
         int stampValue,
         @Nullable Integer rewardCost,
-        boolean active) {
+        boolean active,
+        ProductColor color,
+        int productionCost) {
 
     /**
      * Tells whether customers can redeem it now.

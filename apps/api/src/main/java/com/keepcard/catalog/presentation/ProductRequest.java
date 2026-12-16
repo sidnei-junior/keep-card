@@ -1,5 +1,6 @@
 package com.keepcard.catalog.presentation;
 
+import com.keepcard.catalog.ProductColor;
 import com.keepcard.catalog.domain.Product;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Min;
@@ -17,13 +18,17 @@ import org.jspecify.annotations.Nullable;
  * @param stampValue whole stamps per unit, in hundredths ({@code 100} = 1 stamp)
  * @param rewardCost reward cost in whole stamps, in hundredths, or {@code null} when it is not a reward
  * @param active whether it can be sold and redeemed
+ * @param color label color in the admin
+ * @param productionCost cost to make one unit, in cents
  */
 public record ProductRequest(
         @NotBlank @Size(max = Product.MAX_NAME_LENGTH) String name,
         @NotNull @Min(0) Integer price,
         @NotNull @Min(0) Integer stampValue,
         @Min(1) @Nullable Integer rewardCost,
-        @NotNull Boolean active) {
+        @NotNull Boolean active,
+        @NotNull ProductColor color,
+        @NotNull @Min(0) Integer productionCost) {
 
     /**
      * Rejects fractions of a stamp.
@@ -42,6 +47,6 @@ public record ProductRequest(
      * @return the details
      */
     public Product.Details toDetails() {
-        return new Product.Details(name, price, stampValue, rewardCost, active);
+        return new Product.Details(name, price, stampValue, rewardCost, active, color, productionCost);
     }
 }

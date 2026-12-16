@@ -18,6 +18,7 @@ import com.keepcard.card.domain.PurchaseItem;
 import com.keepcard.card.domain.Redemption;
 import com.keepcard.card.domain.StampEntry;
 import com.keepcard.catalog.CatalogProduct;
+import com.keepcard.catalog.ProductColor;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
@@ -70,7 +71,8 @@ class ChangePurchaseTest {
     @Test
     void editingReversesTheOldStampsAndCreditsTheNewOnes() {
         var purchase = register(new Line(uva.id(), 3));
-        catalog.byId.put(uva.id(), new CatalogProduct(uva.id(), "Dindin Uva", 400, 90, null, true));
+        catalog.byId.put(
+                uva.id(), new CatalogProduct(uva.id(), "Dindin Uva", 400, 90, null, true, ProductColor.PINK, 300));
 
         var outcome = changePurchase.edit(purchase.id(), null, List.of(new Line(uva.id(), 1), new Line(ninho.id(), 2)));
 
