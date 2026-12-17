@@ -1,4 +1,4 @@
-import { formatPrice } from "./format";
+import { formatDay, formatPrice } from "./format";
 import { colorSwatches, type ProductColor, unknownSwatch } from "./product-colors";
 import type { Sale, SalesDay, SalesSummary } from "./insights-api";
 import { daysIn, formatMonthName } from "./months";
@@ -25,9 +25,19 @@ const count = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
 const average = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const wholeReais = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 const weekdays = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
+const weekdayNames = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"];
+
+function weekdayIndex(day: string): number {
+  return (new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % weekdays.length;
+}
 
 export function chooseUnit(requested: string | string[] | undefined): Unit {
   return requested === "revenue" ? "revenue" : "quantity";
+}
+
+/** `2026-12-11` reads as `11/12 · sexta`, so a day of the chart says which weekday it fell on. */
+export function formatDayWithWeekday(day: string): string {
+  return `${formatDay(day).slice(0, 5)} · ${weekdayNames[weekdayIndex(day)]}`;
 }
 
 export function formatUnits(quantity: number): string {
@@ -112,9 +122,7 @@ export function axisTicks(highest: number, unit: Unit): number[] {
 /** Averages of each weekday over its days with sales, Monday first; a weekday without sales has no value. */
 export function weekdayAverages(days: SalesDay[], unit: Unit): WeekdayAverage[] {
   return weekdays.map((name, index) => {
-    const totals = days
-      .filter(({ day }) => (new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % weekdays.length === index)
-      .map((day) => sumOf(day.sales, unit));
+    const totals = days.filter(({ day }) => weekdayIndex(day) === index).map((day) => sumOf(day.sales, unit));
     return {
       name,
       value: totals.length > 0 ? totals.reduce((sum, total) => sum + total, 0) / totals.length : undefined,
