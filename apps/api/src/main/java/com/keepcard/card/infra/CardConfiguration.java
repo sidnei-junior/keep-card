@@ -1,5 +1,6 @@
 package com.keepcard.card.infra;
 
+import com.keepcard.card.SalesLedger;
 import com.keepcard.card.application.AccountStamps;
 import com.keepcard.card.application.CancelRedemption;
 import com.keepcard.card.application.CardRepository;
@@ -17,6 +18,7 @@ import com.keepcard.card.application.ListRedemptions;
 import com.keepcard.card.application.ListRewards;
 import com.keepcard.card.application.PurchaseLines;
 import com.keepcard.card.application.PurchaseRepository;
+import com.keepcard.card.application.PurchaseSalesLedger;
 import com.keepcard.card.application.RedeemReward;
 import com.keepcard.card.application.RedemptionRepository;
 import com.keepcard.card.application.RegisterPurchase;
@@ -139,6 +141,11 @@ public class CardConfiguration {
     @Bean
     SummarizeSales summarizeSales(PurchaseRepository purchases, ProductCatalog catalog, Clock clock) {
         return new SummarizeSales(purchases, catalog, clock);
+    }
+
+    @Bean
+    SalesLedger salesLedger(PurchaseRepository purchases) {
+        return new PurchaseSalesLedger(purchases);
     }
 
     @Bean
