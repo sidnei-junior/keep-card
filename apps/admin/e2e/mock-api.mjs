@@ -200,6 +200,56 @@ function productionMonth(month) {
   return { month, quantity: sum("quantity"), cost: sum("cost"), days };
 }
 
+function productionInsights(month) {
+  const [year, monthNumber] = month.split("-").map(Number);
+  const monthEnd = new Date(Date.UTC(year, monthNumber, 0)).toISOString().slice(0, 10);
+  const last = monthEnd < storeToday() ? monthEnd : storeToday();
+  const costOf = (productId) => products.get(productId)?.productionCost ?? 0;
+  const stock = new Map();
+  const change = (productId, quantity) => stock.set(productId, (stock.get(productId) ?? 0) + quantity);
+  const madeOn = (day) =>
+    [...(production.get(day) ?? new Map())].map(([productId, { quantity, unitCost }]) => ({
+      productId,
+      quantity,
+      cost: quantity * unitCost,
+    }));
+  const soldOn = (day) =>
+    purchases
+      .filter((purchase) => purchase.status === "ACTIVE" && purchase.purchasedOn === day)
+      .flatMap(({ items }) => items);
+  const valued = () => {
+    const entries = [...stock];
+    return {
+      quantity: entries.reduce((sum, [, quantity]) => sum + quantity, 0),
+      value: entries.reduce((sum, [productId, quantity]) => sum + quantity * costOf(productId), 0),
+    };
+  };
+  const allDays = [...new Set([...production.keys(), ...purchases.map((purchase) => purchase.purchasedOn)])].sort();
+  for (const day of allDays.filter((day) => day < `${month}-01`)) {
+    madeOn(day).forEach(({ productId, quantity }) => change(productId, quantity));
+    soldOn(day).forEach(({ productId, quantity }) => change(productId, -quantity));
+  }
+  const days = [];
+  for (let date = new Date(`${month}-01T00:00:00Z`); date.toISOString().slice(0, 10) <= last;) {
+    const day = date.toISOString().slice(0, 10);
+    const made = madeOn(day);
+    made.forEach(({ productId, quantity }) => change(productId, quantity));
+    soldOn(day).forEach(({ productId, quantity }) => change(productId, -quantity));
+    days.push({ day, made, stock: valued() });
+    date.setUTCDate(date.getUTCDate() + 1);
+  }
+  const monthMade = days.flatMap((day) => day.made);
+  return {
+    month,
+    quantity: monthMade.reduce((sum, made) => sum + made.quantity, 0),
+    cost: monthMade.reduce((sum, made) => sum + made.cost, 0),
+    batches: days.filter((day) => day.made.length > 0).length,
+    stock: days.at(-1)?.stock ?? { quantity: 0, value: 0 },
+    soldCost: salesOf(month).lines.reduce((sum, line) => sum + line.quantity * costOf(line.productId), 0),
+    days,
+  };
+}
+
 const tokens = new Map(Object.values(accounts).map(({ account }) => [`token-${account.id}`, account]));
 
 function send(response, status, body) {
@@ -471,6 +521,10 @@ createServer(async (request, response) => {
     };
     cards.unshift(card);
     return send(response, 201, card);
+  }
+  if (request.method === "GET" && request.url?.startsWith("/api/admin/production/insights")) {
+    const month = new URL(request.url, "http://mock").searchParams.get("month") ?? storeToday().slice(0, 7);
+    return send(response, 200, productionInsights(month));
   }
   if (request.method === "GET" && request.url?.startsWith("/api/admin/production")) {
     const month = new URL(request.url, "http://mock").searchParams.get("month") ?? storeToday().slice(0, 7);

@@ -7,15 +7,29 @@ import { SalesPanel } from "@/components/sales-panel";
 import { ApiUnavailableError } from "@/lib/admin-api";
 import { getSalesSummary } from "@/lib/insights-api";
 import { chooseMonth, monthOf } from "@/lib/months";
+import { getProductionInsights } from "@/lib/production-api";
 import { listProducts } from "@/lib/products-api";
 import { chooseUnit, flavoursOf } from "@/lib/sales-panel";
 
 export const metadata: Metadata = { title: "Painel · keep·card" };
 
+/** Production is extra: the sales still show when it fails to load. */
+async function loadProduction(month: string) {
+  try {
+    return await getProductionInsights(month);
+  } catch {
+    return undefined;
+  }
+}
+
 async function loadSales(month: string) {
   try {
-    const [summary, catalog] = await Promise.all([getSalesSummary(month), listProducts()]);
-    return { summary, flavours: flavoursOf(summary, catalog) };
+    const [summary, catalog, production] = await Promise.all([
+      getSalesSummary(month),
+      listProducts(),
+      loadProduction(month),
+    ]);
+    return { summary, flavours: flavoursOf(summary, catalog), production };
   } catch (error) {
     if (error instanceof ApiUnavailableError) {
       return undefined;
