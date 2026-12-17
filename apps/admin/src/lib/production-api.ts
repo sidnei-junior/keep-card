@@ -8,6 +8,24 @@ export type ProductionDay = { day: string; quantity: number; cost: number; entri
 
 export type ProductionMonth = { month: string; quantity: number; cost: number; days: ProductionDay[] };
 
+export type Stock = { quantity: number; value: number };
+
+export type ProductionInsightsDay = {
+  day: string;
+  made: { productId: string; quantity: number; cost: number }[];
+  stock: Stock;
+};
+
+export type ProductionInsights = {
+  month: string;
+  quantity: number;
+  cost: number;
+  batches: number;
+  stock: Stock;
+  soldCost: number;
+  days: ProductionInsightsDay[];
+};
+
 export type SaveProductionError = "invalid" | "product-not-found" | "future" | "unavailable";
 
 export type SaveProductionResult = { ok: true; day: ProductionDay } | { ok: false; error: SaveProductionError };
@@ -16,6 +34,10 @@ const productionPath = "/api/admin/production";
 
 export function getProduction(month: string): Promise<ProductionMonth> {
   return adminGetJson(`${productionPath}?${new URLSearchParams({ month })}`);
+}
+
+export function getProductionInsights(month: string): Promise<ProductionInsights> {
+  return adminGetJson(`${productionPath}/insights?${new URLSearchParams({ month })}`);
 }
 
 const problemErrors: Record<string, SaveProductionError> = {

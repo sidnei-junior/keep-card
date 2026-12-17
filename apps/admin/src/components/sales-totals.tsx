@@ -21,12 +21,14 @@ function Change({ comparison }: { comparison: Comparison | undefined }) {
   );
 }
 
-function Total({ label, value, children }: { label: string; value: string; children: React.ReactNode }) {
+type TotalProps = { label: string; value: string; alert?: boolean; children: React.ReactNode };
+
+export function Total({ label, value, alert = false, children }: TotalProps) {
   return (
     <div className="rounded-card border border-line bg-surface p-6">
       <dt className="text-ink-muted">{label}</dt>
       <dd>
-        <span className="block font-display text-3xl font-bold">{value}</span>
+        <span className={`block font-display text-3xl font-bold ${alert ? "text-alert" : ""}`}>{value}</span>
         <span className="text-sm text-ink-muted">{children}</span>
       </dd>
     </div>

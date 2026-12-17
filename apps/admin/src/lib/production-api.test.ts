@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ApiUnavailableError } from "./admin-api";
-import { getProduction, saveProductionDay } from "./production-api";
+import { getProduction, getProductionInsights, saveProductionDay } from "./production-api";
 
 vi.mock("server-only", () => ({}));
 vi.mock("./session", () => ({ readSessionToken: vi.fn(() => Promise.resolve("token-1")) }));
@@ -22,6 +22,18 @@ describe("production API", () => {
     await expect(getProduction("2026-12")).resolves.toEqual(month);
     expect(fetchMock).toHaveBeenCalledWith(
       "http://localhost:8080/api/admin/production?month=2026-12",
+      expect.anything(),
+    );
+  });
+
+  it("asks for the insights of a month", async () => {
+    const insights = { month: "2026-12", quantity: 0, cost: 0, batches: 0, stock: { quantity: 0, value: 0 }, days: [] };
+    const fetchMock = vi.fn(() => Promise.resolve(Response.json(insights)));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(getProductionInsights("2026-12")).resolves.toEqual(insights);
+    expect(fetchMock).toHaveBeenCalledWith(
+      "http://localhost:8080/api/admin/production/insights?month=2026-12",
       expect.anything(),
     );
   });

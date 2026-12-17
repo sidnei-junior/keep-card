@@ -18,6 +18,10 @@ test.describe("sales panel", () => {
     await expect(page.getByText("Novembro 2026")).toBeVisible();
     await expect(page.getByLabel("Resumo do mês")).toContainText("R$ 24,00");
     await expect(page.getByLabel("Resumo do mês")).toContainText("8 dindins");
+    const production = page.getByLabel("Resumo da produção");
+    await expect(production).toContainText("Dindins produzidos40custo de R$ 69,00 em 1 lote");
+    await expect(production).toContainText("Estoque no fim do mês32 dindinsR$ 57,60 parados");
+    await expect(production).toContainText("Lucro brutoR$ 9,60faturamento − R$ 14,40 de custo do vendido");
     const bar = page.getByRole("button", { name: "30/11 · segunda: 8 dindins · R$ 24,00. Dindin Uva: 8" });
     await bar.hover();
     await expect(page.getByTestId("day-details")).toContainText("30/11 · segunda");

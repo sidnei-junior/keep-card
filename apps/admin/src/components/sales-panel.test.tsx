@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import type { SalesSummary } from "@/lib/insights-api";
+import type { ProductionInsights } from "@/lib/production-api";
 
 import { SalesPanel } from "./sales-panel";
 
@@ -31,9 +32,27 @@ const flavours = [
   { productId: "maracuja", name: "Maracujá", color: "bg-flavour-blue" },
 ];
 
-function renderPanel(change: Partial<SalesSummary> = {}) {
+const production: ProductionInsights = {
+  month: "2026-12",
+  quantity: 30,
+  cost: 9000,
+  batches: 1,
+  stock: { quantity: 21, value: 6300 },
+  soldCost: 2700,
+  days: [],
+};
+
+function renderPanel(change: Partial<SalesSummary> = {}, withProduction?: ProductionInsights) {
   const shown = { ...summary, ...change };
-  render(<SalesPanel summary={shown} flavours={flavours} currentMonth="2026-12" initialUnit="quantity" />);
+  render(
+    <SalesPanel
+      summary={shown}
+      flavours={flavours}
+      production={withProduction}
+      currentMonth="2026-12"
+      initialUnit="quantity"
+    />,
+  );
 }
 
 function rankedNames(): string[] {
@@ -55,6 +74,21 @@ describe("SalesPanel", () => {
     expect(totals).toHaveTextContent("R$ 62,00+100% em relação a 1 a 13 de novembro");
     expect(totals).toHaveTextContent("9−50% em relação a 1 a 13 de novembro");
     expect(totals).toHaveTextContent("4,5 dindinsR$ 31,00 por dia, em 2 dias com venda");
+  });
+
+  it("adds the production row under the sales totals when it loads", () => {
+    renderPanel({}, production);
+
+    expect(screen.getByLabelText("Resumo da produção")).toHaveTextContent("Lucro brutoR$ 35,00");
+  });
+
+  it.each([
+    { batches: 1, shown: true },
+    { batches: 0, shown: false },
+  ])("shows the production of a month without sales: $shown", ({ batches, shown }) => {
+    renderPanel({ days: [], products: [], quantity: 0, revenue: 0 }, { ...production, batches });
+
+    expect(screen.queryByLabelText("Resumo da produção") !== null).toBe(shown);
   });
 
   it.each([
