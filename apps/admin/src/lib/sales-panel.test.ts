@@ -9,6 +9,7 @@ import {
   compare,
   flavoursOf,
   formatAverage,
+  formatDayWithWeekday,
   formatTick,
   formatUnits,
   formatValue,
@@ -143,5 +144,13 @@ describe("formatting", () => {
     expect(formatValue(18_300, "revenue")).toBe("R$ 183,00");
     expect(formatTick(20_000, "revenue")).toBe("R$ 200");
     expect(formatTick(20, "quantity")).toBe("20");
+  });
+
+  it.each([
+    { day: "2026-12-07", label: "07/12 · segunda" },
+    { day: "2026-12-11", label: "11/12 · sexta" },
+    { day: "2026-12-13", label: "13/12 · domingo" },
+  ])("names the weekday of $day", ({ day, label }) => {
+    expect(formatDayWithWeekday(day)).toBe(label);
   });
 });

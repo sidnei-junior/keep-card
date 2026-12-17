@@ -84,8 +84,8 @@ describe("SalesPanel", () => {
   });
 
   it.each([
-    { day: "05/12", name: "05/12: 2 dindins · R$ 10,00. Nutella: 2" },
-    { day: "28/12", name: "28/12: 7 dindins · R$ 52,00. Nutella: 3, Maracujá: 4" },
+    { day: "05/12 · sábado", name: "05/12 · sábado: 2 dindins · R$ 10,00. Nutella: 2" },
+    { day: "28/12 · segunda", name: "28/12 · segunda: 7 dindins · R$ 52,00. Nutella: 3, Maracujá: 4" },
   ])("shows the details of $day on hover, focus and touch", ({ day, name }) => {
     renderPanel();
     const bar = screen.getByRole("button", { name });

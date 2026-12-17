@@ -12,6 +12,7 @@ import {
   chartSeries,
   dayTotals,
   type Flavour,
+  formatDayWithWeekday,
   formatTick,
   formatUnits,
   formatValue,
@@ -52,7 +53,7 @@ function DayDetails({ day, sales, center, unit }: { day: ChartDay; sales: SalesD
       className="pointer-events-none absolute top-2 z-10 w-64 rounded-xl border border-line bg-surface p-3 text-sm shadow-lg max-sm:top-[calc(100%+1.75rem)]"
       style={{ left }}
     >
-      <strong>{dayMonth(sales.day)}</strong>
+      <strong>{formatDayWithWeekday(sales.day)}</strong>
       {day.segments.toReversed().map(({ key, name, color, value }) => (
         <div key={key} className="flex items-baseline gap-2">
           <span className={`h-1 w-3.5 shrink-0 self-center rounded-full ${color}`} />
@@ -77,7 +78,7 @@ function Bar({ day, sales, top, unit, showTotal, onShow }: BarProps) {
       onPointerEnter={onShow}
       onFocus={onShow}
       onClick={onShow}
-      aria-label={`${dayMonth(sales.day)}: ${describeTotals(sales)}. ${segments}`}
+      aria-label={`${formatDayWithWeekday(sales.day)}: ${describeTotals(sales)}. ${segments}`}
       className="absolute inset-0 flex items-end justify-center rounded-sm hover:bg-accent-soft/60 focus-visible:bg-accent-soft/60"
     >
       <span
