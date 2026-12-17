@@ -120,7 +120,7 @@ export function SalesPanel({ summary, flavours, production, currentMonth, initia
             <SalesTotals summary={summary} />
             {production ? <ProductionTotals summary={summary} production={production} running={running} /> : null}
           </div>
-          <SalesChart summary={summary} flavours={flavours} unit={unit} />
+          <SalesChart summary={summary} flavours={flavours} production={production} unit={unit} />
           <div className="grid gap-6 xl:grid-cols-[3fr_2fr]">
             <FlavourRanking summary={summary} flavours={flavours} unit={unit} />
             <WeekdayAverages summary={summary} unit={unit} />

@@ -27,6 +27,11 @@ test.describe("sales panel", () => {
     await expect(page.getByTestId("day-details")).toContainText("30/11 · segunda");
     await expect(page.getByTestId("day-details")).toContainText("Dindin Uva");
 
+    const made = page.getByRole("button", { name: /^Produção de 20\/11 · sexta: 40 dindins/u });
+    await made.hover();
+    await expect(page.getByTestId("day-details")).toContainText("Produzido · 40 dindins · custo R$ 69,00");
+    await expect(page.getByTestId("day-details")).toContainText("Estoque no fim do dia: 40 dindins");
+
     await page.getByRole("button", { name: "R$", exact: true }).click();
     await expect(page).toHaveURL(/month=2026-11&unit=revenue$/);
     await page.reload();

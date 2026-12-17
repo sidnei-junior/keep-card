@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { SalesSummary } from "./insights-api";
+import type { ProductionInsights } from "./production-api";
 import {
   axisTicks,
   chartDays,
@@ -14,6 +15,9 @@ import {
   formatUnits,
   formatValue,
   hasFewDays,
+  productionChartDays,
+  stockTicks,
+  stockValue,
   weekdayAverages,
 } from "./sales-panel";
 
@@ -61,6 +65,18 @@ describe("flavoursOf", () => {
     ]);
   });
 
+  it("adds flavours made but not sold in the month, named after the catalog", () => {
+    const named = catalog.map((product) => ({ ...product, name: product.id.toUpperCase() }));
+
+    expect(
+      flavoursOf(summary, named, ["uva", "nutella", "coco"]).map(({ productId, name }) => [productId, name]),
+    ).toEqual([
+      ["nutella", "Nutella"],
+      ["uva", "UVA"],
+      ["maracuja", "Maracujá"],
+    ]);
+  });
+
   it("gives products missing from the catalog a neutral color, after the known ones", () => {
     expect(flavoursOf(summary, catalog.slice(2))).toEqual([
       { productId: "nutella", name: "Nutella", color: "bg-flavour-brown" },
@@ -81,6 +97,57 @@ describe("chartDays", () => {
     expect(days[11].segments.map(({ value }) => value)).toEqual(values);
     expect(days[4].segments.map(({ key }) => key)).toEqual(["nutella"]);
     expect(days[0]).toEqual({ number: 1, segments: [], total: 0 });
+  });
+});
+
+describe("productionChartDays", () => {
+  const production: ProductionInsights = {
+    month: "2026-12",
+    quantity: 30,
+    cost: 9000,
+    batches: 1,
+    stock: { quantity: 25, value: 7500 },
+    soldCost: 0,
+    days: [
+      { day: "2026-12-01", made: [], stock: { quantity: 0, value: 0 } },
+      {
+        day: "2026-12-02",
+        made: [
+          { productId: "maracuja", quantity: 20, cost: 6000 },
+          { productId: "nutella", quantity: 10, cost: 3000 },
+        ],
+        stock: { quantity: 25, value: 7500 },
+      },
+    ],
+  };
+
+  it.each([
+    { unit: "quantity" as const, total: 30, values: [10, 20] },
+    { unit: "revenue" as const, total: 9000, values: [3000, 6000] },
+  ])("stacks what was made each day in $unit", ({ unit, total, values }) => {
+    const days = productionChartDays(production, chartSeries(flavoursOf(summary, catalog)), unit);
+
+    expect(days).toHaveLength(31);
+    expect(days[1]).toMatchObject({ number: 2, total, production: production.days[1] });
+    expect(days[1].segments.map(({ value }) => value)).toEqual(values);
+    expect(days[0]).toMatchObject({ number: 1, total: 0, segments: [] });
+    expect(days[2]).toEqual({ number: 3, segments: [], total: 0 });
+  });
+});
+
+describe("stock axis", () => {
+  it.each([
+    { values: [40, 136], ticks: [0, 50, 100, 150] },
+    { values: [-3, 136], ticks: [-50, 0, 50, 100, 150] },
+    { values: [-12, -3], ticks: [-15, -10, -5, 0] },
+    { values: [], ticks: [0, 1] },
+  ])("covers $values", ({ values, ticks }) => {
+    expect(stockTicks(values, "quantity")).toEqual(ticks);
+  });
+
+  it("reads units or money", () => {
+    expect(stockValue({ quantity: 3, value: 900 }, "quantity")).toBe(3);
+    expect(stockValue({ quantity: 3, value: 900 }, "revenue")).toBe(900);
   });
 });
 

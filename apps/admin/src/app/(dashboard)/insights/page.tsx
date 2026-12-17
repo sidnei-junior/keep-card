@@ -29,7 +29,8 @@ async function loadSales(month: string) {
       listProducts(),
       loadProduction(month),
     ]);
-    return { summary, flavours: flavoursOf(summary, catalog), production };
+    const made = production?.days.flatMap((day) => day.made.map(({ productId }) => productId)) ?? [];
+    return { summary, flavours: flavoursOf(summary, catalog, made), production };
   } catch (error) {
     if (error instanceof ApiUnavailableError) {
       return undefined;
