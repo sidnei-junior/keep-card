@@ -42,6 +42,26 @@ const production: ProductionInsights = {
   days: [],
 };
 
+const stockOf = (quantity: number) => ({ quantity, value: quantity * 300 });
+
+const charted: ProductionInsights = {
+  ...production,
+  days: [
+    { day: "2026-12-01", made: [], stock: stockOf(-5) },
+    {
+      day: "2026-12-02",
+      made: [
+        { productId: "maracuja", quantity: 20, cost: 6000 },
+        { productId: "nutella", quantity: 10, cost: 3000 },
+      ],
+      stock: stockOf(25),
+    },
+    { day: "2026-12-03", made: [], stock: stockOf(25) },
+    { day: "2026-12-04", made: [], stock: stockOf(25) },
+    { day: "2026-12-05", made: [], stock: stockOf(-2) },
+  ],
+};
+
 function renderPanel(change: Partial<SalesSummary> = {}, withProduction?: ProductionInsights) {
   const shown = { ...summary, ...change };
   render(
@@ -137,6 +157,60 @@ describe("SalesPanel", () => {
 
     fireEvent.click(bar);
     expect(screen.getByTestId("day-details")).toBeInTheDocument();
+  });
+
+  it("draws production and stock under the sales with one tooltip per day", () => {
+    renderPanel({}, charted);
+
+    expect(screen.getByRole("heading", { name: "Vendas, produção e estoque por dia" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Produção por dia" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Estoque no fim do dia" })).toBeInTheDocument();
+    const made = screen.getByRole("button", {
+      name: "Produção de 02/12 · quarta: 30 dindins · custo R$ 90,00. Nutella: 10, Maracujá: 20",
+    });
+
+    fireEvent.pointerEnter(made);
+
+    const details = screen.getByTestId("day-details");
+    expect(details).toHaveTextContent("02/12 · quarta");
+    expect(details).toHaveTextContent("Vendido");
+    expect(details).toHaveTextContent("Sem vendas");
+    expect(details).toHaveTextContent("Produzido · 30 dindins · custo R$ 90,00");
+    expect(details).toHaveTextContent("Estoque no fim do dia: 25 dindins · R$ 75,00");
+  });
+
+  it("shows a day from the stock line and flags a negative stock", () => {
+    renderPanel({}, charted);
+
+    fireEvent.pointerEnter(screen.getByTestId("stock-5"));
+
+    const details = screen.getByTestId("day-details");
+    expect(details).toHaveTextContent("05/12 · sábado");
+    expect(details).toHaveTextContent("Vendido · 2 dindins · R$ 10,00");
+    expect(details).toHaveTextContent("Sem produção");
+    expect(screen.getByText(/Estoque no fim do dia: -2 dindins/u)).toHaveClass("text-alert");
+
+    fireEvent.pointerLeave(screen.getByTestId("stock-5").parentElement?.parentElement as HTMLElement);
+    expect(screen.queryByTestId("day-details")).not.toBeInTheDocument();
+  });
+
+  it("shows production in cost and stock at cost in money", () => {
+    renderPanel({}, charted);
+    fireEvent.click(screen.getByRole("button", { name: "R$" }));
+
+    fireEvent.pointerEnter(screen.getByRole("button", { name: /^Produção de 02\/12/u }));
+
+    expect(screen.getByTestId("day-details")).toHaveTextContent("R$ 60,00Maracujá");
+    expect(screen.getByRole("cell", { name: "-R$ 6,00", hidden: true })).toBeInTheDocument();
+  });
+
+  it("adds production and stock to the table", () => {
+    renderPanel({}, charted);
+
+    const made = screen.getByRole("rowheader", { name: "02/12", hidden: true }).closest("tr");
+    expect(made).toHaveTextContent("02/120003025");
+    const sold = screen.getByRole("rowheader", { name: "05/12", hidden: true }).closest("tr");
+    expect(sold).toHaveTextContent("05/122020-2");
   });
 
   it("offers the chart as a table", () => {

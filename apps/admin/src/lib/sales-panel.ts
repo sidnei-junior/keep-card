@@ -2,6 +2,7 @@ import { formatDay, formatPrice } from "./format";
 import { colorSwatches, type ProductColor, unknownSwatch } from "./product-colors";
 import type { Sale, SalesDay, SalesSummary } from "./insights-api";
 import { daysIn, formatMonthName } from "./months";
+import type { ProductionInsights, ProductionInsightsDay, Stock } from "./production-api";
 
 /** What the panel measures: units sold or money. */
 export type Unit = "quantity" | "revenue";
@@ -13,6 +14,13 @@ export type ChartSeries = { key: string; name: string; color: string; productIds
 export type ChartSegment = { key: string; name: string; color: string; value: number };
 
 export type ChartDay = { number: number; segments: ChartSegment[]; total: number; sales?: SalesDay };
+
+export type ProductionChartDay = {
+  number: number;
+  segments: ChartSegment[];
+  total: number;
+  production?: ProductionInsightsDay;
+};
 
 export type WeekdayAverage = { name: string; value: number | undefined };
 
@@ -58,18 +66,23 @@ export function formatTick(value: number, unit: Unit): string {
 }
 
 /**
- * Lists the flavours sold in the month in catalog order, oldest first, so the stacks keep the same order every month.
- * Each flavour wears the color chosen on its product.
+ * Lists the flavours sold or made in the month in catalog order, oldest first, so the stacks keep the same order every
+ * month. Each flavour wears the color chosen on its product.
  */
 export function flavoursOf(
   summary: SalesSummary,
-  catalog: { id: string; createdAt: string; color: ProductColor }[],
+  catalog: { id: string; createdAt: string; color: ProductColor; name?: string }[],
+  madeProductIds: string[] = [],
 ): Flavour[] {
   const ordered = catalog.toSorted((a, b) => a.createdAt.localeCompare(b.createdAt));
   const positions = new Map(ordered.map((product, index) => [product.id, index]));
   const colors = new Map(ordered.map((product) => [product.id, colorSwatches[product.color]]));
   const positionOf = (productId: string) => positions.get(productId) ?? Number.MAX_SAFE_INTEGER;
-  return summary.products
+  const sold = new Set(summary.products.map(({ productId }) => productId));
+  const madeOnly = catalog
+    .filter(({ id, name }) => madeProductIds.includes(id) && !sold.has(id) && name !== undefined)
+    .map(({ id, name = "" }) => ({ productId: id, name }));
+  return [...summary.products, ...madeOnly]
     .toSorted((a, b) => positionOf(a.productId) - positionOf(b.productId))
     .map(({ productId, name }) => ({ productId, name, color: colors.get(productId) ?? unknownSwatch }));
 }
@@ -108,6 +121,48 @@ export function chartDays(summary: SalesSummary, series: ChartSeries[], unit: Un
       .filter((segment) => segment.value > 0);
     return { number, segments, total: sumOf(sales.sales, unit), sales };
   });
+}
+
+/** Every day of the month, so production lines up with the sales above it; money means what the units cost. */
+export function productionChartDays(
+  production: ProductionInsights,
+  series: ChartSeries[],
+  unit: Unit,
+): ProductionChartDay[] {
+  const byNumber = new Map(production.days.map((day) => [Number(day.day.slice(-2)), day]));
+  const valueOf = (made: { quantity: number; cost: number }) => (unit === "revenue" ? made.cost : made.quantity);
+  return Array.from({ length: daysIn(production.month) }, (_, index) => {
+    const number = index + 1;
+    const day = byNumber.get(number);
+    if (!day) {
+      return { number, segments: [], total: 0 };
+    }
+    const segments = series
+      .map(({ key, name, color, productIds }) => ({
+        key,
+        name,
+        color,
+        value: day.made
+          .filter((made) => productIds.includes(made.productId))
+          .reduce((sum, made) => sum + valueOf(made), 0),
+      }))
+      .filter((segment) => segment.value > 0);
+    return { number, segments, total: day.made.reduce((sum, made) => sum + valueOf(made), 0), production: day };
+  });
+}
+
+export function stockValue(stock: Stock, unit: Unit): number {
+  return unit === "revenue" ? stock.value : stock.quantity;
+}
+
+/** Round axis values covering the stock, below zero too when production is missing. */
+export function stockTicks(values: number[], unit: Unit): number[] {
+  const low = Math.min(0, ...values);
+  const high = Math.max(0, ...values);
+  const step = axisTicks(high - low, unit)[1];
+  const first = Math.floor(low / step);
+  const last = Math.max(Math.ceil(high / step), first + 1);
+  return Array.from({ length: last - first + 1 }, (_, index) => (first + index) * step);
 }
 
 /** Round axis values from zero to the first one at or above the highest bar. */
