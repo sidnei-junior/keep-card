@@ -4,10 +4,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.jayway.jsonpath.JsonPath;
 import com.keepcard.TestcontainersConfiguration;
+import com.keepcard.card.application.IssueCard;
+import com.keepcard.card.application.PurchaseRepository;
+import com.keepcard.card.domain.Purchase;
+import com.keepcard.card.domain.PurchaseItem;
 import com.keepcard.catalog.ProductColor;
 import com.keepcard.catalog.application.CreateProduct;
 import com.keepcard.catalog.application.UpdateProduct;
 import com.keepcard.catalog.domain.Product;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
@@ -40,6 +48,12 @@ class ProductionApiTests {
 
     @Autowired
     private UpdateProduct updateProduct;
+
+    @Autowired
+    private IssueCard issueCard;
+
+    @Autowired
+    private PurchaseRepository purchases;
 
     private String adminToken = "";
 
@@ -99,6 +113,36 @@ class ProductionApiTests {
                         {"month": "2025-03", "quantity": 34, "cost": 10000,
                          "days": [{"day": "2025-03-10", "quantity": 24}, {"day": "2025-03-02", "quantity": 10}]}
                         """);
+    }
+
+    @Test
+    void comparesProductionWithSalesAndCarriesTheStock() {
+        var limao = product("Insights Limão", 300);
+        record("2017-12-28", entry(limao, 10));
+        record("2018-01-02", entry(limao, 20));
+        var customerId = issueCard
+                .toNewCustomer("Insights Cliente", null)
+                .owner()
+                .customer()
+                .id();
+        var item = new PurchaseItem(limao.id(), "Insights Limão", 700, 100, 4);
+        purchases.save(Purchase.register(customerId, LocalDate.parse("2018-01-03"), List.of(item), Instant.now()));
+
+        assertThat(mvc.get()
+                        .uri(PRODUCTION + "/insights?month=2018-01")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken))
+                .hasStatusOk()
+                .bodyJson()
+                .isLenientlyEqualTo("""
+                        {"month": "2018-01", "quantity": 20, "cost": 6000, "batches": 1, "soldCost": 1200,
+                         "stock": {"quantity": 26, "value": 7800}}
+                        """)
+                .extractingPath("$.days[1]")
+                .isEqualTo(Map.of(
+                        "day", "2018-01-02",
+                        "made", List.of(Map.of("productId", limao.id().toString(), "quantity", 20, "cost", 6000)),
+                        "stock", Map.of("quantity", 30, "value", 9000)));
+        assertThat(mvc.get().uri(PRODUCTION + "/insights")).hasStatus(HttpStatus.UNAUTHORIZED);
     }
 
     @Test

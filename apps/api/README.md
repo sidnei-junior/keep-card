@@ -96,6 +96,7 @@ Errors use [problem details](https://www.rfc-editor.org/rfc/rfc9457) (`applicati
 | `POST /api/admin/purchases/{id}/cancel` | Admin | Cancel a purchase: it stays in the history as `CANCELLED` and its stamps are reversed; returns `purchase` and `cards`. `409 purchase-cancelled` or `negative-balance` |
 | `GET /api/admin/insights/sales?month=` | Admin | Sales of a month (`2026-12`; default the current one in São Paulo), without cancelled purchases or redemptions: `quantity` and `revenue` (cents), `products` (`productId`, current `name`, `quantity`, `revenue`; most units first), `days` with sales (`day`, `sales` per `productId`) and `previous`, the totals of the month before (`from`, `to`), cut at today's day number while the month is running |
 | `GET /api/admin/production?month=` | Admin | Production of a month (`2026-12`; default the current one in São Paulo): `quantity`, `cost` (cents) and `days` with production, newest first, each with `day`, `quantity`, `cost` and `entries` (`productId`, current `name`, `quantity`, copied `unitCost`, `cost`) by name |
+| `GET /api/admin/production/insights?month=` | Admin | Production compared with sales (`2026-12`; default the current month in São Paulo): `quantity`, `cost` and `batches` (days with production) of the month, `soldCost` (units sold × current `productionCost`), `stock` at the end of the last day (`quantity`, `value` at current cost; negative when production is missing) and `days`, every day up to today, oldest first, each with `made` (`productId`, `quantity`, `cost`) and its end-of-day `stock` |
 | `PUT /api/admin/production/{day}` | Admin | Replace the production of `day` (never future, São Paulo time) with `entries` (`productId`, `quantity` 0–9999, each product once); `0` or a product left out removes it. Products already recorded that day keep their copied unit cost; new ones copy the current `productionCost`. Returns the day. `400 product-not-found` (with `productId`) or `production-date-in-future` |
 | `GET /api/admin/redemptions?customerId=` | Admin | Redemptions made for one customer, or the latest 50 of the store; newest first, cancelled included. Each has `customer`, `productId`, copied `productName`, `cost` (hundredths) and `status` |
 | `GET /api/admin/redemptions/rewards?customerId=` | Admin | Same body as `GET /api/rewards/me` for the account of a linked customer. `404 customer-not-found`, `409 customer-not-linked` |
@@ -122,7 +123,7 @@ src/main/java/com/keepcard/
   identity/             module: users, roles, authentication
   catalog/              module: products, price, stamp value, reward cost, color, production cost
   card/                 module: customers, cards, purchases, stamp ledger, redemptions
-  production/           module: units made per day and product, with their copied cost
+  production/           module: units made per day and product, with their copied cost, and the stock
 src/main/resources/
   application.yml
   db/migration/         Flyway migrations

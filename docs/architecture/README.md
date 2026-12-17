@@ -18,6 +18,7 @@ flowchart LR
   end
   card -- public API --> catalog
   production -- public API --> catalog
+  production -- public API --> card
   card -- public API --> identity
   identity -. events .-> card
   api --> db[(PostgreSQL)]
@@ -92,6 +93,7 @@ What the store makes each day, recorded by the admin.
 - A **production entry** is the units of one product made on a day (at most one per product and day). It keeps a **copy** of the product's `productionCost`, like purchases copy the price, so a later cost change does not rewrite past days.
 - The admin saves a **whole day** at once; editing a day keeps the costs copied before and copies the current cost only for products new to that day.
 - Days are counted in the store's time zone (São Paulo) and cannot be in the future.
+- **Stock** is everything ever made minus everything ever sold, read from `card`'s `SalesLedger`. It is not stored, and it may go **negative**: that tells the admin some production is missing from the log. Stock and the cost of the units sold are valued at each product's **current** `productionCost`.
 
 ## Layers
 
@@ -110,7 +112,7 @@ Use cases receive their dependencies through the constructor, typed by the ports
 
 | Style | When | Example |
 | --- | --- | --- |
-| **Direct call** through the other module's public API | The caller needs an answer | `card` reads a product's price, `stampValue` and `rewardCost` from `catalog` |
+| **Direct call** through the other module's public API | The caller needs an answer | `card` reads a product's price, `stampValue` and `rewardCost` from `catalog`; `production` reads units sold per day from `card` |
 | **Internal event** (Spring application events) | Side effects in another module | `identity` publishes `AccountRegistered`; `card` creates the customer |
 
 Events are published inside the transaction and stored by Spring Modulith's **event publication registry** (outbox), so a listener failure does not lose the event.
