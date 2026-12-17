@@ -42,6 +42,9 @@ class PurchasePersistenceTests {
     @Autowired
     private TransactionTemplate transaction;
 
+    @Autowired
+    private SalesLedger salesLedger;
+
     private static PurchaseItem item(String name, int stampValue, int quantity) {
         return new PurchaseItem(UUID.randomUUID(), name, 300, stampValue, quantity);
     }
@@ -67,6 +70,24 @@ class PurchasePersistenceTests {
 
         assertThat(purchases.findById(newer.id())).contains(edited);
         assertThat(purchases.findById(older.id())).contains(cancelled);
+    }
+
+    @Test
+    void tellsOtherModulesWhatWasSoldPerDayAndProduct() {
+        var customerId = issueCard
+                .toNewCustomer("Vendas Ledger", null)
+                .owner()
+                .customer()
+                .id();
+        var day = LocalDate.parse("2031-03-10");
+        var uva = item("Uva", 70, 2);
+        purchases.save(Purchase.register(customerId, day, List.of(uva), NOW));
+        purchases.save(Purchase.register(customerId, day, List.of(uva), NOW));
+        purchases.save(Purchase.register(customerId, day.plusDays(1), List.of(uva), NOW)
+                .cancel(NOW));
+
+        assertThat(salesLedger.soldBetween(day, day.plusDays(1)))
+                .containsExactly(new SoldUnits(day, uva.productId(), 4));
     }
 
     @Test
