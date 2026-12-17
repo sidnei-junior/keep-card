@@ -1,9 +1,11 @@
 package com.keepcard.production.infra;
 
+import com.keepcard.card.SalesLedger;
 import com.keepcard.catalog.ProductCatalog;
 import com.keepcard.production.application.ListProduction;
 import com.keepcard.production.application.ProductionRepository;
 import com.keepcard.production.application.RecordProduction;
+import com.keepcard.production.application.SummarizeProduction;
 import java.time.Clock;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -20,5 +22,11 @@ public class ProductionConfiguration {
     @Bean
     ListProduction listProduction(ProductionRepository production, ProductCatalog catalog, Clock clock) {
         return new ListProduction(production, catalog, clock);
+    }
+
+    @Bean
+    SummarizeProduction summarizeProduction(
+            ProductionRepository production, SalesLedger sales, ProductCatalog catalog, Clock clock) {
+        return new SummarizeProduction(production, sales, catalog, clock);
     }
 }

@@ -2,6 +2,7 @@ package com.keepcard.production.presentation;
 
 import com.keepcard.production.application.ListProduction;
 import com.keepcard.production.application.RecordProduction;
+import com.keepcard.production.application.SummarizeProduction;
 import jakarta.validation.Valid;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -21,16 +22,20 @@ public class AdminProductionController {
 
     private final RecordProduction recordProduction;
     private final ListProduction listProduction;
+    private final SummarizeProduction summarizeProduction;
 
     /**
      * Creates the controller.
      *
      * @param recordProduction record use case
      * @param listProduction list use case
+     * @param summarizeProduction insights use case
      */
-    public AdminProductionController(RecordProduction recordProduction, ListProduction listProduction) {
+    public AdminProductionController(
+            RecordProduction recordProduction, ListProduction listProduction, SummarizeProduction summarizeProduction) {
         this.recordProduction = recordProduction;
         this.listProduction = listProduction;
+        this.summarizeProduction = summarizeProduction;
     }
 
     /**
@@ -42,6 +47,17 @@ public class AdminProductionController {
     @GetMapping
     public ProductionMonthResponse list(@RequestParam(required = false) @Nullable YearMonth month) {
         return ProductionMonthResponse.from(listProduction.handle(month));
+    }
+
+    /**
+     * Compares a month of production with what was sold.
+     *
+     * @param month the month, such as {@code 2026-12}, or none for the current one
+     * @return totals, stock and every day of the month up to today
+     */
+    @GetMapping("/insights")
+    public ProductionInsightsResponse insights(@RequestParam(required = false) @Nullable YearMonth month) {
+        return ProductionInsightsResponse.from(summarizeProduction.handle(month));
     }
 
     /**

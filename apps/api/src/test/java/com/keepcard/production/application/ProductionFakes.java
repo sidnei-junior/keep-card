@@ -1,5 +1,7 @@
 package com.keepcard.production.application;
 
+import com.keepcard.card.SalesLedger;
+import com.keepcard.card.SoldUnits;
 import com.keepcard.catalog.CatalogProduct;
 import com.keepcard.catalog.ProductCatalog;
 import com.keepcard.catalog.ProductColor;
@@ -74,6 +76,22 @@ final class ProductionFakes {
         @Override
         public List<CatalogProduct> findRewards() {
             return List.of();
+        }
+    }
+
+    static final class InMemorySales implements SalesLedger {
+
+        final List<SoldUnits> sold = new ArrayList<>();
+
+        void sell(String day, UUID productId, long quantity) {
+            sold.add(new SoldUnits(LocalDate.parse(day), productId, quantity));
+        }
+
+        @Override
+        public List<SoldUnits> soldBetween(LocalDate from, LocalDate to) {
+            return sold.stream()
+                    .filter(units -> !units.day().isBefore(from) && !units.day().isAfter(to))
+                    .toList();
         }
     }
 }

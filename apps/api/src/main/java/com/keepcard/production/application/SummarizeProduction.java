@@ -1,0 +1,131 @@
+package com.keepcard.production.application;
+
+import com.keepcard.card.SalesLedger;
+import com.keepcard.card.SoldUnits;
+import com.keepcard.catalog.CatalogProduct;
+import com.keepcard.catalog.ProductCatalog;
+import com.keepcard.production.application.ProductionInsights.Day;
+import com.keepcard.production.application.ProductionInsights.Made;
+import com.keepcard.production.application.ProductionInsights.Stock;
+import com.keepcard.production.domain.ProductionEntry;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
+import org.springframework.transaction.annotation.Transactional;
+
+/** Compares a month of production with what was sold, for the admin panel. */
+public class SummarizeProduction {
+
+    private static final LocalDate BEGINNING = LocalDate.EPOCH;
+
+    private final ProductionRepository production;
+    private final SalesLedger sales;
+    private final ProductCatalog catalog;
+    private final Clock clock;
+
+    /**
+     * Creates the use case.
+     *
+     * @param production production storage
+     * @param sales what the store sold
+     * @param catalog the products' current production costs
+     * @param clock time source
+     */
+    public SummarizeProduction(
+            ProductionRepository production, SalesLedger sales, ProductCatalog catalog, Clock clock) {
+        this.production = production;
+        this.sales = sales;
+        this.catalog = catalog;
+        this.clock = clock;
+    }
+
+    /**
+     * Summarizes one month. The stock counts every day ever recorded, so the first day of a month starts with what
+     * was left from the months before.
+     *
+     * @param requested the month, or {@code null} for the current one in the store's time zone
+     * @return the summary; a month in the future has no days
+     */
+    @Transactional(readOnly = true)
+    public ProductionInsights handle(@Nullable YearMonth requested) {
+        var today = LocalDate.now(clock.withZone(ProductionEntry.STORE_ZONE));
+        var month = requested == null ? YearMonth.from(today) : requested;
+        var first = month.atDay(1);
+        var last = month.atEndOfMonth().isAfter(today) ? today : month.atEndOfMonth();
+        var made = production.findBetween(BEGINNING, last);
+        var sold = sales.soldBetween(BEGINNING, last);
+        var costs = currentCosts(made, sold);
+
+        var stock = new HashMap<UUID, Long>();
+        made.stream().filter(entry -> entry.day().isBefore(first)).forEach(entry -> add(stock, entry));
+        sold.stream().filter(units -> units.day().isBefore(first)).forEach(units -> remove(stock, units));
+
+        var madeByDay = made.stream()
+                .filter(entry -> !entry.day().isBefore(first))
+                .collect(Collectors.groupingBy(ProductionEntry::day));
+        var soldByDay = sold.stream()
+                .filter(units -> !units.day().isBefore(first))
+                .collect(Collectors.groupingBy(SoldUnits::day));
+        var days = new ArrayList<Day>();
+        for (var day = first; !day.isAfter(last); day = day.plusDays(1)) {
+            var dayMade = madeByDay.getOrDefault(day, List.of());
+            dayMade.forEach(entry -> add(stock, entry));
+            soldByDay.getOrDefault(day, List.of()).forEach(units -> remove(stock, units));
+            days.add(new Day(day, lines(dayMade), valued(stock, costs)));
+        }
+
+        var monthMade = madeByDay.values().stream().flatMap(List::stream).toList();
+        var soldCost = soldByDay.values().stream()
+                .flatMap(List::stream)
+                .mapToLong(units -> units.quantity() * costs.getOrDefault(units.productId(), 0))
+                .sum();
+        return new ProductionInsights(
+                month,
+                monthMade.stream().mapToLong(ProductionEntry::quantity).sum(),
+                monthMade.stream().mapToLong(ProductionEntry::cost).sum(),
+                madeByDay.size(),
+                days.isEmpty() ? new Stock(0, 0) : days.getLast().stock(),
+                soldCost,
+                days);
+    }
+
+    private Map<UUID, Integer> currentCosts(List<ProductionEntry> made, List<SoldUnits> sold) {
+        var productIds = new HashSet<UUID>();
+        made.forEach(entry -> productIds.add(entry.productId()));
+        sold.forEach(units -> productIds.add(units.productId()));
+        return catalog.findAllById(productIds).values().stream()
+                .collect(Collectors.toMap(CatalogProduct::id, CatalogProduct::productionCost));
+    }
+
+    private static void add(Map<UUID, Long> stock, ProductionEntry entry) {
+        stock.merge(entry.productId(), (long) entry.quantity(), Long::sum);
+    }
+
+    private static void remove(Map<UUID, Long> stock, SoldUnits units) {
+        stock.merge(units.productId(), -units.quantity(), Long::sum);
+    }
+
+    private static List<Made> lines(List<ProductionEntry> entries) {
+        return entries.stream()
+                .sorted(Comparator.comparing(ProductionEntry::productId))
+                .map(entry -> new Made(entry.productId(), entry.quantity(), entry.cost()))
+                .toList();
+    }
+
+    private static Stock valued(Map<UUID, Long> stock, Map<UUID, Integer> costs) {
+        var quantity = stock.values().stream().mapToLong(Long::longValue).sum();
+        var value = stock.entrySet().stream()
+                .mapToLong(entry -> entry.getValue() * costs.getOrDefault(entry.getKey(), 0))
+                .sum();
+        return new Stock(quantity, value);
+    }
+}
