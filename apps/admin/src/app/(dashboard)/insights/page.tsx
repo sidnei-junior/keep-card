@@ -9,28 +9,45 @@ import { getSalesSummary } from "@/lib/insights-api";
 import { chooseMonth, monthOf } from "@/lib/months";
 import { getProductionInsights } from "@/lib/production-api";
 import { listProducts } from "@/lib/products-api";
-import { chooseUnit, flavoursOf } from "@/lib/sales-panel";
+import { chooseProducts, chooseUnit, flavoursOf } from "@/lib/sales-panel";
 
 export const metadata: Metadata = { title: "Painel · keep·card" };
 
 /** Production is extra: the sales still show when it fails to load. */
-async function loadProduction(month: string) {
+async function loadProduction(month: string, products: string[]) {
   try {
-    return await getProductionInsights(month);
+    return await getProductionInsights(month, products);
   } catch {
     return undefined;
   }
 }
 
-async function loadSales(month: string) {
+/**
+ * With a filter the ranking still needs the whole month, its averages included, so it comes from a second summary
+ * without the filter. The catalog loads first only when the URL names products, to drop ids it does not know.
+ */
+async function loadSales(month: string, requested: string | string[] | undefined) {
   try {
-    const [summary, catalog, production] = await Promise.all([
-      getSalesSummary(month),
-      listProducts(),
-      loadProduction(month),
+    const catalog = requested === undefined ? undefined : await listProducts();
+    const chosen = chooseProducts(
+      requested,
+      (catalog ?? []).map(({ id }) => id),
+    );
+    const [summary, everything, products, production] = await Promise.all([
+      getSalesSummary(month, chosen),
+      chosen.length > 0 ? getSalesSummary(month) : undefined,
+      catalog ?? listProducts(),
+      loadProduction(month, chosen),
     ]);
+    const ranking = everything ?? summary;
     const made = production?.days.flatMap((day) => day.made.map(({ productId }) => productId)) ?? [];
-    return { summary, flavours: flavoursOf(summary, catalog, made), production };
+    const active = products.filter((product) => product.active).map(({ id }) => id);
+    const options = flavoursOf(ranking, products, [...active, ...made, ...chosen]);
+    const flavours =
+      chosen.length > 0
+        ? options.filter(({ productId }) => chosen.includes(productId))
+        : flavoursOf(summary, products, made);
+    return { summary, ranking, options, flavours, chosen, production };
   } catch (error) {
     if (error instanceof ApiUnavailableError) {
       return undefined;
@@ -40,10 +57,10 @@ async function loadSales(month: string) {
 }
 
 async function Sales({ searchParams }: { searchParams: PageProps<"/insights">["searchParams"] }) {
-  const { month, unit } = await searchParams;
+  const { month, unit, products } = await searchParams;
   await connection();
   const currentMonth = monthOf(new Date());
-  const sales = await loadSales(chooseMonth(month, currentMonth));
+  const sales = await loadSales(chooseMonth(month, currentMonth), products);
   if (sales) {
     return <SalesPanel {...sales} currentMonth={currentMonth} initialUnit={chooseUnit(unit)} />;
   }

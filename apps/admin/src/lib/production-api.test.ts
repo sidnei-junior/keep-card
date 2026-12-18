@@ -38,6 +38,17 @@ describe("production API", () => {
     );
   });
 
+  it("asks for the insights of the chosen products only", async () => {
+    const fetchMock = vi.fn(() => Promise.resolve(Response.json({})));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await getProductionInsights("2026-12", ["p-1"]);
+    expect(fetchMock).toHaveBeenCalledWith(
+      "http://localhost:8080/api/admin/production/insights?month=2026-12&products=p-1",
+      expect.anything(),
+    );
+  });
+
   it("replaces a day", async () => {
     const fetchMock = vi.fn(() => Promise.resolve(Response.json(day)));
     vi.stubGlobal("fetch", fetchMock);

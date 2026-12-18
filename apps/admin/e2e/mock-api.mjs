@@ -118,10 +118,16 @@ function cardStates(customerId) {
   }));
 }
 
-function salesOf(month) {
+const chosenProducts = (url) =>
+  new Set((new URL(url, "http://mock").searchParams.get("products") ?? "").split(",").filter(Boolean));
+
+const counts = (chosen, productId) => chosen.size === 0 || chosen.has(productId);
+
+function salesOf(month, chosen = new Set()) {
   const lines = purchases
     .filter((purchase) => purchase.status === "ACTIVE" && purchase.purchasedOn.startsWith(month))
-    .flatMap(({ purchasedOn, items }) => items.map((item) => ({ ...item, day: purchasedOn })));
+    .flatMap(({ purchasedOn, items }) => items.map((item) => ({ ...item, day: purchasedOn })))
+    .filter((line) => counts(chosen, line.productId));
   return {
     lines,
     quantity: lines.reduce((sum, line) => sum + line.quantity, 0),
@@ -140,17 +146,17 @@ function groupSales(lines, key) {
   return [...groups].sort(([a], [b]) => a.localeCompare(b));
 }
 
-function salesSummary(month) {
-  const { lines, quantity, revenue } = salesOf(month);
+function salesSummary(month, chosen) {
+  const { lines, quantity, revenue } = salesOf(month, chosen);
   const before = new Date(`${month}-01T00:00:00Z`);
   before.setUTCDate(0);
   const to = before.toISOString().slice(0, 10);
-  const previous = salesOf(to.slice(0, 7));
+  const previous = salesOf(to.slice(0, 7), chosen);
   return {
     month,
     quantity,
     revenue,
-    products: groupSales(lines, "productId")
+    products: groupSales(salesOf(month).lines, "productId")
       .map(([productId, totals]) => ({ productId, name: products.get(productId).name, ...totals }))
       .sort((a, b) => b.quantity - a.quantity),
     days: groupSales(lines, "day").map(([day]) => ({
@@ -200,7 +206,7 @@ function productionMonth(month) {
   return { month, quantity: sum("quantity"), cost: sum("cost"), days };
 }
 
-function productionInsights(month) {
+function productionInsights(month, chosen) {
   const [year, monthNumber] = month.split("-").map(Number);
   const monthEnd = new Date(Date.UTC(year, monthNumber, 0)).toISOString().slice(0, 10);
   const last = monthEnd < storeToday() ? monthEnd : storeToday();
@@ -208,15 +214,14 @@ function productionInsights(month) {
   const stock = new Map();
   const change = (productId, quantity) => stock.set(productId, (stock.get(productId) ?? 0) + quantity);
   const madeOn = (day) =>
-    [...(production.get(day) ?? new Map())].map(([productId, { quantity, unitCost }]) => ({
-      productId,
-      quantity,
-      cost: quantity * unitCost,
-    }));
+    [...(production.get(day) ?? new Map())]
+      .filter(([productId]) => counts(chosen, productId))
+      .map(([productId, { quantity, unitCost }]) => ({ productId, quantity, cost: quantity * unitCost }));
   const soldOn = (day) =>
     purchases
       .filter((purchase) => purchase.status === "ACTIVE" && purchase.purchasedOn === day)
-      .flatMap(({ items }) => items);
+      .flatMap(({ items }) => items)
+      .filter((item) => counts(chosen, item.productId));
   const valued = () => {
     const entries = [...stock];
     return {
@@ -245,7 +250,7 @@ function productionInsights(month) {
     cost: monthMade.reduce((sum, made) => sum + made.cost, 0),
     batches: days.filter((day) => day.made.length > 0).length,
     stock: days.at(-1)?.stock ?? { quantity: 0, value: 0 },
-    soldCost: salesOf(month).lines.reduce((sum, line) => sum + line.quantity * costOf(line.productId), 0),
+    soldCost: salesOf(month, chosen).lines.reduce((sum, line) => sum + line.quantity * costOf(line.productId), 0),
     days,
   };
 }
@@ -386,7 +391,8 @@ createServer(async (request, response) => {
     );
   }
   if (request.method === "GET" && request.url?.startsWith("/api/admin/insights/sales?")) {
-    return send(response, 200, salesSummary(new URL(request.url, "http://mock").searchParams.get("month")));
+    const month = new URL(request.url, "http://mock").searchParams.get("month");
+    return send(response, 200, salesSummary(month, chosenProducts(request.url)));
   }
   if (request.method === "GET" && request.url?.startsWith("/api/admin/redemptions/rewards?")) {
     const customerId = new URL(request.url, "http://mock").searchParams.get("customerId");
@@ -524,7 +530,7 @@ createServer(async (request, response) => {
   }
   if (request.method === "GET" && request.url?.startsWith("/api/admin/production/insights")) {
     const month = new URL(request.url, "http://mock").searchParams.get("month") ?? storeToday().slice(0, 7);
-    return send(response, 200, productionInsights(month));
+    return send(response, 200, productionInsights(month, chosenProducts(request.url)));
   }
   if (request.method === "GET" && request.url?.startsWith("/api/admin/production")) {
     const month = new URL(request.url, "http://mock").searchParams.get("month") ?? storeToday().slice(0, 7);

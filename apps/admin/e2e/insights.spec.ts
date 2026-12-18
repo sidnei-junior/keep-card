@@ -38,6 +38,38 @@ test.describe("sales panel", () => {
     await expect(page.getByRole("button", { name: "R$", exact: true })).toHaveAttribute("aria-pressed", "true");
   });
 
+  test("admin filters the panel by flavour", async ({ page }) => {
+    await openPanel(page, "?month=2026-11");
+    const filter = page.getByRole("group", { name: "Sabores" });
+    const production = page.getByLabel("Resumo da produção");
+
+    await filter.getByRole("button", { name: "Dindin Uva", exact: true }).click();
+    await expect(page).toHaveURL(/month=2026-11&unit=quantity&products=p-1$/);
+    await expect(filter.getByRole("button", { name: "Dindin Uva", exact: true })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(page.getByLabel("Resumo do mês")).toContainText("8 dindins");
+    await expect(production).toContainText("Dindins produzidos30custo de R$ 54,00 em 1 lote");
+    await expect(production).toContainText("Estoque no fim do mês22 dindinsR$ 39,60 parados");
+    await expect(page.getByRole("rowheader", { name: /^1\. Dindin Uva\s*, no filtro$/u })).toBeVisible();
+
+    await filter.getByRole("button", { name: "Dindin Morango", exact: true }).click();
+    await filter.getByRole("button", { name: "Dindin Uva", exact: true }).click();
+    await expect(page).toHaveURL(/products=p-2$/);
+    await expect(page.getByRole("heading", { name: "Nenhuma venda destes sabores em novembro" })).toBeVisible();
+    await expect(production).toContainText("Dindins produzidos10custo de R$ 15,00 em 1 lote");
+
+    await page.reload();
+    await expect(filter.getByRole("button", { name: "Dindin Morango", exact: true })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await filter.getByRole("button", { name: "Todos" }).click();
+    await expect(page).toHaveURL(/month=2026-11&unit=quantity$/);
+    await expect(production).toContainText("Dindins produzidos40custo de R$ 69,00 em 1 lote");
+  });
+
   test("admin moves between months", async ({ page }) => {
     await openPanel(page, "?month=2026-11");
 
