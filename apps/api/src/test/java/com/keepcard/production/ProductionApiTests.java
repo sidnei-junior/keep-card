@@ -146,6 +146,46 @@ class ProductionApiTests {
     }
 
     @Test
+    void countsOnlyTheChosenProducts() {
+        var manga = product("Filtro Manga", 200);
+        var acai = product("Filtro Açaí", 400);
+        record("2022-03-30", entry(manga, 10) + "," + entry(acai, 50));
+        record("2022-04-02", entry(manga, 6) + "," + entry(acai, 30));
+        var customerId = issueCard
+                .toNewCustomer("Filtro Produção", null)
+                .owner()
+                .customer()
+                .id();
+        var items = List.of(
+                new PurchaseItem(manga.id(), "Filtro Manga", 700, 100, 3),
+                new PurchaseItem(acai.id(), "Filtro Açaí", 900, 100, 20));
+        purchases.save(Purchase.register(customerId, LocalDate.parse("2022-04-05"), items, Instant.now()));
+
+        assertThat(mvc.get()
+                        .uri(PRODUCTION + "/insights?month=2022-04&products=" + manga.id())
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken))
+                .hasStatusOk()
+                .bodyJson()
+                .isLenientlyEqualTo("""
+                        {"month": "2022-04", "quantity": 6, "cost": 1200, "batches": 1, "soldCost": 600,
+                         "stock": {"quantity": 13, "value": 2600}}
+                        """)
+                .extractingPath("$.days[1]")
+                .isEqualTo(Map.of(
+                        "day", "2022-04-02",
+                        "made", List.of(Map.of("productId", manga.id().toString(), "quantity", 6, "cost", 1200)),
+                        "stock", Map.of("quantity", 16, "value", 3200)));
+    }
+
+    @Test
+    void rejectsAMalformedProductId() {
+        assertThat(mvc.get()
+                        .uri(PRODUCTION + "/insights?products=manga")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
     void editingADayKeepsTheCopiedCostAndRemovesZeros() {
         var abacaxi = product("Produção Abacaxi", 200);
         var manga = product("Produção Manga", 200);

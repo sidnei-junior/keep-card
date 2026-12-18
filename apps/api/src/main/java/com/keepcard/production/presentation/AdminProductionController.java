@@ -6,6 +6,8 @@ import com.keepcard.production.application.SummarizeProduction;
 import jakarta.validation.Valid;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.Set;
+import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -53,11 +55,14 @@ public class AdminProductionController {
      * Compares a month of production with what was sold.
      *
      * @param month the month, such as {@code 2026-12}, or none for the current one
+     * @param products ids of the products to count, comma separated; none counts every product
      * @return totals, stock and every day of the month up to today
      */
     @GetMapping("/insights")
-    public ProductionInsightsResponse insights(@RequestParam(required = false) @Nullable YearMonth month) {
-        return ProductionInsightsResponse.from(summarizeProduction.handle(month));
+    public ProductionInsightsResponse insights(
+            @RequestParam(required = false) @Nullable YearMonth month,
+            @RequestParam(defaultValue = "") Set<UUID> products) {
+        return ProductionInsightsResponse.from(summarizeProduction.handle(month, products));
     }
 
     /**

@@ -6,7 +6,8 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Production, stock and the cost of what was sold in a month. Money is in cents.
+ * Production, stock and the cost of what was sold in a month, counting only the chosen products when some were
+ * chosen. Money is in cents.
  *
  * @param month the month
  * @param quantity units made in the month
