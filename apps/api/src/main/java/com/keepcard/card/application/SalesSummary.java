@@ -6,12 +6,12 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Sales of one month, without cancelled purchases.
+ * Sales of one month, without cancelled purchases, counting only the chosen products when some were chosen.
  *
  * @param month the month
- * @param total everything sold in the month
- * @param products sales per product, most units first
- * @param days sales per day and product, oldest first; days without sales are left out
+ * @param total what the chosen products sold in the month
+ * @param products sales of every product, chosen or not, most units first
+ * @param days sales of the chosen products per day and product, oldest first; days without sales are left out
  * @param previous the same period of the month before, to compare with
  */
 public record SalesSummary(
@@ -52,7 +52,7 @@ public record SalesSummary(
      *
      * @param from first day of that month
      * @param to last compared day: the end of the month, or today's day number while the summarized month is running
-     * @param total everything sold in the period
+     * @param total what the chosen products sold in the period
      */
     public record PreviousPeriod(LocalDate from, LocalDate to, Totals total) {}
 }
