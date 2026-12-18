@@ -16,6 +16,7 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -52,7 +53,7 @@ class SummarizeSalesTest {
         purchases.save(buy("2026-12-12", item(nutella, 600, 90)).cancel(CardFakes.NOW));
         buy("2027-01-01", item(nutella, 600, 90));
 
-        var summary = at("2026-12-13T12:00:00Z").handle(DECEMBER);
+        var summary = at("2026-12-13T12:00:00Z").handle(DECEMBER, Set.of());
 
         assertThat(summary.month()).isEqualTo(DECEMBER);
         assertThat(summary.total()).isEqualTo(new Totals(9, 6200));
@@ -65,6 +66,40 @@ class SummarizeSalesTest {
                         new DailySales(LocalDate.parse("2026-12-09"), nutella.id(), 2, 1000),
                         new DailySales(LocalDate.parse("2026-12-12"), nutella.id(), 2, 1200),
                         new DailySales(LocalDate.parse("2026-12-12"), maracuja.id(), 5, 4000));
+    }
+
+    @Test
+    void countsOnlyTheChosenProductsButRanksThemAll() {
+        var unknown = UUID.randomUUID();
+        buy("2026-11-10", item(nutella, 600, 3), item(maracuja, 800, 7));
+        buy("2026-12-09", item(nutella, 600, 2));
+        buy("2026-12-12", item(nutella, 600, 1), item(maracuja, 800, 5));
+
+        var summary = at("2026-12-13T12:00:00Z").handle(DECEMBER, Set.of(nutella.id(), unknown));
+
+        assertThat(summary.total()).isEqualTo(new Totals(3, 1800));
+        assertThat(summary.products())
+                .containsExactly(
+                        new ProductSales(maracuja.id(), "Maracujá", new Totals(5, 4000)),
+                        new ProductSales(nutella.id(), "Nutella", new Totals(3, 1800)));
+        assertThat(summary.days())
+                .containsExactly(
+                        new DailySales(LocalDate.parse("2026-12-09"), nutella.id(), 2, 1200),
+                        new DailySales(LocalDate.parse("2026-12-12"), nutella.id(), 1, 600));
+        assertThat(summary.previous().total()).isEqualTo(new Totals(3, 1800));
+    }
+
+    @Test
+    void anUnknownProductCountsNothing() {
+        buy("2026-11-10", item(nutella, 600, 3));
+        buy("2026-12-09", item(nutella, 600, 2));
+
+        var summary = at("2026-12-13T12:00:00Z").handle(DECEMBER, Set.of(UUID.randomUUID()));
+
+        assertThat(summary.total()).isEqualTo(new Totals(0, 0));
+        assertThat(summary.days()).isEmpty();
+        assertThat(summary.previous().total()).isEqualTo(new Totals(0, 0));
+        assertThat(summary.products()).hasSize(1);
     }
 
     @ParameterizedTest
@@ -82,12 +117,13 @@ class SummarizeSalesTest {
         buy(to.plusDays(1).toString(), item(nutella, 600, 50));
         buy(from.minusDays(1).toString(), item(nutella, 600, 50));
 
-        assertThat(at(now).handle(month).previous()).isEqualTo(new PreviousPeriod(from, to, new Totals(3, 1800)));
+        assertThat(at(now).handle(month, Set.of()).previous())
+                .isEqualTo(new PreviousPeriod(from, to, new Totals(3, 1800)));
     }
 
     @Test
     void usesTheCurrentMonthInSaoPauloByDefault() {
-        var summary = at("2026-12-01T01:00:00Z").handle(null);
+        var summary = at("2026-12-01T01:00:00Z").handle(null, Set.of());
 
         assertThat(summary.month()).isEqualTo(YearMonth.of(2026, 11));
         assertThat(summary.total()).isEqualTo(new Totals(0, 0));

@@ -114,6 +114,41 @@ class SalesSummaryApiTests {
     }
 
     @Test
+    void countsOnlyTheChosenProductsButRanksThemAll() {
+        var customerId = issueCard
+                .toNewCustomer("Cliente Filtro", null)
+                .owner()
+                .customer()
+                .id();
+        var morango = product("Filtro Morango");
+        var coco = product("Filtro Coco");
+        var limao = product("Filtro Limão");
+        buy(customerId, "2018-01-20", item(morango, 500, 1), item(limao, 500, 9));
+        buy(customerId, "2018-02-03", item(morango, 600, 2), item(coco, 700, 1), item(limao, 500, 8));
+
+        assertThat(get(SALES + "?month=2018-02&products=%s,%s".formatted(morango.id(), coco.id())))
+                .hasStatusOk()
+                .bodyJson()
+                .isLenientlyEqualTo("""
+                        {"month": "2018-02", "quantity": 3, "revenue": 1900,
+                         "products": [
+                           {"productId": "%3$s", "quantity": 8},
+                           {"productId": "%1$s", "quantity": 2},
+                           {"productId": "%2$s", "quantity": 1}],
+                         "days": [
+                           {"day": "2018-02-03", "sales": [
+                             {"productId": "%1$s", "quantity": 2, "revenue": 1200},
+                             {"productId": "%2$s", "quantity": 1, "revenue": 700}]}],
+                         "previous": {"quantity": 1, "revenue": 500}}
+                        """.formatted(morango.id(), coco.id(), limao.id()));
+    }
+
+    @Test
+    void rejectsAMalformedProductId() {
+        assertThat(get(SALES + "?products=morango")).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
     void anEmptyMonthHasNoDays() {
         assertThat(get(SALES + "?month=2019-01")).hasStatusOk().bodyJson().isLenientlyEqualTo("""
                         {"month": "2019-01", "quantity": 0, "revenue": 0, "products": [], "days": []}
