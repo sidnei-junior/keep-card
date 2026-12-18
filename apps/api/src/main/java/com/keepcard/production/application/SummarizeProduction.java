@@ -17,7 +17,9 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.springframework.transaction.annotation.Transactional;
@@ -50,19 +52,20 @@ public class SummarizeProduction {
 
     /**
      * Summarizes one month. The stock counts every day ever recorded, so the first day of a month starts with what
-     * was left from the months before.
+     * was left from the months before. Choosing products leaves the others out of every number, the stock included.
      *
      * @param requested the month, or {@code null} for the current one in the store's time zone
+     * @param products the products to count; empty counts every product
      * @return the summary; a month in the future has no days
      */
     @Transactional(readOnly = true)
-    public ProductionInsights handle(@Nullable YearMonth requested) {
+    public ProductionInsights handle(@Nullable YearMonth requested, Set<UUID> products) {
         var today = LocalDate.now(clock.withZone(ProductionEntry.STORE_ZONE));
         var month = requested == null ? YearMonth.from(today) : requested;
         var first = month.atDay(1);
         var last = month.atEndOfMonth().isAfter(today) ? today : month.atEndOfMonth();
-        var made = production.findBetween(BEGINNING, last);
-        var sold = sales.soldBetween(BEGINNING, last);
+        var made = only(production.findBetween(BEGINNING, last), products, ProductionEntry::productId);
+        var sold = only(sales.soldBetween(BEGINNING, last), products, SoldUnits::productId);
         var costs = currentCosts(made, sold);
 
         var stock = new HashMap<UUID, Long>();
@@ -96,6 +99,14 @@ public class SummarizeProduction {
                 days.isEmpty() ? new Stock(0, 0) : days.getLast().stock(),
                 soldCost,
                 days);
+    }
+
+    private static <T> List<T> only(List<T> items, Set<UUID> products, Function<T, UUID> productId) {
+        return products.isEmpty()
+                ? items
+                : items.stream()
+                        .filter(item -> products.contains(productId.apply(item)))
+                        .toList();
     }
 
     private Map<UUID, Integer> currentCosts(List<ProductionEntry> made, List<SoldUnits> sold) {
