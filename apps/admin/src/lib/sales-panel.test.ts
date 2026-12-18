@@ -6,6 +6,7 @@ import {
   axisTicks,
   chartDays,
   chartSeries,
+  chooseProducts,
   chooseUnit,
   compare,
   flavoursOf,
@@ -15,9 +16,11 @@ import {
   formatUnits,
   formatValue,
   hasFewDays,
+  panelHref,
   productionChartDays,
   stockTicks,
   stockValue,
+  toggleProduct,
   weekdayAverages,
 } from "./sales-panel";
 
@@ -219,5 +222,32 @@ describe("formatting", () => {
     { day: "2026-12-13", label: "13/12 · domingo" },
   ])("names the weekday of $day", ({ day, label }) => {
     expect(formatDayWithWeekday(day)).toBe(label);
+  });
+});
+
+describe("product filter", () => {
+  it.each([
+    [undefined, []],
+    ["", []],
+    ["uva,nutella", ["uva", "nutella"]],
+    ["uva,uva,sumiu", ["uva"]],
+    [["uva", "nutella"], []],
+  ])("reads %j from the URL", (requested, expected) => {
+    expect(chooseProducts(requested, ["uva", "nutella"])).toEqual(expected);
+  });
+
+  it.each([
+    [[], "uva", ["uva"]],
+    [["uva"], "nutella", ["uva", "nutella"]],
+    [["uva", "nutella"], "uva", ["nutella"]],
+  ])("toggles %j with %s", (chosen, productId, expected) => {
+    expect(toggleProduct(chosen, productId)).toEqual(expected);
+  });
+
+  it.each([
+    [[], "/insights?month=2026-11&unit=quantity"],
+    [["uva", "nutella"], "/insights?month=2026-11&unit=quantity&products=uva,nutella"],
+  ])("keeps %j in the panel link", (products, expected) => {
+    expect(panelHref("2026-11", "quantity", products)).toBe(expected);
   });
 });

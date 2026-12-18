@@ -1,6 +1,7 @@
 import "server-only";
 
 import { adminFetch, adminGetJson, ApiUnavailableError } from "./admin-api";
+import { queryOf } from "./query";
 
 export type ProductionEntry = { productId: string; name: string; quantity: number; unitCost: number; cost: number };
 
@@ -36,8 +37,8 @@ export function getProduction(month: string): Promise<ProductionMonth> {
   return adminGetJson(`${productionPath}?${new URLSearchParams({ month })}`);
 }
 
-export function getProductionInsights(month: string): Promise<ProductionInsights> {
-  return adminGetJson(`${productionPath}/insights?${new URLSearchParams({ month })}`);
+export function getProductionInsights(month: string, products: string[] = []): Promise<ProductionInsights> {
+  return adminGetJson(`${productionPath}/insights?${queryOf({ month, products })}`);
 }
 
 const problemErrors: Record<string, SaveProductionError> = {

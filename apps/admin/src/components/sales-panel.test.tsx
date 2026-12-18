@@ -1,10 +1,13 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { SalesSummary } from "@/lib/insights-api";
 import type { ProductionInsights } from "@/lib/production-api";
 
 import { SalesPanel } from "./sales-panel";
+
+const push = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
 const summary: SalesSummary = {
   month: "2026-12",
@@ -62,12 +65,20 @@ const charted: ProductionInsights = {
   ],
 };
 
-function renderPanel(change: Partial<SalesSummary> = {}, withProduction?: ProductionInsights) {
+function renderPanel(
+  change: Partial<SalesSummary> = {},
+  withProduction?: ProductionInsights,
+  chosen: string[] = [],
+  ranking: SalesSummary = summary,
+) {
   const shown = { ...summary, ...change };
   render(
     <SalesPanel
       summary={shown}
-      flavours={flavours}
+      ranking={chosen.length > 0 ? ranking : shown}
+      options={flavours}
+      flavours={flavours.filter(({ productId }) => chosen.length === 0 || chosen.includes(productId))}
+      chosen={chosen}
       production={withProduction}
       currentMonth="2026-12"
       initialUnit="quantity"
@@ -85,6 +96,60 @@ function rankedNames(): string[] {
 describe("SalesPanel", () => {
   beforeEach(() => {
     window.history.replaceState(null, "", "/insights");
+    push.mockClear();
+  });
+
+  it("offers every flavour, all of them chosen by default", () => {
+    renderPanel();
+
+    const filter = screen.getByRole("group", { name: "Sabores" });
+    expect(within(filter).getByRole("button", { name: "Todos" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(filter).getByRole("button", { name: "Nutella" })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it.each([
+    [[], "Nutella", "/insights?month=2026-12&unit=quantity&products=nutella"],
+    [["nutella"], "Maracujá", "/insights?month=2026-12&unit=quantity&products=nutella,maracuja"],
+    [["nutella", "maracuja"], "Nutella", "/insights?month=2026-12&unit=quantity&products=maracuja"],
+    [["nutella"], "Todos", "/insights?month=2026-12&unit=quantity"],
+  ])("with %j chosen, pressing %s asks the server for the new choice", (chosen, button, href) => {
+    renderPanel({}, undefined, chosen);
+
+    fireEvent.click(screen.getByRole("button", { name: button }));
+
+    expect(push).toHaveBeenCalledWith(href, { scroll: false });
+  });
+
+  it("keeps the filter when the unit or the month changes", () => {
+    renderPanel({ month: "2026-11" }, undefined, ["nutella"]);
+
+    fireEvent.click(screen.getByRole("button", { name: "R$" }));
+
+    expect(window.location.search).toBe("?month=2026-11&unit=revenue&products=nutella");
+    expect(screen.getByRole("link", { name: "Mês anterior" })).toHaveAttribute(
+      "href",
+      "/insights?month=2026-10&unit=revenue&products=nutella",
+    );
+    expect(screen.getByRole("link", { name: "Próximo mês" })).toHaveAttribute(
+      "href",
+      "/insights?month=2026-12&unit=revenue&products=nutella",
+    );
+  });
+
+  it("ranks every flavour of the month and marks the chosen ones", () => {
+    const filtered = { quantity: 5, revenue: 2200, days: summary.days.slice(0, 1) };
+    renderPanel(filtered, undefined, ["nutella"]);
+
+    expect(rankedNames()).toEqual(["1. Nutella, no filtro", "2. Maracujá"]);
+    expect(screen.getByRole("row", { name: /Maracujá/u })).toHaveClass("text-ink-muted");
+    expect(screen.getByLabelText("Resumo do mês")).toHaveTextContent("5");
+  });
+
+  it("explains a filter without sales", () => {
+    renderPanel({ quantity: 0, revenue: 0, days: [] }, undefined, ["maracuja"]);
+
+    expect(screen.getByRole("heading", { name: "Nenhuma venda destes sabores em dezembro" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Maracujá" })).toHaveAttribute("aria-pressed", "true");
   });
 
   it("sums the month and compares it with the previous period", () => {

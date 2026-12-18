@@ -24,6 +24,17 @@ describe("insights API", () => {
     );
   });
 
+  it("asks for the chosen products only", async () => {
+    const fetchMock = vi.fn(() => Promise.resolve(Response.json({})));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await getSalesSummary("2026-12", ["p-1", "p-2"]);
+    expect(fetchMock).toHaveBeenCalledWith(
+      "http://localhost:8080/api/admin/insights/sales?month=2026-12&products=p-1,p-2",
+      expect.anything(),
+    );
+  });
+
   it("reports failures as an unavailable API", async () => {
     vi.stubGlobal(
       "fetch",

@@ -1,6 +1,7 @@
 import "server-only";
 
 import { adminGetJson } from "./admin-api";
+import { queryOf } from "./query";
 
 export type Sale = { productId: string; quantity: number; revenue: number };
 
@@ -17,6 +18,7 @@ export type SalesSummary = {
   previous: { from: string; to: string; quantity: number; revenue: number };
 };
 
-export function getSalesSummary(month: string): Promise<SalesSummary> {
-  return adminGetJson(`/api/admin/insights/sales?${new URLSearchParams({ month })}`);
+/** Only the chosen products count in the totals, the days and the previous period; the ranking keeps every one. */
+export function getSalesSummary(month: string, products: string[] = []): Promise<SalesSummary> {
+  return adminGetJson(`/api/admin/insights/sales?${queryOf({ month, products })}`);
 }

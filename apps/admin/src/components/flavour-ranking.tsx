@@ -5,16 +5,19 @@ import { type Flavour, formatAverage, formatValue, type Unit } from "@/lib/sales
 const headerClass = "px-1.5 py-2 text-sm font-extrabold text-ink-muted";
 const cellClass = "border-t border-line px-1.5 py-3 text-right tabular-nums";
 
-/** The month's flavours, best sellers first in the chosen unit. */
+/** The month's flavours, best sellers first in the chosen unit; a filter dims the flavours left out. */
 export function FlavourRanking({
   summary,
   flavours,
+  chosen = [],
   unit,
 }: {
   summary: SalesSummary;
   flavours: Flavour[];
+  chosen?: string[];
   unit: Unit;
 }) {
+  const leftOut = (productId: string) => chosen.length > 0 && !chosen.includes(productId);
   const colors = new Map(flavours.map(({ productId, color }) => [productId, color]));
   const ranking = summary.products.toSorted((a, b) => b[unit] - a[unit]);
   const strong = (column: Unit) => (column === unit ? "font-extrabold" : "");
@@ -43,12 +46,13 @@ export function FlavourRanking({
           </thead>
           <tbody>
             {ranking.map(({ productId, name, quantity, revenue }, index) => (
-              <tr key={productId}>
+              <tr key={productId} className={leftOut(productId) ? "text-ink-muted" : ""}>
                 <th scope="row" className="border-t border-line px-1.5 py-3 text-left font-semibold">
                   <span className="flex items-baseline gap-2">
                     <span className={`size-3 shrink-0 rounded-sm ${colors.get(productId)}`} aria-hidden="true" />
                     <span>
                       {index + 1}. {name}
+                      {chosen.includes(productId) ? <span className="sr-only">, no filtro</span> : null}
                     </span>
                   </span>
                 </th>

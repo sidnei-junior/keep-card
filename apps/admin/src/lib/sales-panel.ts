@@ -2,6 +2,7 @@ import { formatDay, formatPrice } from "./format";
 import { colorSwatches, type ProductColor, unknownSwatch } from "./product-colors";
 import type { Sale, SalesDay, SalesSummary } from "./insights-api";
 import { daysIn, formatMonthName } from "./months";
+import { queryOf } from "./query";
 import type { ProductionInsights, ProductionInsightsDay, Stock } from "./production-api";
 
 /** What the panel measures: units sold or money. */
@@ -41,6 +42,21 @@ function weekdayIndex(day: string): number {
 
 export function chooseUnit(requested: string | string[] | undefined): Unit {
   return requested === "revenue" ? "revenue" : "quantity";
+}
+
+/** Product ids from `products=a,b`; only ids the catalog knows, so a stale link never breaks the panel. */
+export function chooseProducts(requested: string | string[] | undefined, known: string[]): string[] {
+  const ids = typeof requested === "string" ? requested.split(",") : [];
+  return [...new Set(ids)].filter((id) => known.includes(id));
+}
+
+/** Choosing a chosen product again takes it out; an empty choice means every product. */
+export function toggleProduct(chosen: string[], productId: string): string[] {
+  return chosen.includes(productId) ? chosen.filter((id) => id !== productId) : [...chosen, productId];
+}
+
+export function panelHref(month: string, unit: Unit, products: string[]): string {
+  return `/insights?${queryOf({ month, unit, products })}`;
 }
 
 /** `2026-12-11` reads as `11/12 · sexta`, so a day of the chart says which weekday it fell on. */
