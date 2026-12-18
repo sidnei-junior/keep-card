@@ -123,20 +123,20 @@ class SalesSummaryApiTests {
         var morango = product("Filtro Morango");
         var coco = product("Filtro Coco");
         var limao = product("Filtro Limão");
-        buy(customerId, "2018-01-20", item(morango, 500, 1), item(limao, 500, 9));
-        buy(customerId, "2018-02-03", item(morango, 600, 2), item(coco, 700, 1), item(limao, 500, 8));
+        buy(customerId, "2021-07-20", item(morango, 500, 1), item(limao, 500, 9));
+        buy(customerId, "2021-08-03", item(morango, 600, 2), item(coco, 700, 1), item(limao, 500, 8));
 
-        assertThat(get(SALES + "?month=2018-02&products=%s,%s".formatted(morango.id(), coco.id())))
+        assertThat(get(SALES + "?month=2021-08&products=%s,%s".formatted(morango.id(), coco.id())))
                 .hasStatusOk()
                 .bodyJson()
                 .isLenientlyEqualTo("""
-                        {"month": "2018-02", "quantity": 3, "revenue": 1900,
+                        {"month": "2021-08", "quantity": 3, "revenue": 1900,
                          "products": [
                            {"productId": "%3$s", "quantity": 8},
                            {"productId": "%1$s", "quantity": 2},
                            {"productId": "%2$s", "quantity": 1}],
                          "days": [
-                           {"day": "2018-02-03", "sales": [
+                           {"day": "2021-08-03", "sales": [
                              {"productId": "%1$s", "quantity": 2, "revenue": 1200},
                              {"productId": "%2$s", "quantity": 1, "revenue": 700}]}],
                          "previous": {"quantity": 1, "revenue": 500}}
