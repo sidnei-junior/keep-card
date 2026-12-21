@@ -11,9 +11,13 @@ export type ProductionMonth = { month: string; quantity: number; cost: number; d
 
 export type Stock = { quantity: number; value: number };
 
+/** Units handed out as rewards and what they cost to make, at the cost copied on each redemption. */
+export type Rewards = { quantity: number; cost: number };
+
 export type ProductionInsightsDay = {
   day: string;
   made: { productId: string; quantity: number; cost: number }[];
+  rewards: Rewards;
   stock: Stock;
 };
 
@@ -24,6 +28,7 @@ export type ProductionInsights = {
   batches: number;
   stock: Stock;
   soldCost: number;
+  rewards: Rewards;
   days: ProductionInsightsDay[];
 };
 

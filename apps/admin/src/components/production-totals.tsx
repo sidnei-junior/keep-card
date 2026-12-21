@@ -7,12 +7,15 @@ import { Total } from "./sales-totals";
 
 type ProductionTotalsProps = { summary: SalesSummary; production: ProductionInsights; running: boolean };
 
-/** Headline numbers of a month's production, under the sales ones. A negative stock means production is missing. */
+/**
+ * Headline numbers of a month's production, under the sales ones. A negative stock means production is missing. A
+ * reward is never free: the store pays what it cost to make, so it lowers the gross profit without counting as a sale.
+ */
 export function ProductionTotals({ summary, production, running }: ProductionTotalsProps) {
-  const { quantity, cost, batches, stock, soldCost } = production;
+  const { quantity, cost, batches, stock, soldCost, rewards } = production;
   const missing = stock.quantity < 0;
   return (
-    <dl aria-label="Resumo da produção" className="grid gap-4 lg:grid-cols-3">
+    <dl aria-label="Resumo da produção" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <Total label="Dindins produzidos" value={formatValue(quantity, "quantity")}>
         {batches === 0
           ? "Nenhuma produção anotada no mês"
@@ -27,8 +30,11 @@ export function ProductionTotals({ summary, production, running }: ProductionTot
           ? "Confira as anotações de produção: está faltando alguma"
           : `${formatPrice(stock.value)} parados, a preço de custo`}
       </Total>
-      <Total label="Lucro bruto" value={formatPrice(summary.revenue - soldCost)}>
-        faturamento − {formatPrice(soldCost)} de custo do vendido
+      <Total label="Brindes" value={formatUnits(rewards.quantity)}>
+        {rewards.quantity === 0 ? "Nenhum brinde resgatado no mês" : `${formatPrice(rewards.cost)} a preço de custo`}
+      </Total>
+      <Total label="Lucro bruto" value={formatPrice(summary.revenue - soldCost - rewards.cost)}>
+        faturamento − {formatPrice(soldCost)} de custo do vendido − {formatPrice(rewards.cost)} de brindes
       </Total>
     </dl>
   );

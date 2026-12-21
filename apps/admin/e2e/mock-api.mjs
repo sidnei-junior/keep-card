@@ -222,6 +222,17 @@ function productionInsights(month, chosen) {
       .filter((purchase) => purchase.status === "ACTIVE" && purchase.purchasedOn === day)
       .flatMap(({ items }) => items)
       .filter((item) => counts(chosen, item.productId));
+  const redeemedOn = (day) =>
+    redemptions.filter(
+      (redemption) =>
+        redemption.status === "ACTIVE" &&
+        redemption.createdAt.slice(0, 10) === day &&
+        counts(chosen, redemption.productId),
+    );
+  const rewardsOf = (redeemed) => ({
+    quantity: redeemed.length,
+    cost: redeemed.reduce((sum, redemption) => sum + redemption.productionCost, 0),
+  });
   const valued = () => {
     const entries = [...stock];
     return {
@@ -229,10 +240,17 @@ function productionInsights(month, chosen) {
       value: entries.reduce((sum, [productId, quantity]) => sum + quantity * costOf(productId), 0),
     };
   };
-  const allDays = [...new Set([...production.keys(), ...purchases.map((purchase) => purchase.purchasedOn)])].sort();
+  const allDays = [
+    ...new Set([
+      ...production.keys(),
+      ...purchases.map((purchase) => purchase.purchasedOn),
+      ...redemptions.map((redemption) => redemption.createdAt.slice(0, 10)),
+    ]),
+  ].sort();
   for (const day of allDays.filter((day) => day < `${month}-01`)) {
     madeOn(day).forEach(({ productId, quantity }) => change(productId, quantity));
     soldOn(day).forEach(({ productId, quantity }) => change(productId, -quantity));
+    redeemedOn(day).forEach(({ productId }) => change(productId, -1));
   }
   const days = [];
   for (let date = new Date(`${month}-01T00:00:00Z`); date.toISOString().slice(0, 10) <= last;) {
@@ -240,7 +258,9 @@ function productionInsights(month, chosen) {
     const made = madeOn(day);
     made.forEach(({ productId, quantity }) => change(productId, quantity));
     soldOn(day).forEach(({ productId, quantity }) => change(productId, -quantity));
-    days.push({ day, made, stock: valued() });
+    const redeemed = redeemedOn(day);
+    redeemed.forEach(({ productId }) => change(productId, -1));
+    days.push({ day, made, rewards: rewardsOf(redeemed), stock: valued() });
     date.setUTCDate(date.getUTCDate() + 1);
   }
   const monthMade = days.flatMap((day) => day.made);
@@ -251,6 +271,10 @@ function productionInsights(month, chosen) {
     batches: days.filter((day) => day.made.length > 0).length,
     stock: days.at(-1)?.stock ?? { quantity: 0, value: 0 },
     soldCost: salesOf(month, chosen).lines.reduce((sum, line) => sum + line.quantity * costOf(line.productId), 0),
+    rewards: {
+      quantity: days.reduce((sum, day) => sum + day.rewards.quantity, 0),
+      cost: days.reduce((sum, day) => sum + day.rewards.cost, 0),
+    },
     days,
   };
 }
@@ -441,6 +465,7 @@ createServer(async (request, response) => {
       productId,
       productName: product.name,
       cost: product.rewardCost,
+      productionCost: product.productionCost,
       status: "ACTIVE",
       createdAt: now,
       updatedAt: now,
