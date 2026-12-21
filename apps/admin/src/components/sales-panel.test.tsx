@@ -61,9 +61,9 @@ const charted: ProductionInsights = {
       rewards: { quantity: 0, cost: 0 },
       stock: stockOf(25),
     },
-    { day: "2026-12-03", made: [], rewards: { quantity: 0, cost: 0 }, stock: stockOf(25) },
+    { day: "2026-12-03", made: [], rewards: { quantity: 2, cost: 600 }, stock: stockOf(25) },
     { day: "2026-12-04", made: [], rewards: { quantity: 0, cost: 0 }, stock: stockOf(25) },
-    { day: "2026-12-05", made: [], rewards: { quantity: 0, cost: 0 }, stock: stockOf(-2) },
+    { day: "2026-12-05", made: [], rewards: { quantity: 1, cost: 250 }, stock: stockOf(-2) },
   ],
 };
 
@@ -271,13 +271,45 @@ describe("SalesPanel", () => {
     expect(screen.getByRole("cell", { name: "-R$ 6,00", hidden: true })).toBeInTheDocument();
   });
 
+  it("stacks the rewards over the sales in units and gives their cost in the tooltip", () => {
+    renderPanel({}, charted);
+
+    expect(screen.getByRole("list", { name: "Sabores" })).toHaveTextContent("Brindes");
+    const onlyRewards = screen.getByRole("button", {
+      name: "03/12 · quinta: sem vendas + 2 dindins de brinde. Brindes: 2",
+    });
+    expect(
+      screen.getByRole("button", {
+        name: "05/12 · sábado: 2 dindins · R$ 10,00 + 1 dindin de brinde. Nutella: 2, Brindes: 1",
+      }),
+    ).toBeInTheDocument();
+
+    fireEvent.pointerEnter(onlyRewards);
+
+    const details = screen.getByTestId("day-details");
+    expect(details).toHaveTextContent("Sem vendas");
+    expect(details).toHaveTextContent("Brindes · 2 dindins · custo R$ 6,00");
+  });
+
+  it("leaves the rewards out of the bars of money", () => {
+    renderPanel({}, charted);
+    fireEvent.click(screen.getByRole("button", { name: "R$" }));
+
+    expect(screen.queryByRole("button", { name: /^03\/12 · quinta/u })).not.toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "Sabores" })).not.toHaveTextContent("Brindes");
+    const rewarded = screen.getByRole("rowheader", { name: "03/12", hidden: true }).closest("tr");
+    expect(rewarded).toHaveTextContent("R$ 6,00");
+  });
+
   it("adds production and stock to the table", () => {
     renderPanel({}, charted);
 
     const made = screen.getByRole("rowheader", { name: "02/12", hidden: true }).closest("tr");
-    expect(made).toHaveTextContent("02/120003025");
+    expect(made).toHaveTextContent("02/1200003025");
     const sold = screen.getByRole("rowheader", { name: "05/12", hidden: true }).closest("tr");
-    expect(sold).toHaveTextContent("05/122020-2");
+    expect(sold).toHaveTextContent("05/1220210-2");
+    const rewarded = screen.getByRole("rowheader", { name: "03/12", hidden: true }).closest("tr");
+    expect(rewarded).toHaveTextContent("03/120002025");
   });
 
   it("offers the chart as a table", () => {
