@@ -37,6 +37,9 @@ public class RedemptionEntity {
     @Column(nullable = false)
     private int cost;
 
+    @Column(name = "production_cost", nullable = false)
+    private int productionCost;
+
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "redemption_parts", joinColumns = @JoinColumn(name = "redemption_id"))
     @OrderColumn(name = "line")
@@ -62,6 +65,7 @@ public class RedemptionEntity {
         this.productId = redemption.productId();
         this.productName = redemption.productName();
         this.cost = redemption.cost();
+        this.productionCost = redemption.productionCost();
         this.parts = new ArrayList<>(
                 redemption.parts().stream().map(RedemptionPartValue::from).toList());
         this.status = redemption.status();
@@ -91,6 +95,7 @@ public class RedemptionEntity {
                 productId,
                 productName,
                 cost,
+                productionCost,
                 parts.stream().map(RedemptionPartValue::toDomain).toList(),
                 status,
                 createdAt,

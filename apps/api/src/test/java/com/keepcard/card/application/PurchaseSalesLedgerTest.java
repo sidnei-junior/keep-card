@@ -38,6 +38,7 @@ class PurchaseSalesLedgerTest {
                 productId,
                 "Dindin",
                 1000,
+                300,
                 List.of(new Redemption.Balance(customerId, 1000)),
                 Instant.parse(instant));
         redemptions.save(redemption);

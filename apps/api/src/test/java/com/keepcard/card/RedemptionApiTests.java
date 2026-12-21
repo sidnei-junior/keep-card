@@ -105,7 +105,7 @@ class RedemptionApiTests {
                 """.formatted(isabel.accountId(), reward));
 
         assertThat(redeemed).hasStatus(HttpStatus.CREATED).bodyJson().isLenientlyEqualTo("""
-                {"redemption": {"cost": 1000, "status": "ACTIVE", "customer": {"id": "%s"}},
+                {"redemption": {"cost": 1000, "productionCost": 300, "status": "ACTIVE", "customer": {"id": "%s"}},
                  "cards": [{"stamps": 800, "redeemed": 800}, {"stamps": 300, "redeemed": 200}]}
                 """.formatted(
                         isabel.accountId()));
