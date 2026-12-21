@@ -7,6 +7,7 @@ import com.keepcard.production.application.ProductionFakes.InMemoryCatalog;
 import com.keepcard.production.application.ProductionFakes.InMemoryProduction;
 import com.keepcard.production.application.ProductionFakes.InMemorySales;
 import com.keepcard.production.application.ProductionInsights.Made;
+import com.keepcard.production.application.ProductionInsights.Rewards;
 import com.keepcard.production.application.ProductionInsights.Stock;
 import com.keepcard.production.domain.ProductionEntry;
 import java.time.Clock;
@@ -147,11 +148,11 @@ class SummarizeProductionTest {
     @Test
     void takesRedeemedUnitsOutOfTheStockWithoutCountingThemAsSold() {
         make("2026-11-20", nutella, 10, 250);
-        sales.redeem("2026-11-25", nutella.id(), 1);
+        sales.redeem("2026-11-25", nutella.id(), 1, 250);
         make("2026-12-02", uva, 5, 200);
         sales.sell("2026-12-02", uva.id(), 1);
-        sales.redeem("2026-12-03", uva.id(), 2);
-        sales.redeem("2026-12-03", nutella.id(), 1);
+        sales.redeem("2026-12-03", uva.id(), 2, 360);
+        sales.redeem("2026-12-03", nutella.id(), 1, 250);
 
         var insights = at("2026-12-03T15:00:00Z").handle(DECEMBER, Set.of());
 
@@ -159,6 +160,25 @@ class SummarizeProductionTest {
         assertThat(insights.days().get(1).stock()).isEqualTo(new Stock(13, 9 * 300 + 4 * 200));
         assertThat(insights.stock()).isEqualTo(new Stock(10, 8 * 300 + 2 * 200));
         assertThat(insights.soldCost()).isEqualTo(200);
+    }
+
+    @Test
+    void reportsTheMonthsRewardsAtTheCostCopiedWhenRedeemed() {
+        make("2026-11-20", nutella, 10, 250);
+        sales.redeem("2026-11-25", nutella.id(), 1, 250);
+        sales.redeem("2026-12-01", nutella.id(), 2, 500);
+        sales.redeem("2026-12-03", uva.id(), 3, 540);
+        catalog.changeCost(nutella.id(), 900);
+
+        var everything = at("2026-12-03T15:00:00Z").handle(DECEMBER, Set.of());
+        var onlyUva = at("2026-12-03T15:00:00Z").handle(DECEMBER, Set.of(uva.id()));
+
+        assertThat(everything.rewards()).isEqualTo(new Rewards(5, 1040));
+        assertThat(everything.days())
+                .extracting(ProductionInsights.Day::rewards)
+                .containsExactly(new Rewards(2, 500), new Rewards(0, 0), new Rewards(3, 540));
+        assertThat(everything.soldCost()).isZero();
+        assertThat(onlyUva.rewards()).isEqualTo(new Rewards(3, 540));
     }
 
     @Test

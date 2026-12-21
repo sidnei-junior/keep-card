@@ -274,7 +274,7 @@ final class CardFakes {
             return byId.values().stream()
                     .filter(Redemption::isActive)
                     .filter(r -> !r.createdAt().isBefore(from) && r.createdAt().isBefore(to))
-                    .map(r -> new RedeemedProduct(r.createdAt(), r.productId()))
+                    .map(r -> new RedeemedProduct(r.createdAt(), r.productId(), r.productionCost()))
                     .toList();
         }
 

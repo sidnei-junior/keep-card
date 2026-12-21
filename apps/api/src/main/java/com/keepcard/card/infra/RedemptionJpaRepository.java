@@ -57,7 +57,7 @@ public interface RedemptionJpaRepository extends JpaRepository<RedemptionEntity,
      * @param to last instant, excluded
      * @return one entry per redemption
      */
-    @Query("select new com.keepcard.card.application.RedeemedProduct(r.createdAt, r.productId)"
+    @Query("select new com.keepcard.card.application.RedeemedProduct(r.createdAt, r.productId, r.productionCost)"
             + " from RedemptionEntity r where r.status = com.keepcard.card.domain.Redemption.Status.ACTIVE"
             + " and r.createdAt >= :from and r.createdAt < :to")
     List<RedeemedProduct> findActiveBetween(Instant from, Instant to);

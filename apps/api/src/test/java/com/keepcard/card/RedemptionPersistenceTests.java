@@ -80,6 +80,6 @@ class RedemptionPersistenceTests {
 
         assertThat(salesLedger.redeemedBetween(day, day.plusDays(1)))
                 .filteredOn(units -> units.productId().equals(reward))
-                .containsExactly(new RedeemedUnits(day, reward, 2));
+                .containsExactly(new RedeemedUnits(day, reward, 2, 600));
     }
 }

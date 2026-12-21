@@ -46,11 +46,16 @@ public class PurchaseSalesLedger implements SalesLedger {
                 .collect(Collectors.groupingBy(
                         product -> new Key(
                                 LocalDate.ofInstant(product.redeemedAt(), Purchase.STORE_ZONE), product.productId()),
-                        Collectors.counting()))
+                        Collectors.toList()))
                 .entrySet()
                 .stream()
-                .map(entry ->
-                        new RedeemedUnits(entry.getKey().day(), entry.getKey().productId(), entry.getValue()))
+                .map(entry -> new RedeemedUnits(
+                        entry.getKey().day(),
+                        entry.getKey().productId(),
+                        entry.getValue().size(),
+                        entry.getValue().stream()
+                                .mapToLong(RedeemedProduct::productionCost)
+                                .sum()))
                 .sorted(Comparator.comparing(RedeemedUnits::day).thenComparing(RedeemedUnits::productId))
                 .toList();
     }

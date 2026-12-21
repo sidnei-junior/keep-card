@@ -75,7 +75,7 @@ class PurchaseSalesLedgerTest {
 
         assertThat(redeemed)
                 .containsExactly(
-                        new RedeemedUnits(LocalDate.parse("2026-12-01"), UVA, 2),
-                        new RedeemedUnits(LocalDate.parse("2026-12-03"), NUTELLA, 1));
+                        new RedeemedUnits(LocalDate.parse("2026-12-01"), UVA, 2, 600),
+                        new RedeemedUnits(LocalDate.parse("2026-12-03"), NUTELLA, 1, 300));
     }
 }

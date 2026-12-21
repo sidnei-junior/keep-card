@@ -135,12 +135,13 @@ class ProductionApiTests {
                 .bodyJson()
                 .isLenientlyEqualTo("""
                         {"month": "2018-01", "quantity": 20, "cost": 6000, "batches": 1, "soldCost": 1200,
-                         "stock": {"quantity": 26, "value": 7800}}
+                         "rewards": {"quantity": 0, "cost": 0}, "stock": {"quantity": 26, "value": 7800}}
                         """)
                 .extractingPath("$.days[1]")
                 .isEqualTo(Map.of(
                         "day", "2018-01-02",
                         "made", List.of(Map.of("productId", limao.id().toString(), "quantity", 20, "cost", 6000)),
+                        "rewards", Map.of("quantity", 0, "cost", 0),
                         "stock", Map.of("quantity", 30, "value", 9000)));
         assertThat(mvc.get().uri(PRODUCTION + "/insights")).hasStatus(HttpStatus.UNAUTHORIZED);
     }
@@ -168,12 +169,13 @@ class ProductionApiTests {
                 .bodyJson()
                 .isLenientlyEqualTo("""
                         {"month": "2022-04", "quantity": 6, "cost": 1200, "batches": 1, "soldCost": 600,
-                         "stock": {"quantity": 13, "value": 2600}}
+                         "rewards": {"quantity": 0, "cost": 0}, "stock": {"quantity": 13, "value": 2600}}
                         """)
                 .extractingPath("$.days[1]")
                 .isEqualTo(Map.of(
                         "day", "2022-04-02",
                         "made", List.of(Map.of("productId", manga.id().toString(), "quantity", 6, "cost", 1200)),
+                        "rewards", Map.of("quantity", 0, "cost", 0),
                         "stock", Map.of("quantity", 16, "value", 3200)));
     }
 

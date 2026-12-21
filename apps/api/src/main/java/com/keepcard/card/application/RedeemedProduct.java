@@ -8,5 +8,6 @@ import java.util.UUID;
  *
  * @param redeemedAt when it was redeemed
  * @param productId the reward product
+ * @param productionCost what it cost to make, in cents, copied when redeemed
  */
-public record RedeemedProduct(Instant redeemedAt, UUID productId) {}
+public record RedeemedProduct(Instant redeemedAt, UUID productId, int productionCost) {}
