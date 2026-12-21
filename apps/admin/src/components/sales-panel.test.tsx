@@ -40,6 +40,7 @@ const production: ProductionInsights = {
   quantity: 30,
   cost: 9000,
   batches: 1,
+  rewards: { quantity: 0, cost: 0 },
   stock: { quantity: 21, value: 6300 },
   soldCost: 2700,
   days: [],
@@ -50,18 +51,19 @@ const stockOf = (quantity: number) => ({ quantity, value: quantity * 300 });
 const charted: ProductionInsights = {
   ...production,
   days: [
-    { day: "2026-12-01", made: [], stock: stockOf(-5) },
+    { day: "2026-12-01", made: [], rewards: { quantity: 0, cost: 0 }, stock: stockOf(-5) },
     {
       day: "2026-12-02",
       made: [
         { productId: "maracuja", quantity: 20, cost: 6000 },
         { productId: "nutella", quantity: 10, cost: 3000 },
       ],
+      rewards: { quantity: 0, cost: 0 },
       stock: stockOf(25),
     },
-    { day: "2026-12-03", made: [], stock: stockOf(25) },
-    { day: "2026-12-04", made: [], stock: stockOf(25) },
-    { day: "2026-12-05", made: [], stock: stockOf(-2) },
+    { day: "2026-12-03", made: [], rewards: { quantity: 0, cost: 0 }, stock: stockOf(25) },
+    { day: "2026-12-04", made: [], rewards: { quantity: 0, cost: 0 }, stock: stockOf(25) },
+    { day: "2026-12-05", made: [], rewards: { quantity: 0, cost: 0 }, stock: stockOf(-2) },
   ],
 };
 

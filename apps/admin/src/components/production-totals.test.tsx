@@ -15,6 +15,7 @@ const production: ProductionInsights = {
   batches: 2,
   stock: { quantity: 41, value: 12_300 },
   soldCost: 5700,
+  rewards: { quantity: 4, cost: 1200 },
   days: [],
 };
 
@@ -24,12 +25,15 @@ function renderTotals(change: Partial<ProductionInsights> = {}, running = true) 
 }
 
 describe("ProductionTotals", () => {
-  it("shows what was made, the stock and the gross profit", () => {
+  it("shows what was made, the stock, the rewards and the gross profit after them", () => {
     const totals = renderTotals();
 
     expect(totals).toHaveTextContent("Dindins produzidos60custo de R$ 180,00 em 2 lotes");
     expect(totals).toHaveTextContent("Estoque agora41 dindinsR$ 123,00 parados, a preço de custo");
-    expect(totals).toHaveTextContent("Lucro brutoR$ 46,00faturamento − R$ 57,00 de custo do vendido");
+    expect(totals).toHaveTextContent("Brindes4 dindinsR$ 12,00 a preço de custo");
+    expect(totals).toHaveTextContent(
+      "Lucro brutoR$ 34,00faturamento − R$ 57,00 de custo do vendido − R$ 12,00 de brindes",
+    );
   });
 
   it.each([
@@ -37,6 +41,12 @@ describe("ProductionTotals", () => {
     { batches: 1, text: "em 1 lote" },
   ])("describes $batches batches", ({ batches, text }) => {
     expect(renderTotals({ batches })).toHaveTextContent(text);
+  });
+
+  it("says when no reward was redeemed", () => {
+    expect(renderTotals({ rewards: { quantity: 0, cost: 0 } })).toHaveTextContent(
+      "Brindes0 dindinsNenhum brinde resgatado no mês",
+    );
   });
 
   it("names the stock of a past month by its end", () => {

@@ -109,16 +109,18 @@ describe("productionChartDays", () => {
     quantity: 30,
     cost: 9000,
     batches: 1,
+    rewards: { quantity: 0, cost: 0 },
     stock: { quantity: 25, value: 7500 },
     soldCost: 0,
     days: [
-      { day: "2026-12-01", made: [], stock: { quantity: 0, value: 0 } },
+      { day: "2026-12-01", made: [], rewards: { quantity: 0, cost: 0 }, stock: { quantity: 0, value: 0 } },
       {
         day: "2026-12-02",
         made: [
           { productId: "maracuja", quantity: 20, cost: 6000 },
           { productId: "nutella", quantity: 10, cost: 3000 },
         ],
+        rewards: { quantity: 0, cost: 0 },
         stock: { quantity: 25, value: 7500 },
       },
     ],
