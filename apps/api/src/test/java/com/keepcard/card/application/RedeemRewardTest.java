@@ -66,6 +66,7 @@ class RedeemRewardTest {
     void paysWithTheOldestCardsOfEveryCustomerOfTheAccount() {
         var outcome = redeemReward.handle(own.id(), picole.id());
 
+        assertThat(outcome.redemption().redemption().productionCost()).isEqualTo(picole.productionCost());
         assertThat(outcome.redemption().redemption().parts())
                 .extracting(part -> part.customerId().equals(counter.id()) ? "counter" : "own", part -> part.amount())
                 .containsExactly(tuple("counter", 800), tuple("own", 250));
@@ -88,6 +89,7 @@ class RedeemRewardTest {
         var cancelled = cancelRedemption.handle(id);
 
         assertThat(cancelled.redemption().redemption().isActive()).isFalse();
+        assertThat(cancelled.redemption().redemption().productionCost()).isEqualTo(picole.productionCost());
         assertThat(cancelled.cards()).extracting(CardStamps::redeemed).containsOnly(0);
         assertThat(listRewards.forAccount(accountId).available()).isEqualTo(1100);
         assertThatThrownBy(() -> cancelRedemption.handle(id)).isInstanceOf(RedemptionCancelledException.class);

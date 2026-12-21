@@ -17,6 +17,7 @@ import java.util.UUID;
  * @param productId the reward product
  * @param productName the product's name when redeemed
  * @param cost stamps paid, in hundredths
+ * @param productionCost what the reward cost the store to make, in cents
  * @param status whether it still counts
  * @param createdAt when it was redeemed
  * @param updatedAt last change
@@ -27,6 +28,7 @@ public record RedemptionResponse(
         UUID productId,
         String productName,
         int cost,
+        int productionCost,
         Redemption.Status status,
         Instant createdAt,
         Instant updatedAt) {
@@ -53,6 +55,7 @@ public record RedemptionResponse(
                 redemption.productId(),
                 redemption.productName(),
                 redemption.cost(),
+                redemption.productionCost(),
                 redemption.status(),
                 redemption.createdAt(),
                 redemption.updatedAt());

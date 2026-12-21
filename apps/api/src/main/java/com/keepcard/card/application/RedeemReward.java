@@ -31,7 +31,7 @@ public class RedeemReward {
      * @param customers customer storage
      * @param redemptions redemption storage
      * @param accountStamps reads and locks the account's stamps
-     * @param catalog the catalog module's public API, for the reward cost
+     * @param catalog the catalog module's public API, for the reward and production costs
      * @param accounts identity's account directory, for the customer's email
      * @param clock time source
      */
@@ -72,6 +72,7 @@ public class RedeemReward {
                 productId,
                 reward.name(),
                 Objects.requireNonNull(reward.rewardCost(), "rewardCost"),
+                reward.productionCost(),
                 stamps.balances(),
                 clock.instant());
         redemptions.save(redemption);

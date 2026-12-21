@@ -42,8 +42,8 @@ class RedemptionPersistenceTests {
         var ana = newCustomer("Resgate Ana");
         var bia = newCustomer("Resgate Bia");
         var balances = List.of(new Redemption.Balance(ana, 1000), new Redemption.Balance(bia, 900));
-        var older = Redemption.redeem(ana, UUID.randomUUID(), "Picolé", 1250, balances, NOW);
-        var newer = Redemption.redeem(ana, UUID.randomUUID(), "Pote", 300, balances, NOW.plusSeconds(1));
+        var older = Redemption.redeem(ana, UUID.randomUUID(), "Picolé", 1250, 300, balances, NOW);
+        var newer = Redemption.redeem(ana, UUID.randomUUID(), "Pote", 300, 300, balances, NOW.plusSeconds(1));
         redemptions.save(older);
         redemptions.save(newer);
 
@@ -73,9 +73,9 @@ class RedemptionPersistenceTests {
         var day = LocalDate.parse("2031-04-10");
         var lateNight = Instant.parse("2031-04-11T02:30:00Z");
         redemptions.save(
-                Redemption.redeem(ana, reward, "Picolé", 100, balances, Instant.parse("2031-04-10T15:00:00Z")));
-        redemptions.save(Redemption.redeem(ana, reward, "Picolé", 100, balances, lateNight));
-        redemptions.save(Redemption.redeem(ana, reward, "Picolé", 100, balances, lateNight.plusSeconds(3600))
+                Redemption.redeem(ana, reward, "Picolé", 100, 300, balances, Instant.parse("2031-04-10T15:00:00Z")));
+        redemptions.save(Redemption.redeem(ana, reward, "Picolé", 100, 300, balances, lateNight));
+        redemptions.save(Redemption.redeem(ana, reward, "Picolé", 100, 300, balances, lateNight.plusSeconds(3600))
                 .cancel(lateNight));
 
         assertThat(salesLedger.redeemedBetween(day, day.plusDays(1)))

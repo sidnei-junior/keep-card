@@ -22,6 +22,7 @@ class RedemptionTest {
                 UUID.randomUUID(),
                 "Picolé",
                 cost,
+                300,
                 List.of(new Redemption.Balance(OLDEST, oldest), new Redemption.Balance(NEWEST, newest)),
                 NOW);
     }
@@ -68,6 +69,22 @@ class RedemptionTest {
     }
 
     @Test
+    void refusesANegativeProductionCost() {
+        assertThatThrownBy(() -> new Redemption(
+                        UUID.randomUUID(),
+                        OLDEST,
+                        UUID.randomUUID(),
+                        "Picolé",
+                        500,
+                        -1,
+                        List.of(new Redemption.Part(OLDEST, 500)),
+                        Redemption.Status.ACTIVE,
+                        NOW,
+                        NOW))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void partsMustAddUpToTheCost() {
         assertThatThrownBy(() -> new Redemption(
                         UUID.randomUUID(),
@@ -75,6 +92,7 @@ class RedemptionTest {
                         UUID.randomUUID(),
                         "Picolé",
                         500,
+                        300,
                         List.of(new Redemption.Part(OLDEST, 400)),
                         Redemption.Status.ACTIVE,
                         NOW,

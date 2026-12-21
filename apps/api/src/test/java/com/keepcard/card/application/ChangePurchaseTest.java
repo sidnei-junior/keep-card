@@ -144,6 +144,7 @@ class ChangePurchaseTest {
                 UUID.randomUUID(),
                 "Picolé",
                 400,
+                300,
                 List.of(new Redemption.Balance(bia.id(), 500)),
                 CardFakes.NOW));
 

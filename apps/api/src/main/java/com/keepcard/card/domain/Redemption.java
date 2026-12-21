@@ -17,6 +17,7 @@ import java.util.UUID;
  * @param productId the reward product
  * @param productName the product's name when redeemed
  * @param cost stamps paid, in hundredths
+ * @param productionCost what the reward cost the store to make, in cents, copied from the product when redeemed
  * @param parts stamps taken from each customer, adding up to the cost
  * @param status whether it still counts
  * @param createdAt when it was redeemed
@@ -28,6 +29,7 @@ public record Redemption(
         UUID productId,
         String productName,
         int cost,
+        int productionCost,
         List<Part> parts,
         Status status,
         Instant createdAt,
@@ -79,6 +81,9 @@ public record Redemption(
         if (cost <= 0) {
             throw new IllegalArgumentException("A reward costs stamps");
         }
+        if (productionCost < 0) {
+            throw new IllegalArgumentException("A production cost cannot be negative");
+        }
         if (parts.stream().mapToInt(Part::amount).sum() != cost) {
             throw new IllegalArgumentException("The parts must add up to the cost");
         }
@@ -97,13 +102,20 @@ public record Redemption(
      * @param productId the reward product
      * @param productName the product's current name
      * @param cost stamps needed, in hundredths
+     * @param productionCost the product's current production cost, in cents
      * @param balances what each customer of the account can spend, oldest cards first
      * @param now redemption time
      * @return the active redemption
      * @throws InsufficientStampsException when the balances do not cover the cost
      */
     public static Redemption redeem(
-            UUID customerId, UUID productId, String productName, int cost, List<Balance> balances, Instant now) {
+            UUID customerId,
+            UUID productId,
+            String productName,
+            int cost,
+            int productionCost,
+            List<Balance> balances,
+            Instant now) {
         var available = balances.stream()
                 .mapToInt(balance -> Math.max(balance.available(), 0))
                 .sum();
@@ -120,7 +132,16 @@ public record Redemption(
             }
         }
         return new Redemption(
-                UUID.randomUUID(), customerId, productId, productName, cost, parts, Status.ACTIVE, now, now);
+                UUID.randomUUID(),
+                customerId,
+                productId,
+                productName,
+                cost,
+                productionCost,
+                parts,
+                Status.ACTIVE,
+                now,
+                now);
     }
 
     /**
@@ -134,7 +155,8 @@ public record Redemption(
         if (!isActive()) {
             throw new IllegalStateException("Redemption " + id + " is cancelled");
         }
-        return new Redemption(id, customerId, productId, productName, cost, parts, Status.CANCELLED, createdAt, now);
+        return new Redemption(
+                id, customerId, productId, productName, cost, productionCost, parts, Status.CANCELLED, createdAt, now);
     }
 
     /**
