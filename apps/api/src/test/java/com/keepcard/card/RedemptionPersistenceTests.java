@@ -7,6 +7,7 @@ import com.keepcard.card.application.IssueCard;
 import com.keepcard.card.application.RedemptionRepository;
 import com.keepcard.card.domain.Redemption;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
@@ -28,6 +29,9 @@ class RedemptionPersistenceTests {
 
     @Autowired
     private RedemptionRepository redemptions;
+
+    @Autowired
+    private SalesLedger salesLedger;
 
     private UUID newCustomer(String name) {
         return issueCard.toNewCustomer(name, null).owner().customer().id();
@@ -59,5 +63,23 @@ class RedemptionPersistenceTests {
                 .containsEntry(ana, 1000)
                 .containsEntry(bia, 250)
                 .hasSize(3);
+    }
+
+    @Test
+    void tellsOtherModulesWhatWasRedeemedPerStoreDayAndProduct() {
+        var ana = newCustomer("Resgate Ledger");
+        var balances = List.of(new Redemption.Balance(ana, 10_000));
+        var reward = UUID.randomUUID();
+        var day = LocalDate.parse("2031-04-10");
+        var lateNight = Instant.parse("2031-04-11T02:30:00Z");
+        redemptions.save(
+                Redemption.redeem(ana, reward, "Picolé", 100, balances, Instant.parse("2031-04-10T15:00:00Z")));
+        redemptions.save(Redemption.redeem(ana, reward, "Picolé", 100, balances, lateNight));
+        redemptions.save(Redemption.redeem(ana, reward, "Picolé", 100, balances, lateNight.plusSeconds(3600))
+                .cancel(lateNight));
+
+        assertThat(salesLedger.redeemedBetween(day, day.plusDays(1)))
+                .filteredOn(units -> units.productId().equals(reward))
+                .containsExactly(new RedeemedUnits(day, reward, 2));
     }
 }

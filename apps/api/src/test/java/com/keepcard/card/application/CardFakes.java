@@ -269,6 +269,15 @@ final class CardFakes {
             return newestFirst(byId.values().stream()).stream().limit(limit).toList();
         }
 
+        @Override
+        public List<RedeemedProduct> findActiveBetween(Instant from, Instant to) {
+            return byId.values().stream()
+                    .filter(Redemption::isActive)
+                    .filter(r -> !r.createdAt().isBefore(from) && r.createdAt().isBefore(to))
+                    .map(r -> new RedeemedProduct(r.createdAt(), r.productId()))
+                    .toList();
+        }
+
         private static List<Redemption> newestFirst(Stream<Redemption> redemptions) {
             return redemptions
                     .sorted(Comparator.comparing(Redemption::createdAt).reversed())

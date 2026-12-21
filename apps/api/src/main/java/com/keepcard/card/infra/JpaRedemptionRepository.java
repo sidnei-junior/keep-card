@@ -1,7 +1,9 @@
 package com.keepcard.card.infra;
 
+import com.keepcard.card.application.RedeemedProduct;
 import com.keepcard.card.application.RedemptionRepository;
 import com.keepcard.card.domain.Redemption;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -67,5 +69,10 @@ public class JpaRedemptionRepository implements RedemptionRepository {
         return jpa.findRecent(Limit.of(limit)).stream()
                 .map(RedemptionEntity::toDomain)
                 .toList();
+    }
+
+    @Override
+    public List<RedeemedProduct> findActiveBetween(Instant from, Instant to) {
+        return jpa.findActiveBetween(from, to);
     }
 }
