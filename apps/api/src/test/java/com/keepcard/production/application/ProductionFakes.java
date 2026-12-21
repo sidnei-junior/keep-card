@@ -89,8 +89,8 @@ final class ProductionFakes {
             sold.add(new SoldUnits(LocalDate.parse(day), productId, quantity));
         }
 
-        void redeem(String day, UUID productId, long quantity) {
-            redeemed.add(new RedeemedUnits(LocalDate.parse(day), productId, quantity));
+        void redeem(String day, UUID productId, long quantity, long cost) {
+            redeemed.add(new RedeemedUnits(LocalDate.parse(day), productId, quantity, cost));
         }
 
         @Override

@@ -7,6 +7,7 @@ import com.keepcard.catalog.CatalogProduct;
 import com.keepcard.catalog.ProductCatalog;
 import com.keepcard.production.application.ProductionInsights.Day;
 import com.keepcard.production.application.ProductionInsights.Made;
+import com.keepcard.production.application.ProductionInsights.Rewards;
 import com.keepcard.production.application.ProductionInsights.Stock;
 import com.keepcard.production.domain.ProductionEntry;
 import java.time.Clock;
@@ -90,8 +91,9 @@ public class SummarizeProduction {
             var dayMade = madeByDay.getOrDefault(day, List.of());
             dayMade.forEach(entry -> add(stock, entry));
             soldByDay.getOrDefault(day, List.of()).forEach(units -> remove(stock, units));
-            redeemedByDay.getOrDefault(day, List.of()).forEach(units -> remove(stock, units));
-            days.add(new Day(day, lines(dayMade), valued(stock, costs)));
+            var dayRedeemed = redeemedByDay.getOrDefault(day, List.of());
+            dayRedeemed.forEach(units -> remove(stock, units));
+            days.add(new Day(day, lines(dayMade), rewards(dayRedeemed), valued(stock, costs)));
         }
 
         var monthMade = madeByDay.values().stream().flatMap(List::stream).toList();
@@ -106,6 +108,7 @@ public class SummarizeProduction {
                 madeByDay.size(),
                 days.isEmpty() ? new Stock(0, 0) : days.getLast().stock(),
                 soldCost,
+                rewards(redeemedByDay.values().stream().flatMap(List::stream).toList()),
                 days);
     }
 
@@ -137,6 +140,12 @@ public class SummarizeProduction {
 
     private static void remove(Map<UUID, Long> stock, RedeemedUnits units) {
         stock.merge(units.productId(), -units.quantity(), Long::sum);
+    }
+
+    private static Rewards rewards(List<RedeemedUnits> redeemed) {
+        return new Rewards(
+                redeemed.stream().mapToLong(RedeemedUnits::quantity).sum(),
+                redeemed.stream().mapToLong(RedeemedUnits::cost).sum());
     }
 
     private static List<Made> lines(List<ProductionEntry> entries) {

@@ -9,5 +9,6 @@ import java.util.UUID;
  * @param day the redemption day, in the store's time zone
  * @param productId the catalog product
  * @param quantity units redeemed, cancelled redemptions left out
+ * @param cost what they cost the store to make, in cents, at the production costs copied when redeemed
  */
-public record RedeemedUnits(LocalDate day, UUID productId, long quantity) {}
+public record RedeemedUnits(LocalDate day, UUID productId, long quantity, long cost) {}
