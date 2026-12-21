@@ -145,6 +145,23 @@ class SummarizeProductionTest {
     }
 
     @Test
+    void takesRedeemedUnitsOutOfTheStockWithoutCountingThemAsSold() {
+        make("2026-11-20", nutella, 10, 250);
+        sales.redeem("2026-11-25", nutella.id(), 1);
+        make("2026-12-02", uva, 5, 200);
+        sales.sell("2026-12-02", uva.id(), 1);
+        sales.redeem("2026-12-03", uva.id(), 2);
+        sales.redeem("2026-12-03", nutella.id(), 1);
+
+        var insights = at("2026-12-03T15:00:00Z").handle(DECEMBER, Set.of());
+
+        assertThat(insights.days().getFirst().stock()).isEqualTo(new Stock(9, 9 * 300));
+        assertThat(insights.days().get(1).stock()).isEqualTo(new Stock(13, 9 * 300 + 4 * 200));
+        assertThat(insights.stock()).isEqualTo(new Stock(10, 8 * 300 + 2 * 200));
+        assertThat(insights.soldCost()).isEqualTo(200);
+    }
+
+    @Test
     void ignoresProductsNoLongerInTheCatalogWhenValuing() {
         var gone = catalog.add("Coco", 400);
         catalog.byId.remove(gone.id());

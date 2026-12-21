@@ -1,6 +1,7 @@
 package com.keepcard.card.application;
 
 import com.keepcard.card.domain.Redemption;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -56,4 +57,13 @@ public interface RedemptionRepository {
      * @return the redemptions, cancelled ones included
      */
     List<Redemption> findRecent(int limit);
+
+    /**
+     * Lists the units handed out by active redemptions made in a period.
+     *
+     * @param from first instant, included
+     * @param to last instant, excluded
+     * @return one entry per redemption, in no particular order
+     */
+    List<RedeemedProduct> findActiveBetween(Instant from, Instant to);
 }

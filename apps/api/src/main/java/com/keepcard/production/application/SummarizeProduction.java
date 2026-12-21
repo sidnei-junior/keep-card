@@ -1,5 +1,6 @@
 package com.keepcard.production.application;
 
+import com.keepcard.card.RedeemedUnits;
 import com.keepcard.card.SalesLedger;
 import com.keepcard.card.SoldUnits;
 import com.keepcard.catalog.CatalogProduct;
@@ -24,7 +25,7 @@ import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Compares a month of production with what was sold, for the admin panel. */
+/** Compares a month of production with what was sold or handed out as rewards, for the admin panel. */
 public class SummarizeProduction {
 
     private static final LocalDate BEGINNING = LocalDate.EPOCH;
@@ -52,7 +53,8 @@ public class SummarizeProduction {
 
     /**
      * Summarizes one month. The stock counts every day ever recorded, so the first day of a month starts with what
-     * was left from the months before. Choosing products leaves the others out of every number, the stock included.
+     * was left from the months before; units handed out as rewards leave it like sold ones. Choosing products leaves
+     * the others out of every number, the stock included.
      *
      * @param requested the month, or {@code null} for the current one in the store's time zone
      * @param products the products to count; empty counts every product
@@ -66,11 +68,13 @@ public class SummarizeProduction {
         var last = month.atEndOfMonth().isAfter(today) ? today : month.atEndOfMonth();
         var made = only(production.findBetween(BEGINNING, last), products, ProductionEntry::productId);
         var sold = only(sales.soldBetween(BEGINNING, last), products, SoldUnits::productId);
-        var costs = currentCosts(made, sold);
+        var redeemed = only(sales.redeemedBetween(BEGINNING, last), products, RedeemedUnits::productId);
+        var costs = currentCosts(made, sold, redeemed);
 
         var stock = new HashMap<UUID, Long>();
         made.stream().filter(entry -> entry.day().isBefore(first)).forEach(entry -> add(stock, entry));
         sold.stream().filter(units -> units.day().isBefore(first)).forEach(units -> remove(stock, units));
+        redeemed.stream().filter(units -> units.day().isBefore(first)).forEach(units -> remove(stock, units));
 
         var madeByDay = made.stream()
                 .filter(entry -> !entry.day().isBefore(first))
@@ -78,11 +82,15 @@ public class SummarizeProduction {
         var soldByDay = sold.stream()
                 .filter(units -> !units.day().isBefore(first))
                 .collect(Collectors.groupingBy(SoldUnits::day));
+        var redeemedByDay = redeemed.stream()
+                .filter(units -> !units.day().isBefore(first))
+                .collect(Collectors.groupingBy(RedeemedUnits::day));
         var days = new ArrayList<Day>();
         for (var day = first; !day.isAfter(last); day = day.plusDays(1)) {
             var dayMade = madeByDay.getOrDefault(day, List.of());
             dayMade.forEach(entry -> add(stock, entry));
             soldByDay.getOrDefault(day, List.of()).forEach(units -> remove(stock, units));
+            redeemedByDay.getOrDefault(day, List.of()).forEach(units -> remove(stock, units));
             days.add(new Day(day, lines(dayMade), valued(stock, costs)));
         }
 
@@ -109,10 +117,12 @@ public class SummarizeProduction {
                         .toList();
     }
 
-    private Map<UUID, Integer> currentCosts(List<ProductionEntry> made, List<SoldUnits> sold) {
+    private Map<UUID, Integer> currentCosts(
+            List<ProductionEntry> made, List<SoldUnits> sold, List<RedeemedUnits> redeemed) {
         var productIds = new HashSet<UUID>();
         made.forEach(entry -> productIds.add(entry.productId()));
         sold.forEach(units -> productIds.add(units.productId()));
+        redeemed.forEach(units -> productIds.add(units.productId()));
         return catalog.findAllById(productIds).values().stream()
                 .collect(Collectors.toMap(CatalogProduct::id, CatalogProduct::productionCost));
     }
@@ -122,6 +132,10 @@ public class SummarizeProduction {
     }
 
     private static void remove(Map<UUID, Long> stock, SoldUnits units) {
+        stock.merge(units.productId(), -units.quantity(), Long::sum);
+    }
+
+    private static void remove(Map<UUID, Long> stock, RedeemedUnits units) {
         stock.merge(units.productId(), -units.quantity(), Long::sum);
     }
 

@@ -144,8 +144,8 @@ public class CardConfiguration {
     }
 
     @Bean
-    SalesLedger salesLedger(PurchaseRepository purchases) {
-        return new PurchaseSalesLedger(purchases);
+    SalesLedger salesLedger(PurchaseRepository purchases, RedemptionRepository redemptions) {
+        return new PurchaseSalesLedger(purchases, redemptions);
     }
 
     @Bean

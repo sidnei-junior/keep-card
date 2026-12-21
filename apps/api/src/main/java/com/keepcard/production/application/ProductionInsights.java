@@ -26,8 +26,8 @@ public record ProductionInsights(
     }
 
     /**
-     * Units in the freezer: everything made minus everything sold. It goes negative when some production was not
-     * recorded, which is how the admin learns that the log is missing something.
+     * Units in the freezer: everything made minus everything sold or redeemed. It goes negative when some production
+     * was not recorded, which is how the admin learns that the log is missing something.
      *
      * @param quantity units
      * @param value units of each product times its current production cost
