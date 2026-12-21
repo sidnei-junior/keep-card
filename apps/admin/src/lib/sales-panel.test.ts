@@ -18,10 +18,12 @@ import {
   hasFewDays,
   panelHref,
   productionChartDays,
+  rewardsSegment,
   stockTicks,
   stockValue,
   toggleProduct,
   weekdayAverages,
+  withRewards,
 } from "./sales-panel";
 
 const summary: SalesSummary = {
@@ -100,6 +102,30 @@ describe("chartDays", () => {
     expect(days[11].segments.map(({ value }) => value)).toEqual(values);
     expect(days[4].segments.map(({ key }) => key)).toEqual(["nutella"]);
     expect(days[0]).toEqual({ number: 1, segments: [], total: 0 });
+  });
+});
+
+describe("withRewards", () => {
+  const production = {
+    month: "2026-12",
+    days: [
+      { day: "2026-12-01", made: [], rewards: { quantity: 0, cost: 0 }, stock: { quantity: 0, value: 0 } },
+      { day: "2026-12-12", made: [], rewards: { quantity: 3, cost: 900 }, stock: { quantity: 0, value: 0 } },
+    ],
+  } as unknown as ProductionInsights;
+  const days = withRewards(chartDays(summary, chartSeries(flavoursOf(summary, catalog)), "quantity"), production);
+
+  it("puts each day's rewards next to its sales and leaves days without them alone", () => {
+    expect(days[11]).toMatchObject({ total: 7, rewards: { quantity: 3, cost: 900 } });
+    expect(days[0]).toEqual({ number: 1, segments: [], total: 0 });
+  });
+
+  it.each([
+    { unit: "quantity" as const, segment: { key: "rewards", name: "Brindes", color: "bg-ink", value: 3 } },
+    { unit: "revenue" as const, segment: undefined },
+  ])("stacks rewards only when counting units: $unit", ({ unit, segment }) => {
+    expect(rewardsSegment(days[11], unit)).toEqual(segment);
+    expect(rewardsSegment(days[0], unit)).toBeUndefined();
   });
 });
 

@@ -4,7 +4,7 @@ import { type ReactNode, useState } from "react";
 
 import { formatDay, formatPrice } from "@/lib/format";
 import type { SalesDay, SalesSummary } from "@/lib/insights-api";
-import type { ProductionInsights, Stock } from "@/lib/production-api";
+import type { ProductionInsights, Rewards, Stock } from "@/lib/production-api";
 import {
   axisTicks,
   type ChartDay,
@@ -20,9 +20,12 @@ import {
   formatValue,
   type ProductionChartDay,
   productionChartDays,
+  rewardsLegend,
+  rewardsSegment,
   stockTicks,
   stockValue,
   type Unit,
+  withRewards,
 } from "@/lib/sales-panel";
 
 type ChartName = "sales" | "production" | "stock";
@@ -43,6 +46,24 @@ function dayOf(month: string, number: number): string {
 function describeTotals(day: SalesDay): string {
   const { quantity, revenue } = dayTotals(day);
   return `${formatUnits(quantity)} · ${formatPrice(revenue)}`;
+}
+
+function describeRewards({ quantity, cost }: Rewards): string {
+  return `${formatUnits(quantity)} · custo ${formatPrice(cost)}`;
+}
+
+function describeBar(day: ChartDay, label: string): string {
+  const sold = day.sales ? describeTotals(day.sales) : "sem vendas";
+  const rewards = day.rewards ? ` + ${formatUnits(day.rewards.quantity)} de brinde` : "";
+  return `${label}: ${sold}${rewards}`;
+}
+
+/** The bar of a day: its sales, with the rewards on top when it counts units. */
+function barOf(day: ChartDay, unit: Unit): { segments: ChartSegment[]; total: number } {
+  const rewards = rewardsSegment(day, unit);
+  return rewards
+    ? { segments: [...day.segments, rewards], total: day.total + rewards.value }
+    : { segments: day.segments, total: day.total };
 }
 
 function describeMade(day: ProductionChartDay): string {
@@ -106,6 +127,7 @@ function DayDetails({ day, sales, production, withProduction, center, unit }: Da
         <>
           <p className={headingClass}>Vendido{sales.sales ? ` · ${describeTotals(sales.sales)}` : ""}</p>
           {sales.sales ? <Segments segments={sales.segments} unit={unit} /> : <p>Sem vendas</p>}
+          {sales.rewards ? <p className={headingClass}>Brindes · {describeRewards(sales.rewards)}</p> : null}
           <p className={headingClass}>Produzido{production?.total ? ` · ${describeMade(production)}` : ""}</p>
           {production?.total ? <Segments segments={production.segments} unit={unit} /> : <p>Sem produção</p>}
           {stock ? (
@@ -282,7 +304,7 @@ type DailyTableProps = {
 };
 
 function DailyTable({ month, days, made, series, unit }: DailyTableProps) {
-  const rows = days.filter((day) => day.sales || made?.[day.number - 1]?.total);
+  const rows = days.filter((day) => day.sales || day.rewards || made?.[day.number - 1]?.total);
   return (
     <details className="mt-4">
       <summary className="flex min-h-11 cursor-pointer items-center font-bold text-accent hover:text-accent-strong">
@@ -306,6 +328,9 @@ function DailyTable({ month, days, made, series, unit }: DailyTableProps) {
               {made ? (
                 <>
                   <th scope="col" className={`${headerClass} text-right`}>
+                    Brindes
+                  </th>
+                  <th scope="col" className={`${headerClass} text-right`}>
                     Produzido
                   </th>
                   <th scope="col" className={`${headerClass} text-right`}>
@@ -316,7 +341,7 @@ function DailyTable({ month, days, made, series, unit }: DailyTableProps) {
             </tr>
           </thead>
           <tbody>
-            {rows.map(({ number, segments, total }) => {
+            {rows.map(({ number, segments, total, rewards }) => {
               const production = made?.[number - 1];
               return (
                 <tr key={number}>
@@ -331,6 +356,9 @@ function DailyTable({ month, days, made, series, unit }: DailyTableProps) {
                   <td className={`${cellClass} font-extrabold`}>{formatValue(total, unit)}</td>
                   {made ? (
                     <>
+                      <td className={cellClass}>
+                        {formatValue((unit === "revenue" ? rewards?.cost : rewards?.quantity) ?? 0, unit)}
+                      </td>
                       <td className={cellClass}>{formatValue(production?.total ?? 0, unit)}</td>
                       <td className={cellClass}>
                         {production?.production ? formatValue(stockValue(production.production.stock, unit), unit) : ""}
@@ -357,12 +385,18 @@ export function SalesChart({ summary, flavours, production, unit }: SalesChartPr
   const [shown, setShown] = useState<Shown | undefined>();
   const hide = () => setShown(undefined);
   const series = chartSeries(flavours);
-  const days = chartDays(summary, series, unit);
-  const highest = Math.max(...days.map((day) => day.total));
+  const sold = chartDays(summary, series, unit);
+  const days = production ? withRewards(sold, production) : sold;
+  const bars = days.map((day) => barOf(day, unit));
+  const legend = bars.some(({ segments }) => segments.some(({ key }) => key === rewardsLegend.key))
+    ? [...series, rewardsLegend]
+    : series;
+  const highest = Math.max(...bars.map((bar) => bar.total));
+  const bestSold = Math.max(...days.map((day) => day.total));
   const ticks = axisTicks(highest, unit);
   const top = ticks[ticks.length - 1];
   const showAllTotals = unit === "quantity" && summary.days.length <= daysWithAllTotals;
-  const bestDay = days.find((day) => day.total === highest)?.number;
+  const bestDay = days.find((day) => day.total === bestSold)?.number;
 
   const made = production ? productionChartDays(production, series, unit) : undefined;
   const madeHighest = Math.max(0, ...(made ?? []).map((day) => day.total));
@@ -376,7 +410,8 @@ export function SalesChart({ summary, flavours, production, unit }: SalesChartPr
   );
 
   const details = (chart: ChartName) =>
-    shown?.chart === chart && (days[shown.number - 1].sales || made?.[shown.number - 1]?.production) ? (
+    shown?.chart === chart &&
+    (days[shown.number - 1].sales || days[shown.number - 1].rewards || made?.[shown.number - 1]?.production) ? (
       <DayDetails
         day={dayOf(summary.month, shown.number)}
         sales={days[shown.number - 1]}
@@ -399,7 +434,7 @@ export function SalesChart({ summary, flavours, production, unit }: SalesChartPr
           : `${unit === "revenue" ? "Faturamento" : "Dindins vendidos"} por sabor.`}{" "}
         Passe o mouse ou toque num dia para ver os detalhes.
       </p>
-      <Legend series={series} />
+      <Legend series={legend} />
       <Plot
         title={made ? "Vendas por dia" : undefined}
         height="h-72"
@@ -410,12 +445,13 @@ export function SalesChart({ summary, flavours, production, unit }: SalesChartPr
         onHide={hide}
         column={(number) => {
           const day = days[number - 1];
-          return day.sales && day.total > 0 ? (
+          const bar = bars[number - 1];
+          return bar.total > 0 ? (
             <Bar
-              segments={day.segments}
-              total={day.total}
+              segments={bar.segments}
+              total={bar.total}
               top={top}
-              label={`${formatDayWithWeekday(day.sales.day)}: ${describeTotals(day.sales)}`}
+              label={describeBar(day, formatDayWithWeekday(dayOf(summary.month, number)))}
               unit={unit}
               showTotal={showAllTotals || number === bestDay}
               onShow={show("sales", number)}

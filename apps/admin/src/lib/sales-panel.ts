@@ -3,7 +3,7 @@ import { colorSwatches, type ProductColor, unknownSwatch } from "./product-color
 import type { Sale, SalesDay, SalesSummary } from "./insights-api";
 import { daysIn, formatMonthName } from "./months";
 import { queryOf } from "./query";
-import type { ProductionInsights, ProductionInsightsDay, Stock } from "./production-api";
+import type { ProductionInsights, ProductionInsightsDay, Rewards, Stock } from "./production-api";
 
 /** What the panel measures: units sold or money. */
 export type Unit = "quantity" | "revenue";
@@ -14,7 +14,7 @@ export type ChartSeries = { key: string; name: string; color: string; productIds
 
 export type ChartSegment = { key: string; name: string; color: string; value: number };
 
-export type ChartDay = { number: number; segments: ChartSegment[]; total: number; sales?: SalesDay };
+export type ChartDay = { number: number; segments: ChartSegment[]; total: number; sales?: SalesDay; rewards?: Rewards };
 
 export type ProductionChartDay = {
   number: number;
@@ -137,6 +137,29 @@ export function chartDays(summary: SalesSummary, series: ChartSeries[], unit: Un
       .filter((segment) => segment.value > 0);
     return { number, segments, total: sumOf(sales.sales, unit), sales };
   });
+}
+
+/** The rewards handed out on each day, next to its sales; days without rewards stay as they were. */
+export function withRewards(days: ChartDay[], production: ProductionInsights): ChartDay[] {
+  const byNumber = new Map(production.days.map((day) => [Number(day.day.slice(-2)), day.rewards]));
+  return days.map((day) => {
+    const rewards = byNumber.get(day.number);
+    return rewards && rewards.quantity > 0 ? { ...day, rewards } : day;
+  });
+}
+
+export const rewardsLegend: ChartSeries = { key: "rewards", name: "Brindes", color: "bg-ink", productIds: [] };
+
+/**
+ * Rewards stack over the sales in units only: they bring no revenue, so a bar of money leaves them out and the tooltip
+ * gives their cost instead.
+ */
+export function rewardsSegment(day: ChartDay, unit: Unit): ChartSegment | undefined {
+  if (unit !== "quantity" || !day.rewards) {
+    return undefined;
+  }
+  const { key, name, color } = rewardsLegend;
+  return { key, name, color, value: day.rewards.quantity };
 }
 
 /** Every day of the month, so production lines up with the sales above it; money means what the units cost. */
