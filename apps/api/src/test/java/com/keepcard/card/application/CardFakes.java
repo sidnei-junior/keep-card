@@ -176,6 +176,21 @@ final class CardFakes {
         }
 
         @Override
+        public List<Purchase> findUnchecked() {
+            return newestFirst()
+                    .filter(purchase -> purchase.isActive() && purchase.payment() == Purchase.Payment.UNCHECKED)
+                    .toList();
+        }
+
+        @Override
+        public List<Purchase> findRecentPaid(int limit) {
+            return newestFirst()
+                    .filter(purchase -> purchase.isActive() && purchase.payment() == Purchase.Payment.PAID)
+                    .limit(limit)
+                    .toList();
+        }
+
+        @Override
         public List<DailySales> findDailySales(LocalDate from, LocalDate to) {
             var totals = new TreeMap<LocalDate, Map<UUID, DailySales>>();
             for (var purchase : byId.values()) {

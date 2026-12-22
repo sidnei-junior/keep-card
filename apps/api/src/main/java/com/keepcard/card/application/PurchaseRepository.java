@@ -49,6 +49,21 @@ public interface PurchaseRepository {
     List<Purchase> findRecent(int limit);
 
     /**
+     * Lists every active purchase whose payment was not checked yet, however old, newest first.
+     *
+     * @return the unchecked purchases, cancelled ones left out
+     */
+    List<Purchase> findUnchecked();
+
+    /**
+     * Lists the latest active purchases checked as paid, newest first.
+     *
+     * @param limit most results
+     * @return the paid purchases, cancelled ones left out
+     */
+    List<Purchase> findRecentPaid(int limit);
+
+    /**
      * Sums what each product sold on each day, ignoring cancelled purchases.
      *
      * @param from first day

@@ -1,6 +1,7 @@
 package com.keepcard.card.infra;
 
 import com.keepcard.card.application.DailySales;
+import com.keepcard.card.domain.Purchase;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -37,6 +38,18 @@ public interface PurchaseJpaRepository extends JpaRepository<PurchaseEntity, UUI
      */
     @Query("select p from PurchaseEntity p order by p.purchasedOn desc, p.createdAt desc")
     List<PurchaseEntity> findRecent(Limit limit);
+
+    /**
+     * Lists the active purchases with one payment status, newest first.
+     *
+     * @param payment the payment status
+     * @param limit most results
+     * @return the entities
+     */
+    @Query("select p from PurchaseEntity p"
+            + " where p.status = com.keepcard.card.domain.Purchase.Status.ACTIVE and p.payment = :payment"
+            + " order by p.purchasedOn desc, p.createdAt desc")
+    List<PurchaseEntity> findActiveByPayment(Purchase.Payment payment, Limit limit);
 
     /**
      * Sums the active purchases per day and product.
