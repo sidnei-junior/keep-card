@@ -16,6 +16,8 @@ const purchase: Purchase = {
   customer: { id: "c-9", name: "Bia", accountId: null, email: null, phone: null, anonymous: true },
   purchasedOn: "2026-12-01",
   status: "ACTIVE",
+  paymentStatus: "UNCHECKED",
+  paidAt: null,
   items: [{ productId: "p-old", productName: "Dindin Antigo", unitPrice: 250, stampValue: 50, quantity: 2 }],
   total: 500,
   stamps: 100,

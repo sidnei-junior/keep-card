@@ -3,11 +3,11 @@ import { redirect } from "next/navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type * as PurchaseForm from "@/lib/purchase-form";
-import { cancelPurchase, editPurchase } from "@/lib/purchases-api";
+import { cancelPurchase, checkPayment, editPurchase } from "@/lib/purchases-api";
 
-import { cancelPurchaseAction, editPurchaseAction } from "./actions";
+import { cancelPurchaseAction, checkPaymentAction, editPurchaseAction } from "./actions";
 
-vi.mock("@/lib/purchases-api", () => ({ editPurchase: vi.fn(), cancelPurchase: vi.fn() }));
+vi.mock("@/lib/purchases-api", () => ({ editPurchase: vi.fn(), cancelPurchase: vi.fn(), checkPayment: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({
   redirect: vi.fn((path: string) => {
@@ -31,6 +31,8 @@ describe("purchase change actions", () => {
   beforeEach(() => {
     vi.mocked(editPurchase).mockReset();
     vi.mocked(cancelPurchase).mockReset();
+    vi.mocked(checkPayment).mockReset();
+    vi.mocked(redirect).mockClear();
     vi.mocked(revalidatePath).mockReset();
   });
 
@@ -71,6 +73,25 @@ describe("purchase change actions", () => {
 
     await expect(cancelPurchaseAction("u-1")).resolves.toEqual({
       error: "O cliente já usou esses carimbos em um resgate, então a compra não pode mudar assim.",
+    });
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("checks the payment and stays on the purchase", async () => {
+    vi.mocked(checkPayment).mockResolvedValue({ ok: true, purchase: {} as never });
+
+    await expect(checkPaymentAction("u-1", "PAID")).resolves.toEqual({});
+    expect(checkPayment).toHaveBeenCalledWith("u-1", "PAID");
+    expect(revalidatePath).toHaveBeenCalledWith("/purchases");
+    expect(revalidatePath).toHaveBeenCalledWith("/purchases/u-1");
+    expect(redirect).not.toHaveBeenCalled();
+  });
+
+  it("explains why the payment cannot be checked", async () => {
+    vi.mocked(checkPayment).mockResolvedValue({ ok: false, error: "cancelled" });
+
+    await expect(checkPaymentAction("u-1", "UNCHECKED")).resolves.toEqual({
+      error: "Esta compra foi cancelada e não pode mais mudar.",
     });
     expect(revalidatePath).not.toHaveBeenCalled();
   });

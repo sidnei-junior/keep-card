@@ -12,11 +12,15 @@ export type PurchaseItem = {
   quantity: number;
 };
 
+export type PaymentStatus = "UNCHECKED" | "PAID";
+
 export type Purchase = {
   id: string;
   customer: CardOwner;
   purchasedOn: string;
   status: "ACTIVE" | "CANCELLED";
+  paymentStatus: PaymentStatus;
+  paidAt: string | null;
   items: PurchaseItem[];
   total: number;
   stamps: number;
@@ -76,7 +80,10 @@ async function errorOf(response: Response): Promise<PurchaseError> {
   return response.status === 400 ? "invalid" : "unavailable";
 }
 
-async function send(path: string, init: RequestInit): Promise<PurchaseResult> {
+async function request(
+  path: string,
+  init: RequestInit,
+): Promise<{ ok: true; response: Response } | { ok: false; error: PurchaseError }> {
   let response: Response;
   try {
     response = await adminFetch(path, init);
@@ -89,7 +96,12 @@ async function send(path: string, init: RequestInit): Promise<PurchaseResult> {
   if (!response.ok) {
     return { ok: false, error: await errorOf(response) };
   }
-  return { ok: true, outcome: await response.json() };
+  return { ok: true, response };
+}
+
+async function send(path: string, init: RequestInit): Promise<PurchaseResult> {
+  const result = await request(path, init);
+  return result.ok ? { ok: true, outcome: await result.response.json() } : result;
 }
 
 export function registerPurchase(input: PurchaseInput): Promise<PurchaseResult> {
@@ -113,4 +125,12 @@ export function editPurchase(
 
 export function cancelPurchase(id: string): Promise<PurchaseResult> {
   return send(`${purchasesPath}/${encodeURIComponent(id)}/cancel`, { method: "POST" });
+}
+
+export type PaymentResult = { ok: true; purchase: Purchase } | { ok: false; error: PurchaseError };
+
+export async function checkPayment(id: string, payment: PaymentStatus): Promise<PaymentResult> {
+  const action = payment === "PAID" ? "pay" : "unpay";
+  const result = await request(`${purchasesPath}/${encodeURIComponent(id)}/${action}`, { method: "POST" });
+  return result.ok ? { ok: true, purchase: await result.response.json() } : result;
 }

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { EditPurchaseForm } from "@/components/edit-purchase-form";
+import { PaymentCheck } from "@/components/payment-check";
 import { PurchaseTable } from "@/components/purchase-table";
 import { ApiUnavailableError } from "@/lib/admin-api";
 import { formatDay } from "@/lib/format";
@@ -51,16 +52,19 @@ async function EditPurchase({ params }: { params: Promise<{ id: string }> }) {
           </Link>
         </>
       ) : (
-        <EditPurchaseForm
-          purchase={purchase}
-          products={products.map(({ id: productId, name, price, stampValue }) => ({
-            id: productId,
-            name,
-            price,
-            stampValue,
-          }))}
-          today={todayInStore()}
-        />
+        <>
+          <PaymentCheck purchase={purchase} />
+          <EditPurchaseForm
+            purchase={purchase}
+            products={products.map(({ id: productId, name, price, stampValue }) => ({
+              id: productId,
+              name,
+              price,
+              stampValue,
+            }))}
+            today={todayInStore()}
+          />
+        </>
       )}
     </>
   );
