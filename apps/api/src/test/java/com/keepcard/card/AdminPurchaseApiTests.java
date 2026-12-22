@@ -219,6 +219,45 @@ class AdminPurchaseApiTests {
     }
 
     @Test
+    void filtersPurchasesByPayment() throws Exception {
+        var customerId = customer();
+        var uva = product(100, true);
+        String unchecked =
+                JsonPath.read(post(body(customerId, uva, 1)).getResponse().getContentAsString(), "$.purchase.id");
+        String paid = JsonPath.read(post(body(customerId, uva, 2)).getResponse().getContentAsString(), "$.purchase.id");
+        String cancelled =
+                JsonPath.read(post(body(customerId, uva, 3)).getResponse().getContentAsString(), "$.purchase.id");
+        action(paid, "pay");
+        cancel(cancelled);
+        var mine = PURCHASES + "?customerId=" + customerId;
+
+        assertThat(get(mine + "&payment=UNCHECKED"))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$[*].id")
+                .asArray()
+                .containsExactly(unchecked);
+        assertThat(get(mine + "&payment=PAID"))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$[*].id")
+                .asArray()
+                .containsExactly(paid);
+        assertThat(get(mine))
+                .bodyJson()
+                .extractingPath("$[*].id")
+                .asArray()
+                .containsExactlyInAnyOrder(unchecked, paid, cancelled);
+        assertThat(get(PURCHASES + "?payment=UNCHECKED"))
+                .bodyJson()
+                .extractingPath("$[*].id")
+                .asArray()
+                .contains(unchecked)
+                .doesNotContain(paid, cancelled);
+        assertThat(get(PURCHASES + "?payment=LATER")).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
     void registersAPurchaseForANewCustomer() {
         var uva = product(100, true);
 

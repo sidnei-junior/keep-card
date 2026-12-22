@@ -55,7 +55,21 @@ public class JpaPurchaseRepository implements PurchaseRepository {
     }
 
     @Override
+    public List<Purchase> findUnchecked() {
+        return toDomain(jpa.findActiveByPayment(Purchase.Payment.UNCHECKED, Limit.unlimited()));
+    }
+
+    @Override
+    public List<Purchase> findRecentPaid(int limit) {
+        return toDomain(jpa.findActiveByPayment(Purchase.Payment.PAID, Limit.of(limit)));
+    }
+
+    @Override
     public List<DailySales> findDailySales(LocalDate from, LocalDate to) {
         return jpa.findDailySales(from, to);
+    }
+
+    private static List<Purchase> toDomain(List<PurchaseEntity> entities) {
+        return entities.stream().map(PurchaseEntity::toDomain).toList();
     }
 }

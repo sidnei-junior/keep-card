@@ -1,12 +1,17 @@
 package com.keepcard.card.application;
 
+import com.keepcard.card.domain.Purchase;
+import com.keepcard.card.domain.Purchase.Payment;
 import com.keepcard.identity.AccountDirectory;
 import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Lists purchases for the admin: the latest ones of the store or every purchase of one customer. */
+/**
+ * Lists purchases for the admin: the latest ones of the store or every purchase of one customer, optionally only the
+ * active ones with a payment status. Unchecked purchases are all listed, however old, so none is forgotten.
+ */
 public class ListPurchases {
 
     /** Purchases shown when no customer is chosen. */
@@ -30,15 +35,30 @@ public class ListPurchases {
     }
 
     /**
-     * Lists purchases, newest first, cancelled ones included.
+     * Lists purchases, newest first. With a payment status only active purchases come back: every unchecked one, or the
+     * paid ones (the latest {@link #RECENT_LIMIT} of the store, or all of one customer).
      *
-     * @param customerId one customer, or {@code null} for the latest {@link #RECENT_LIMIT} of the store
+     * @param customerId one customer, or {@code null} for the store
+     * @param payment a payment status, or {@code null} for every purchase, cancelled ones included
      * @return the purchases with their buyers
      */
     @Transactional(readOnly = true)
-    public List<PurchaseWithCustomer> handle(@Nullable UUID customerId) {
-        var found = customerId == null ? purchases.findRecent(RECENT_LIMIT) : purchases.findByCustomer(customerId);
-        return PurchaseWithCustomer.of(found, customers, accounts);
+    public List<PurchaseWithCustomer> handle(@Nullable UUID customerId, @Nullable Payment payment) {
+        return PurchaseWithCustomer.of(find(customerId, payment), customers, accounts);
+    }
+
+    private List<Purchase> find(@Nullable UUID customerId, @Nullable Payment payment) {
+        if (customerId != null) {
+            return purchases.findByCustomer(customerId).stream()
+                    .filter(purchase -> payment == null || (purchase.isActive() && purchase.payment() == payment))
+                    .toList();
+        }
+        if (payment == null) {
+            return purchases.findRecent(RECENT_LIMIT);
+        }
+        return payment == Purchase.Payment.UNCHECKED
+                ? purchases.findUnchecked()
+                : purchases.findRecentPaid(RECENT_LIMIT);
     }
 
     /**

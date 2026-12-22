@@ -4,6 +4,7 @@ import com.keepcard.card.application.ChangePurchase;
 import com.keepcard.card.application.CheckPayment;
 import com.keepcard.card.application.ListPurchases;
 import com.keepcard.card.application.RegisterPurchase;
+import com.keepcard.card.domain.Purchase.Payment;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.Objects;
@@ -53,11 +54,15 @@ public class AdminPurchaseController {
      * Lists purchases, newest first.
      *
      * @param customerId one customer's purchases, or none for the latest 50 of the store
-     * @return the purchases, cancelled ones included
+     * @param payment {@code UNCHECKED} for every active purchase still unchecked, however old, or {@code PAID} for the
+     *     active paid ones; none lists every purchase, cancelled ones included
+     * @return the purchases
      */
     @GetMapping
-    public List<PurchaseResponse> list(@RequestParam(required = false) @Nullable UUID customerId) {
-        return listPurchases.handle(customerId).stream()
+    public List<PurchaseResponse> list(
+            @RequestParam(required = false) @Nullable UUID customerId,
+            @RequestParam(required = false) @Nullable Payment payment) {
+        return listPurchases.handle(customerId, payment).stream()
                 .map(PurchaseResponse::from)
                 .toList();
     }

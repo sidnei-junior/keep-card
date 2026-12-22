@@ -31,6 +31,12 @@ class ListPurchasesTest {
         return purchase;
     }
 
+    private Purchase paid(Purchase purchase) {
+        var paid = purchase.markPaid(CardFakes.NOW);
+        purchases.save(paid);
+        return paid;
+    }
+
     @Test
     void listsTheStoreOrOneCustomerNewestFirstWithBuyers() {
         var accountId = UUID.randomUUID();
@@ -43,10 +49,10 @@ class ListPurchasesTest {
         var biaToday = purchase(bia, TODAY);
         var anaToday = purchase(ana, TODAY.minusDays(1));
 
-        assertThat(listPurchases.handle(null))
+        assertThat(listPurchases.handle(null, null))
                 .extracting(found -> found.purchase())
                 .containsExactly(biaToday, anaToday, anaOld);
-        assertThat(listPurchases.handle(ana.id()))
+        assertThat(listPurchases.handle(ana.id(), null))
                 .containsExactly(
                         new PurchaseWithCustomer(anaToday, new CustomerView(ana, "ana@example.com")),
                         new PurchaseWithCustomer(anaOld, new CustomerView(ana, "ana@example.com")));
@@ -60,7 +66,42 @@ class ListPurchasesTest {
         customers.save(bia);
         IntStream.range(0, ListPurchases.RECENT_LIMIT + 3).forEach(day -> purchase(bia, TODAY.minusDays(day)));
 
-        assertThat(listPurchases.handle(null)).hasSize(ListPurchases.RECENT_LIMIT);
+        assertThat(listPurchases.handle(null, null)).hasSize(ListPurchases.RECENT_LIMIT);
+    }
+
+    @Test
+    void filtersActivePurchasesByPaymentListingEveryUncheckedOne() {
+        var ana = Customer.anonymous("Ana", CardFakes.NOW);
+        var bia = Customer.anonymous("Bia", CardFakes.NOW);
+        customers.save(ana);
+        customers.save(bia);
+        var anaPaid = paid(purchase(ana, TODAY));
+        var biaCancelled = purchase(bia, TODAY).cancel(CardFakes.NOW);
+        purchases.save(biaCancelled);
+        var biaPaidThenCancelled = paid(purchase(bia, TODAY)).cancel(CardFakes.NOW);
+        purchases.save(biaPaidThenCancelled);
+        IntStream.range(0, ListPurchases.RECENT_LIMIT).forEach(day -> paid(purchase(bia, TODAY.minusDays(day + 1))));
+        var biaOldUnchecked = purchase(bia, TODAY.minusYears(1));
+        var anaUnchecked = purchase(ana, TODAY.minusDays(3));
+
+        assertThat(listPurchases.handle(null, Purchase.Payment.UNCHECKED))
+                .extracting(PurchaseWithCustomer::purchase)
+                .containsExactly(anaUnchecked, biaOldUnchecked);
+        assertThat(listPurchases.handle(null, Purchase.Payment.PAID))
+                .hasSize(ListPurchases.RECENT_LIMIT)
+                .extracting(PurchaseWithCustomer::purchase)
+                .startsWith(anaPaid)
+                .allMatch(found -> found.isActive() && found.payment() == Purchase.Payment.PAID);
+        assertThat(listPurchases.handle(ana.id(), Purchase.Payment.UNCHECKED))
+                .extracting(PurchaseWithCustomer::purchase)
+                .containsExactly(anaUnchecked);
+        assertThat(listPurchases.handle(ana.id(), Purchase.Payment.PAID))
+                .extracting(PurchaseWithCustomer::purchase)
+                .containsExactly(anaPaid);
+        assertThat(listPurchases.handle(bia.id(), Purchase.Payment.PAID)).hasSize(ListPurchases.RECENT_LIMIT);
+        assertThat(listPurchases.handle(bia.id(), null))
+                .extracting(PurchaseWithCustomer::purchase)
+                .contains(biaCancelled, biaPaidThenCancelled);
     }
 
     @Test
