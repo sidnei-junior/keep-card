@@ -5,6 +5,7 @@ import com.keepcard.card.application.AccountStamps;
 import com.keepcard.card.application.CancelRedemption;
 import com.keepcard.card.application.CardRepository;
 import com.keepcard.card.application.ChangePurchase;
+import com.keepcard.card.application.CheckPayment;
 import com.keepcard.card.application.CreateAccountCustomer;
 import com.keepcard.card.application.CustomerCards;
 import com.keepcard.card.application.CustomerRepository;
@@ -158,5 +159,11 @@ public class CardConfiguration {
             AccountDirectory accounts,
             Clock clock) {
         return new ChangePurchase(customers, purchases, ledger, lines, customerCards, accounts, clock);
+    }
+
+    @Bean
+    CheckPayment checkPayment(
+            CustomerRepository customers, PurchaseRepository purchases, AccountDirectory accounts, Clock clock) {
+        return new CheckPayment(customers, purchases, accounts, clock);
     }
 }

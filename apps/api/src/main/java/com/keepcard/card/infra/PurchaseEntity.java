@@ -17,6 +17,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /** JPA mapping of the {@code purchases} table and its {@code purchase_items}. */
 @Entity
@@ -41,6 +42,13 @@ public class PurchaseEntity {
     @Column(nullable = false)
     private Purchase.Status status;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "payment_status", nullable = false)
+    private Purchase.Payment payment;
+
+    @Column(name = "paid_at")
+    private @Nullable Instant paidAt;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -58,6 +66,8 @@ public class PurchaseEntity {
         this.items = new ArrayList<>(
                 purchase.items().stream().map(PurchaseItemValue::from).toList());
         this.status = purchase.status();
+        this.payment = purchase.payment();
+        this.paidAt = purchase.paidAt();
         this.createdAt = purchase.createdAt();
         this.updatedAt = purchase.updatedAt();
     }
@@ -84,6 +94,8 @@ public class PurchaseEntity {
                 purchasedOn,
                 items.stream().map(PurchaseItemValue::toDomain).toList(),
                 status,
+                payment,
+                paidAt,
                 createdAt,
                 updatedAt);
     }
