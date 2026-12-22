@@ -7,6 +7,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Products a customer bought on one day, registered by an admin. A purchase is never deleted: edits replace its
@@ -17,6 +18,8 @@ import java.util.UUID;
  * @param purchasedOn the day of the purchase in the store's time zone
  * @param items the lines, one per product
  * @param status whether it still counts
+ * @param payment whether an admin checked that it was paid
+ * @param paidAt when it was checked as paid, or {@code null} while unchecked
  * @param createdAt when it was registered
  * @param updatedAt last edit or cancellation
  */
@@ -26,6 +29,8 @@ public record Purchase(
         LocalDate purchasedOn,
         List<PurchaseItem> items,
         Status status,
+        Payment payment,
+        @Nullable Instant paidAt,
         Instant createdAt,
         Instant updatedAt) {
 
@@ -43,14 +48,26 @@ public record Purchase(
         CANCELLED
     }
 
+    /** Whether an admin checked the money of a purchase. */
+    public enum Payment {
+        /** Not checked yet; every new purchase starts here. */
+        UNCHECKED,
+        /** Checked by an admin as paid in full. */
+        PAID
+    }
+
     /** Validates the fields. */
     public Purchase {
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(customerId, "customerId");
         Objects.requireNonNull(purchasedOn, "purchasedOn");
         Objects.requireNonNull(status, "status");
+        Objects.requireNonNull(payment, "payment");
         Objects.requireNonNull(createdAt, "createdAt");
         Objects.requireNonNull(updatedAt, "updatedAt");
+        if ((payment == Payment.PAID) != (paidAt != null)) {
+            throw new IllegalArgumentException("A purchase has a payment time exactly when it is paid");
+        }
         items = List.copyOf(items);
         if (items.isEmpty() || items.size() > MAX_ITEMS) {
             throw new IllegalArgumentException("A purchase must have 1 to " + MAX_ITEMS + " items");
@@ -70,10 +87,11 @@ public record Purchase(
      * @param purchasedOn the day of the purchase
      * @param items the lines
      * @param now registration time
-     * @return the active purchase
+     * @return the active, unchecked purchase
      */
     public static Purchase register(UUID customerId, LocalDate purchasedOn, List<PurchaseItem> items, Instant now) {
-        return new Purchase(UUID.randomUUID(), customerId, purchasedOn, items, Status.ACTIVE, now, now);
+        return new Purchase(
+                UUID.randomUUID(), customerId, purchasedOn, items, Status.ACTIVE, Payment.UNCHECKED, null, now, now);
     }
 
     /**
@@ -87,7 +105,7 @@ public record Purchase(
      */
     public Purchase edit(LocalDate newDate, List<PurchaseItem> newItems, Instant now) {
         requireActive();
-        return new Purchase(id, customerId, newDate, newItems, status, createdAt, now);
+        return new Purchase(id, customerId, newDate, newItems, status, payment, paidAt, createdAt, now);
     }
 
     /**
@@ -99,7 +117,37 @@ public record Purchase(
      */
     public Purchase cancel(Instant now) {
         requireActive();
-        return new Purchase(id, customerId, purchasedOn, items, Status.CANCELLED, createdAt, now);
+        return new Purchase(id, customerId, purchasedOn, items, Status.CANCELLED, payment, paidAt, createdAt, now);
+    }
+
+    /**
+     * Checks the purchase as paid. Checking a paid purchase again keeps the first time.
+     *
+     * @param now check time
+     * @return the paid purchase
+     * @throws IllegalStateException when the purchase was cancelled
+     */
+    public Purchase markPaid(Instant now) {
+        requireActive();
+        if (payment == Payment.PAID) {
+            return this;
+        }
+        return new Purchase(id, customerId, purchasedOn, items, status, Payment.PAID, now, createdAt, now);
+    }
+
+    /**
+     * Takes the payment check back, for a purchase marked paid by mistake.
+     *
+     * @param now change time
+     * @return the unchecked purchase
+     * @throws IllegalStateException when the purchase was cancelled
+     */
+    public Purchase markUnpaid(Instant now) {
+        requireActive();
+        if (payment == Payment.UNCHECKED) {
+            return this;
+        }
+        return new Purchase(id, customerId, purchasedOn, items, status, Payment.UNCHECKED, null, createdAt, now);
     }
 
     /**

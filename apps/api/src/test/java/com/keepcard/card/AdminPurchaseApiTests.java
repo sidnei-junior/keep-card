@@ -182,6 +182,43 @@ class AdminPurchaseApiTests {
     }
 
     @Test
+    void checksThePaymentOfAPurchase() throws Exception {
+        var created = post(body(customer(), product(100, true), 2));
+        String id = JsonPath.read(created.getResponse().getContentAsString(), "$.purchase.id");
+        assertThat(created).bodyJson().isLenientlyEqualTo("""
+                        {"purchase": {"paymentStatus": "UNCHECKED", "paidAt": null}}
+                        """);
+
+        var paid = action(id, "pay");
+        assertThat(paid).hasStatusOk().bodyJson().isLenientlyEqualTo("""
+                        {"id": "%s", "paymentStatus": "PAID", "status": "ACTIVE", "stamps": 200}
+                        """.formatted(id));
+        String paidAt = JsonPath.read(paid.getResponse().getContentAsString(), "$.paidAt");
+        assertThat(paidAt).isNotBlank();
+        assertThat(action(id, "pay"))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.paidAt")
+                .isEqualTo(paidAt);
+        assertThat(get(PURCHASES + "/" + id))
+                .bodyJson()
+                .extractingPath("$.paymentStatus")
+                .isEqualTo("PAID");
+
+        assertThat(action(id, "unpay")).hasStatusOk().bodyJson().isLenientlyEqualTo("""
+                        {"paymentStatus": "UNCHECKED", "paidAt": null}
+                        """);
+
+        cancel(id);
+        assertThat(action(id, "pay"))
+                .hasStatus(HttpStatus.CONFLICT)
+                .bodyJson()
+                .extractingPath("$.code")
+                .isEqualTo("purchase-cancelled");
+        assertThat(action(UUID.randomUUID().toString(), "unpay")).hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
     void registersAPurchaseForANewCustomer() {
         var uva = product(100, true);
 
@@ -248,8 +285,12 @@ class AdminPurchaseApiTests {
     }
 
     private MvcTestResult cancel(String id) {
+        return action(id, "cancel");
+    }
+
+    private MvcTestResult action(String id, String action) {
         return mvc.post()
-                .uri(PURCHASES + "/" + id + "/cancel")
+                .uri(PURCHASES + "/" + id + "/" + action)
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
                 .exchange();
     }

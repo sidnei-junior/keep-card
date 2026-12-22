@@ -11,6 +11,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Admin view of a purchase. Money is in cents and stamps in hundredths, like the catalog.
@@ -19,6 +20,8 @@ import java.util.UUID;
  * @param customer the buyer
  * @param purchasedOn the day of the purchase
  * @param status {@code ACTIVE} or {@code CANCELLED}
+ * @param paymentStatus {@code UNCHECKED} until an admin checks it, then {@code PAID}
+ * @param paidAt when it was checked as paid, or {@code null}
  * @param items the lines with the copied product data
  * @param total amount paid
  * @param stamps stamps earned
@@ -30,6 +33,8 @@ public record PurchaseResponse(
         Owner customer,
         LocalDate purchasedOn,
         Purchase.Status status,
+        Purchase.Payment paymentStatus,
+        @Nullable Instant paidAt,
         List<Item> items,
         int total,
         int stamps,
@@ -90,6 +95,8 @@ public record PurchaseResponse(
                 Owner.from(found.customer()),
                 purchase.purchasedOn(),
                 purchase.status(),
+                purchase.payment(),
+                purchase.paidAt(),
                 purchase.items().stream().map(Item::from).toList(),
                 purchase.total(),
                 purchase.stamps(),

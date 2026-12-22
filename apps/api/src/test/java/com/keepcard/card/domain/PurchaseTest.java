@@ -74,6 +74,51 @@ class PurchaseTest {
     }
 
     @Test
+    void startsUncheckedAndKeepsTheFirstPaymentCheck() {
+        var purchase = Purchase.register(CUSTOMER, TODAY, List.of(item("Dindin Uva", 300, 70, 1)), NOW);
+        var later = NOW.plusSeconds(60);
+
+        var paid = purchase.markPaid(later);
+        var paidAgain = paid.markPaid(later.plusSeconds(60));
+        var edited = paid.edit(TODAY, List.of(item("Dindin Ninho", 350, 100, 2)), later.plusSeconds(120));
+        var unchecked = paid.markUnpaid(later.plusSeconds(180));
+
+        assertThat(purchase.payment()).isEqualTo(Purchase.Payment.UNCHECKED);
+        assertThat(purchase.paidAt()).isNull();
+        assertThat(paid.payment()).isEqualTo(Purchase.Payment.PAID);
+        assertThat(paid.paidAt()).isEqualTo(later);
+        assertThat(paidAgain).isEqualTo(paid);
+        assertThat(edited.paidAt()).isEqualTo(later);
+        assertThat(unchecked.payment()).isEqualTo(Purchase.Payment.UNCHECKED);
+        assertThat(unchecked.paidAt()).isNull();
+        assertThat(unchecked.stamps()).isEqualTo(purchase.stamps());
+    }
+
+    @Test
+    void refusesToCheckTheMoneyOfACancelledPurchase() {
+        var cancelled = Purchase.register(CUSTOMER, TODAY, List.of(item("Dindin Uva", 300, 70, 1)), NOW)
+                .markPaid(NOW)
+                .cancel(NOW);
+
+        assertThat(cancelled.payment()).isEqualTo(Purchase.Payment.PAID);
+        assertThatThrownBy(() -> cancelled.markPaid(NOW)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> cancelled.markUnpaid(NOW)).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void rejectsAPaymentTimeThatDoesNotMatchTheStatus() {
+        var items = List.of(item("Dindin Uva", 300, 70, 1));
+        var id = UUID.randomUUID();
+
+        assertThatThrownBy(() -> new Purchase(
+                        id, CUSTOMER, TODAY, items, Purchase.Status.ACTIVE, Purchase.Payment.PAID, null, NOW, NOW))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new Purchase(
+                        id, CUSTOMER, TODAY, items, Purchase.Status.ACTIVE, Purchase.Payment.UNCHECKED, NOW, NOW, NOW))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void ledgerEntriesCreditAndReverseThePurchaseStamps() {
         var purchase = Purchase.register(CUSTOMER, TODAY, List.of(item("Dindin Uva", 300, 70, 3)), NOW);
 

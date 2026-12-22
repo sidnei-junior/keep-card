@@ -1,6 +1,7 @@
 package com.keepcard.card.presentation;
 
 import com.keepcard.card.application.ChangePurchase;
+import com.keepcard.card.application.CheckPayment;
 import com.keepcard.card.application.ListPurchases;
 import com.keepcard.card.application.RegisterPurchase;
 import jakarta.validation.Valid;
@@ -27,6 +28,7 @@ public class AdminPurchaseController {
     private final RegisterPurchase registerPurchase;
     private final ListPurchases listPurchases;
     private final ChangePurchase changePurchase;
+    private final CheckPayment checkPayment;
 
     /**
      * Creates the controller.
@@ -34,12 +36,17 @@ public class AdminPurchaseController {
      * @param registerPurchase register use case
      * @param listPurchases list use case
      * @param changePurchase edit and cancel use case
+     * @param checkPayment payment check use case
      */
     public AdminPurchaseController(
-            RegisterPurchase registerPurchase, ListPurchases listPurchases, ChangePurchase changePurchase) {
+            RegisterPurchase registerPurchase,
+            ListPurchases listPurchases,
+            ChangePurchase changePurchase,
+            CheckPayment checkPayment) {
         this.registerPurchase = registerPurchase;
         this.listPurchases = listPurchases;
         this.changePurchase = changePurchase;
+        this.checkPayment = checkPayment;
     }
 
     /**
@@ -107,5 +114,27 @@ public class AdminPurchaseController {
     @PostMapping("/{id}/cancel")
     public PurchaseResponse.Outcome cancel(@PathVariable UUID id) {
         return PurchaseResponse.from(changePurchase.cancel(id));
+    }
+
+    /**
+     * Checks a purchase as paid once the money is in; stamps do not change.
+     *
+     * @param id purchase id
+     * @return the purchase
+     */
+    @PostMapping("/{id}/pay")
+    public PurchaseResponse pay(@PathVariable UUID id) {
+        return PurchaseResponse.from(checkPayment.pay(id));
+    }
+
+    /**
+     * Takes back the payment check of a purchase marked paid by mistake.
+     *
+     * @param id purchase id
+     * @return the purchase
+     */
+    @PostMapping("/{id}/unpay")
+    public PurchaseResponse unpay(@PathVariable UUID id) {
+        return PurchaseResponse.from(checkPayment.unpay(id));
     }
 }
