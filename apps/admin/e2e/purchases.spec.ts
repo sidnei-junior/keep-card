@@ -131,3 +131,30 @@ test("admin checks whether a purchase was paid", async ({ page }) => {
   await page.getByRole("button", { name: "Marcar como paga" }).click();
   await expect(page.getByRole("region", { name: "Pagamento" })).toContainText("Paga");
 });
+
+test("admin filters the purchases still unpaid", async ({ page }) => {
+  await page.goto("/purchases/new");
+  await page.getByRole("textbox", { name: "Cliente" }).fill("Bia");
+  await page.getByRole("list", { name: "Clientes encontrados" }).getByRole("button", { name: /Bia/ }).click();
+  await page.getByRole("combobox", { name: "Produto 1" }).selectOption({ label: "Dindin Uva · R$ 3,00 · 1 carimbo" });
+  await page.getByRole("spinbutton", { name: "Quantidade 1" }).fill("6");
+  await page.getByRole("button", { name: "Registrar compra" }).click();
+  await page.getByRole("link", { name: "Ver compras" }).click();
+
+  const filters = page.getByRole("navigation", { name: "Filtrar por pagamento" });
+  await filters.getByRole("link", { name: "Não pagas" }).click();
+  await expect(page).toHaveURL(/\/purchases\?payment=unchecked$/);
+  await expect(filters.getByRole("link", { name: "Não pagas" })).toHaveAttribute("aria-current", "page");
+  const unpaid = page.getByRole("row", { name: /6× Dindin Uva/ });
+  await expect(unpaid).toContainText("Não checada");
+  await expect(page.getByRole("row", { name: /30\/11\/2026/ })).toHaveCount(0);
+
+  await filters.getByRole("link", { name: "Pagas", exact: true }).click();
+  await expect(page).toHaveURL(/\/purchases\?payment=paid$/);
+  await expect(page.getByRole("row", { name: /30\/11\/2026/ })).toContainText("Paga");
+  await expect(page.getByRole("row", { name: /6× Dindin Uva/ })).toHaveCount(0);
+
+  await filters.getByRole("link", { name: "Todas" }).click();
+  await expect(page).toHaveURL(/\/purchases$/);
+  await expect(page.getByRole("row", { name: /6× Dindin Uva/ })).toBeVisible();
+});

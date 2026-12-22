@@ -32,8 +32,15 @@ export type CardState = { id: string; number: number; stamps: number; redeemed: 
 
 export const purchasesPath = "/api/admin/purchases";
 
-export function listPurchases(customerId?: string): Promise<Purchase[]> {
-  const query = customerId ? `?${new URLSearchParams({ customerId })}` : "";
+export function listPurchases(customerId?: string, payment?: PaymentStatus): Promise<Purchase[]> {
+  const params = new URLSearchParams();
+  if (customerId) {
+    params.set("customerId", customerId);
+  }
+  if (payment) {
+    params.set("payment", payment);
+  }
+  const query = params.size > 0 ? `?${params}` : "";
   return adminGetJson(`${purchasesPath}${query}`);
 }
 

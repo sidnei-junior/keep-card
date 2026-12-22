@@ -12,12 +12,25 @@ function itemsSummary(purchase: Purchase): string {
   return purchase.items.map((item) => `${item.quantity}× ${item.productName}`).join(", ");
 }
 
-export function PurchaseTable({ purchases }: { purchases: Purchase[] }) {
+export type EmptyPurchases = { title: string; detail: string };
+
+const noPurchasesYet: EmptyPurchases = {
+  title: "Nenhuma compra ainda",
+  detail: "Registre a primeira compra para os clientes começarem a juntar carimbos.",
+};
+
+export function PurchaseTable({
+  purchases,
+  empty = noPurchasesYet,
+}: {
+  purchases: Purchase[];
+  empty?: EmptyPurchases;
+}) {
   if (purchases.length === 0) {
     return (
       <section className="rounded-card border border-line bg-surface p-6">
-        <h2 className="font-display text-xl font-bold">Nenhuma compra ainda</h2>
-        <p className="mt-1 text-ink-muted">Registre a primeira compra para os clientes começarem a juntar carimbos.</p>
+        <h2 className="font-display text-xl font-bold">{empty.title}</h2>
+        <p className="mt-1 text-ink-muted">{empty.detail}</p>
       </section>
     );
   }

@@ -429,10 +429,15 @@ createServer(async (request, response) => {
         : send(response, 404, { status: 404, code: "purchase-not-found" });
     }
     const customerId = url.searchParams.get("customerId");
+    const payment = url.searchParams.get("payment");
     return send(
       response,
       200,
-      purchases.filter((purchase) => !customerId || purchase.customer.id === customerId),
+      purchases.filter(
+        (purchase) =>
+          (!customerId || purchase.customer.id === customerId) &&
+          (!payment || (purchase.status === "ACTIVE" && purchase.paymentStatus === payment)),
+      ),
     );
   }
   if (request.method === "GET" && request.url?.startsWith("/api/admin/insights/sales?")) {
