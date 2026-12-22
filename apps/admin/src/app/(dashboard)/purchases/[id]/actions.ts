@@ -4,7 +4,13 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { purchaseMessages, readPurchaseForm, todayInStore, validatePurchase } from "@/lib/purchase-form";
-import { cancelPurchase, editPurchase, type PurchaseResult } from "@/lib/purchases-api";
+import {
+  cancelPurchase,
+  checkPayment,
+  editPurchase,
+  type PaymentStatus,
+  type PurchaseResult,
+} from "@/lib/purchases-api";
 
 export type ChangePurchaseState = { error?: string };
 
@@ -31,4 +37,14 @@ export async function editPurchaseAction(
 
 export async function cancelPurchaseAction(id: string): Promise<ChangePurchaseState> {
   return finish(await cancelPurchase(id));
+}
+
+export async function checkPaymentAction(id: string, payment: PaymentStatus): Promise<ChangePurchaseState> {
+  const result = await checkPayment(id, payment);
+  if (!result.ok) {
+    return { error: purchaseMessages[result.error] };
+  }
+  revalidatePath("/purchases");
+  revalidatePath(`/purchases/${id}`);
+  return {};
 }

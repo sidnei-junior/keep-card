@@ -49,6 +49,8 @@ const purchases = [
     customer: cards[0].customer,
     purchasedOn: "2026-11-30",
     status: "ACTIVE",
+    paymentStatus: "PAID",
+    paidAt: "2026-11-30T03:00:00Z",
     items: [{ productId: "p-1", productName: "Dindin Uva", unitPrice: 300, stampValue: 100, quantity: 8 }],
     total: 2400,
     stamps: 800,
@@ -355,6 +357,8 @@ createServer(async (request, response) => {
       customer,
       purchasedOn,
       status: "ACTIVE",
+      paymentStatus: "UNCHECKED",
+      paidAt: null,
       items: lines,
       total: lines.reduce((sum, line) => sum + line.unitPrice * line.quantity, 0),
       stamps: lines.reduce((sum, line) => sum + line.stampValue * line.quantity, 0),
@@ -363,6 +367,23 @@ createServer(async (request, response) => {
     };
     purchases.unshift(purchase);
     return send(response, 201, { purchase, cards: refreshCards(customer) });
+  }
+  const checking = request.url?.match(/^\/api\/admin\/purchases\/([^/]+)\/(pay|unpay)$/);
+  if (request.method === "POST" && checking) {
+    const purchase = purchases.find((candidate) => candidate.id === checking[1]);
+    if (!purchase) {
+      return send(response, 404, { status: 404, code: "purchase-not-found" });
+    }
+    if (purchase.status === "CANCELLED") {
+      return send(response, 409, { status: 409, code: "purchase-cancelled" });
+    }
+    const paying = checking[2] === "pay";
+    if (paying !== (purchase.paymentStatus === "PAID")) {
+      purchase.paymentStatus = paying ? "PAID" : "UNCHECKED";
+      purchase.paidAt = paying ? new Date().toISOString() : null;
+      purchase.updatedAt = new Date().toISOString();
+    }
+    return send(response, 200, purchase);
   }
   const changing = request.url?.match(/^\/api\/admin\/purchases\/([^/]+)(\/cancel)?$/);
   if (changing && (request.method === "PUT" || (request.method === "POST" && changing[2]))) {

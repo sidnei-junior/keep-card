@@ -3,6 +3,8 @@ import Link from "next/link";
 import type { Purchase } from "@/lib/purchases-api";
 import { formatDay, formatPrice, formatStamps } from "@/lib/format";
 
+import { PaymentBadge } from "./payment-check";
+
 const headerClass = "px-4 py-3 text-left text-sm font-extrabold text-ink-muted";
 const cellClass = "border-t border-line px-4 py-3";
 
@@ -53,11 +55,15 @@ export function PurchaseTable({ purchases }: { purchases: Purchase[] }) {
                 </th>
                 <td className={cellClass}>
                   <span className="block font-bold">{purchase.customer.name}</span>
-                  {cancelled ? (
-                    <span className="mt-1 inline-flex rounded-full border border-line px-3 py-1 text-sm font-bold">
-                      Cancelada
-                    </span>
-                  ) : null}
+                  <span className="mt-1 flex flex-wrap gap-1">
+                    {cancelled ? (
+                      <span className="inline-flex rounded-full border border-line px-3 py-1 text-sm font-bold">
+                        Cancelada
+                      </span>
+                    ) : (
+                      <PaymentBadge purchase={purchase} />
+                    )}
+                  </span>
                 </td>
                 <td className={cellClass}>{itemsSummary(purchase)}</td>
                 <td className={`${cellClass} text-right tabular-nums`}>{formatPrice(purchase.total)}</td>

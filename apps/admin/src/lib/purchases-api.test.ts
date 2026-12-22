@@ -1,7 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiUnavailableError } from "./admin-api";
-import { cancelPurchase, editPurchase, getPurchase, listPurchases, registerPurchase } from "./purchases-api";
+import {
+  cancelPurchase,
+  checkPayment,
+  editPurchase,
+  getPurchase,
+  listPurchases,
+  registerPurchase,
+} from "./purchases-api";
 import { readSessionToken } from "./session";
 
 vi.mock("server-only", () => ({}));
@@ -146,5 +153,35 @@ describe("editPurchase and cancelPurchase", () => {
     );
 
     await expect(cancelPurchase("u-1")).resolves.toEqual({ ok: false, error });
+  });
+});
+
+describe("checkPayment", () => {
+  beforeEach(() => {
+    vi.mocked(readSessionToken).mockResolvedValue("token-1");
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it.each([
+    { payment: "PAID" as const, url: "http://localhost:8080/api/admin/purchases/u-1/pay" },
+    { payment: "UNCHECKED" as const, url: "http://localhost:8080/api/admin/purchases/u-1/unpay" },
+  ])("posts $payment to $url and returns the purchase", async ({ payment, url }) => {
+    const fetchMock = vi.fn(() => Promise.resolve(json(purchase)));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(checkPayment("u-1", payment)).resolves.toEqual({ ok: true, purchase });
+    expect(fetchMock).toHaveBeenCalledWith(url, expect.objectContaining({ method: "POST" }));
+  });
+
+  it("explains that a cancelled purchase cannot be checked", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(json({ code: "purchase-cancelled" }, 409))),
+    );
+
+    await expect(checkPayment("u-1", "PAID")).resolves.toEqual({ ok: false, error: "cancelled" });
   });
 });

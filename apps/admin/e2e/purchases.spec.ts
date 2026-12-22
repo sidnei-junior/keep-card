@@ -108,3 +108,26 @@ test("admin registers the first purchase of a new customer", async ({ page }) =>
   await page.goto("/cards");
   await expect(page.getByRole("row", { name: /Lia Primeira/ })).toContainText("(84) 3322-1100");
 });
+
+test("admin checks whether a purchase was paid", async ({ page }) => {
+  await page.goto("/purchases");
+  const row = page.getByRole("row", { name: /30\/11\/2026/ });
+  await expect(row).toContainText("Paga");
+
+  await row.getByRole("link").click();
+  const payment = page.getByRole("region", { name: "Pagamento" });
+  await expect(payment).toContainText("Conferido em 30/11/2026.");
+  await payment.getByRole("button", { name: "Desfazer pagamento" }).click();
+  await expect(payment).toContainText("Não checada");
+  await expect(page.getByRole("button", { name: "Marcar como paga" })).toBeVisible();
+
+  await page.goto("/purchases");
+  await expect(page.getByRole("row", { name: /30\/11\/2026/ })).toContainText("Não checada");
+
+  await page
+    .getByRole("row", { name: /30\/11\/2026/ })
+    .getByRole("link")
+    .click();
+  await page.getByRole("button", { name: "Marcar como paga" }).click();
+  await expect(page.getByRole("region", { name: "Pagamento" })).toContainText("Paga");
+});

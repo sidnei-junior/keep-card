@@ -47,6 +47,8 @@ describe("registerPurchaseAction", () => {
           customer: bia,
           purchasedOn: "2026-12-04",
           status: "ACTIVE",
+          paymentStatus: "UNCHECKED",
+          paidAt: null,
           items: [],
           total: 900,
           stamps: 210,
