@@ -1,16 +1,31 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
 
-import { PurchaseTable } from "@/components/purchase-table";
+import { PaymentFilterNav } from "@/components/payment-filter-nav";
+import { type EmptyPurchases, PurchaseTable } from "@/components/purchase-table";
 import { ApiUnavailableError } from "@/lib/admin-api";
+import { choosePaymentFilter, type PaymentFilter, paymentStatusOf } from "@/lib/payment-filter";
 import { listPurchases, type Purchase } from "@/lib/purchases-api";
 
 export const metadata: Metadata = { title: "Compras · keep·card" };
 
-async function loadPurchases(): Promise<Purchase[] | undefined> {
+const views: Record<PaymentFilter, { description: string; empty?: EmptyPurchases }> = {
+  all: { description: "As 50 compras mais recentes. Cada compra rende carimbos para o card do cliente." },
+  paid: {
+    description: "As 50 compras pagas mais recentes, sem as canceladas.",
+    empty: { title: "Nenhuma compra paga", detail: "Marque uma compra como paga quando o dinheiro dela entrar." },
+  },
+  unchecked: {
+    description: "Todas as compras que ainda não foram marcadas como pagas, das mais novas às mais antigas.",
+    empty: { title: "Nenhuma compra para conferir", detail: "Todas as compras ativas já foram marcadas como pagas." },
+  },
+};
+
+async function loadPurchases(filter: PaymentFilter): Promise<Purchase[] | undefined> {
   try {
-    return await listPurchases();
+    return await listPurchases(undefined, paymentStatusOf(filter));
   } catch (error) {
     if (error instanceof ApiUnavailableError) {
       return undefined;
@@ -19,10 +34,11 @@ async function loadPurchases(): Promise<Purchase[] | undefined> {
   }
 }
 
-async function PurchaseList() {
-  const purchases = await loadPurchases();
+async function PurchaseList({ filter }: { filter: PaymentFilter }) {
+  await connection();
+  const purchases = await loadPurchases(filter);
   if (purchases) {
-    return <PurchaseTable purchases={purchases} />;
+    return <PurchaseTable purchases={purchases} empty={views[filter].empty} />;
   }
   return (
     <p role="alert" className="rounded-card border border-line bg-surface p-6 font-bold text-alert">
@@ -35,16 +51,24 @@ function PurchaseListFallback() {
   return <div className="min-h-48 rounded-card border border-line bg-surface" aria-hidden="true" />;
 }
 
-export default function PurchasesPage() {
+async function Purchases({ searchParams }: { searchParams: PageProps<"/purchases">["searchParams"] }) {
+  const filter = choosePaymentFilter((await searchParams).payment);
+  return (
+    <>
+      <p className="text-ink-muted">{views[filter].description}</p>
+      <PaymentFilterNav chosen={filter} />
+      <Suspense key={filter} fallback={<PurchaseListFallback />}>
+        <PurchaseList filter={filter} />
+      </Suspense>
+    </>
+  );
+}
+
+export default function PurchasesPage({ searchParams }: PageProps<"/purchases">) {
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <h1 className="font-display text-4xl font-bold">Compras</h1>
-          <p className="text-ink-muted">
-            As 50 compras mais recentes. Cada compra rende carimbos para o card do cliente.
-          </p>
-        </div>
+        <h1 className="font-display text-4xl font-bold">Compras</h1>
         <Link
           href="/purchases/new"
           className="inline-flex min-h-12 items-center rounded-full bg-accent px-6 font-extrabold text-on-accent no-underline hover:bg-accent-strong"
@@ -53,7 +77,7 @@ export default function PurchasesPage() {
         </Link>
       </div>
       <Suspense fallback={<PurchaseListFallback />}>
-        <PurchaseList />
+        <Purchases searchParams={searchParams} />
       </Suspense>
     </>
   );

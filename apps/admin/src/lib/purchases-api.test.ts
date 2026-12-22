@@ -37,11 +37,17 @@ describe("purchases API", () => {
   it.each([
     { customerId: undefined, url: "http://localhost:8080/api/admin/purchases" },
     { customerId: "c-9", url: "http://localhost:8080/api/admin/purchases?customerId=c-9" },
-  ])("lists purchases from $url", async ({ customerId, url }) => {
+    { payment: "UNCHECKED" as const, url: "http://localhost:8080/api/admin/purchases?payment=UNCHECKED" },
+    {
+      customerId: "c-9",
+      payment: "PAID" as const,
+      url: "http://localhost:8080/api/admin/purchases?customerId=c-9&payment=PAID",
+    },
+  ])("lists purchases from $url", async ({ customerId, payment, url }) => {
     const fetchMock = vi.fn(() => Promise.resolve(json([purchase])));
     vi.stubGlobal("fetch", fetchMock);
 
-    await expect(listPurchases(customerId)).resolves.toEqual([purchase]);
+    await expect(listPurchases(customerId, payment)).resolves.toEqual([purchase]);
     expect(fetchMock).toHaveBeenCalledWith(url, expect.anything());
   });
 

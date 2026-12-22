@@ -70,4 +70,11 @@ describe("PurchaseTable", () => {
 
     expect(screen.getByRole("heading", { name: "Nenhuma compra ainda" })).toBeInTheDocument();
   });
+
+  it("explains an empty filter in its own words", () => {
+    render(<PurchaseTable purchases={[]} empty={{ title: "Nenhuma compra para conferir", detail: "Tudo pago." }} />);
+
+    expect(screen.getByRole("heading", { name: "Nenhuma compra para conferir" })).toBeInTheDocument();
+    expect(screen.getByText("Tudo pago.")).toBeInTheDocument();
+  });
 });
