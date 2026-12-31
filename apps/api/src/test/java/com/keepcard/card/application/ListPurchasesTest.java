@@ -105,6 +105,24 @@ class ListPurchasesTest {
     }
 
     @Test
+    void pagesThroughEveryPurchaseWithItsBuyer() {
+        var ana = Customer.anonymous("Ana", CardFakes.NOW);
+        customers.save(ana);
+        var newest = purchase(ana, TODAY);
+        var middle = paid(purchase(ana, TODAY.minusDays(1)));
+        var oldest = purchase(ana, TODAY.minusYears(1));
+        var everything = new PurchaseFilter(null, null, null);
+        var buyer = new CustomerView(ana, null);
+
+        assertThat(listPurchases.page(everything, 1, 2))
+                .isEqualTo(new Paged<>(
+                        List.of(new PurchaseWithCustomer(newest, buyer), new PurchaseWithCustomer(middle, buyer)), 3));
+        assertThat(listPurchases.page(everything, 2, 2))
+                .isEqualTo(new Paged<>(List.of(new PurchaseWithCustomer(oldest, buyer)), 3));
+        assertThat(listPurchases.page(everything, 3, 2)).isEqualTo(new Paged<>(List.of(), 3));
+    }
+
+    @Test
     void unknownPurchasesAreNotFound() {
         assertThatThrownBy(() -> listPurchases.one(UUID.randomUUID())).isInstanceOf(PurchaseNotFoundException.class);
     }

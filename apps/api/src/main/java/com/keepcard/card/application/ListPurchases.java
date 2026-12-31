@@ -47,6 +47,20 @@ public class ListPurchases {
         return PurchaseWithCustomer.of(find(customerId, payment), customers, accounts);
     }
 
+    /**
+     * Lists one page of purchases, newest first, so every day of the store can be reached.
+     *
+     * @param filter which purchases
+     * @param page the page number, starting at 1
+     * @param size most purchases in the page
+     * @return the purchases with their buyers and how many match in every page
+     */
+    @Transactional(readOnly = true)
+    public Paged<PurchaseWithCustomer> page(PurchaseFilter filter, int page, int size) {
+        var found = purchases.findPage(filter, page, size);
+        return new Paged<>(PurchaseWithCustomer.of(found.items(), customers, accounts), found.total());
+    }
+
     private List<Purchase> find(@Nullable UUID customerId, @Nullable Payment payment) {
         if (customerId != null) {
             return purchases.findByCustomer(customerId).stream()

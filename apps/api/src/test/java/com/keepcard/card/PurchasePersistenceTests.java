@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.keepcard.TestcontainersConfiguration;
 import com.keepcard.card.application.IssueCard;
+import com.keepcard.card.application.Paged;
+import com.keepcard.card.application.PurchaseFilter;
 import com.keepcard.card.application.PurchaseRepository;
 import com.keepcard.card.application.StampLedger;
 import com.keepcard.card.domain.Purchase;
@@ -70,6 +72,35 @@ class PurchasePersistenceTests {
 
         assertThat(purchases.findById(newer.id())).contains(edited);
         assertThat(purchases.findById(older.id())).contains(cancelled);
+    }
+
+    @Test
+    void pagesThroughThePurchasesThatMatchAFilter() {
+        var customerId = issueCard
+                .toNewCustomer("Compra Paginada", null)
+                .owner()
+                .customer()
+                .id();
+        var day = LocalDate.parse("2020-03-10");
+        var first = Purchase.register(customerId, day, List.of(item("Uva", 70, 1), item("Coco", 50, 1)), NOW);
+        var second = Purchase.register(customerId, day, List.of(item("Uva", 70, 2)), NOW.plusSeconds(1));
+        var paid = Purchase.register(customerId, day, List.of(item("Uva", 70, 3)), NOW.plusSeconds(2))
+                .markPaid(NOW.plusSeconds(3));
+        var cancelled = Purchase.register(customerId, day, List.of(item("Uva", 70, 4)), NOW.plusSeconds(4))
+                .cancel(NOW.plusSeconds(5));
+        var nextDay = Purchase.register(customerId, day.plusDays(1), List.of(item("Uva", 70, 5)), NOW);
+        List.of(first, second, paid, cancelled, nextDay).forEach(purchases::save);
+        var mine = new PurchaseFilter(customerId, null, null);
+        var ofTheDay = new PurchaseFilter(null, null, day);
+        var uncheckedOfTheDay = new PurchaseFilter(null, Purchase.Payment.UNCHECKED, day);
+
+        assertThat(purchases.findPage(mine, 1, 2)).isEqualTo(new Paged<>(List.of(nextDay, cancelled), 5));
+        assertThat(purchases.findPage(mine, 2, 2)).isEqualTo(new Paged<>(List.of(paid, second), 5));
+        assertThat(purchases.findPage(mine, 3, 2)).isEqualTo(new Paged<>(List.of(first), 5));
+        assertThat(purchases.findPage(mine, 4, 2)).isEqualTo(new Paged<>(List.of(), 5));
+        assertThat(purchases.findPage(ofTheDay, 1, 50))
+                .isEqualTo(new Paged<>(List.of(cancelled, paid, second, first), 4));
+        assertThat(purchases.findPage(uncheckedOfTheDay, 1, 50)).isEqualTo(new Paged<>(List.of(second, first), 2));
     }
 
     @Test

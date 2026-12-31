@@ -3,13 +3,18 @@ package com.keepcard.card.presentation;
 import com.keepcard.card.application.ChangePurchase;
 import com.keepcard.card.application.CheckPayment;
 import com.keepcard.card.application.ListPurchases;
+import com.keepcard.card.application.PurchaseFilter;
 import com.keepcard.card.application.RegisterPurchase;
 import com.keepcard.card.domain.Purchase.Payment;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -25,6 +30,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/admin/purchases")
 public class AdminPurchaseController {
+
+    private static final int MAX_PAGE = 1_000_000;
+    private static final int MAX_PAGE_SIZE = 100;
 
     private final RegisterPurchase registerPurchase;
     private final ListPurchases listPurchases;
@@ -65,6 +73,28 @@ public class AdminPurchaseController {
         return listPurchases.handle(customerId, payment).stream()
                 .map(PurchaseResponse::from)
                 .toList();
+    }
+
+    /**
+     * Lists one page of purchases, newest first. Asking for a {@code page} is what chooses this answer over the plain
+     * list.
+     *
+     * @param page the page number, starting at 1
+     * @param size most purchases in the page, up to 100
+     * @param customerId one customer's purchases, or none for the store
+     * @param payment {@code UNCHECKED} or {@code PAID} for active purchases only; none lists cancelled ones too
+     * @param day the day of the purchases, or none for any day
+     * @return the page and how many purchases match
+     */
+    @GetMapping(params = "page")
+    public PurchasePageResponse page(
+            @RequestParam @Min(1) @Max(MAX_PAGE) int page,
+            @RequestParam(defaultValue = "50") @Min(1) @Max(MAX_PAGE_SIZE) int size,
+            @RequestParam(required = false) @Nullable UUID customerId,
+            @RequestParam(required = false) @Nullable Payment payment,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) @Nullable LocalDate day) {
+        var found = listPurchases.page(new PurchaseFilter(customerId, payment, day), page, size);
+        return PurchasePageResponse.from(found, page, size);
     }
 
     /**
