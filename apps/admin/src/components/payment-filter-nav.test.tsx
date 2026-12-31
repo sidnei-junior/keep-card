@@ -14,4 +14,14 @@ describe("PaymentFilterNav", () => {
     expect(screen.getByRole("link", { name: "Não pagas" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: "Todas" })).not.toHaveAttribute("aria-current");
   });
+
+  it("keeps the chosen day", () => {
+    render(<PaymentFilterNav chosen="all" day="2026-12-15" />);
+
+    expect(screen.getByRole("link", { name: "Todas" })).toHaveAttribute("href", "/purchases?day=2026-12-15");
+    expect(screen.getByRole("link", { name: "Pagas" })).toHaveAttribute(
+      "href",
+      "/purchases?payment=paid&day=2026-12-15",
+    );
+  });
 });

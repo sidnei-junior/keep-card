@@ -37,6 +37,10 @@ describe("purchases API", () => {
   it.each([
     { asked: { page: 1, size: 50 }, query: "page=1&size=50" },
     { asked: { page: 2, size: 50, payment: "PAID" as const }, query: "page=2&size=50&payment=PAID" },
+    {
+      asked: { page: 1, size: 50, payment: "UNCHECKED" as const, day: "2026-12-04" },
+      query: "page=1&size=50&payment=UNCHECKED&day=2026-12-04",
+    },
   ])("lists purchases with $query", async ({ asked, query }) => {
     const found = { purchases: [purchase], page: asked.page, size: 50, total: 51 };
     const fetchMock = vi.fn(() => Promise.resolve(json(found)));

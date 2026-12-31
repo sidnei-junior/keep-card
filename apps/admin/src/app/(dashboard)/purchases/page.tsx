@@ -6,10 +6,20 @@ import { Suspense } from "react";
 
 import { PageNav } from "@/components/page-nav";
 import { PaymentFilterNav } from "@/components/payment-filter-nav";
+import { PurchaseDayFilter } from "@/components/purchase-day-filter";
 import { type EmptyPurchases, PurchaseTable } from "@/components/purchase-table";
 import { ApiUnavailableError } from "@/lib/admin-api";
+import { formatDay } from "@/lib/format";
 import { choosePaymentFilter, type PaymentFilter, paymentStatusOf } from "@/lib/payment-filter";
-import { choosePage, pageCount, type PurchaseListView, purchasesHref, purchasesPerPage } from "@/lib/purchase-list";
+import { todayInStore } from "@/lib/purchase-form";
+import {
+  choosePage,
+  choosePurchaseDay,
+  pageCount,
+  type PurchaseListView,
+  purchasesHref,
+  purchasesPerPage,
+} from "@/lib/purchase-list";
 import { listPurchases, type PurchasePage } from "@/lib/purchases-api";
 
 export const metadata: Metadata = { title: "Compras · keep·card" };
@@ -28,9 +38,21 @@ const views: Record<PaymentFilter, { description: string; empty?: EmptyPurchases
   },
 };
 
-async function loadPurchases({ payment, page }: PurchaseListView): Promise<PurchasePage | undefined> {
+const noneOnDay: Record<PaymentFilter, string> = {
+  all: "Nenhuma compra",
+  paid: "Nenhuma compra paga",
+  unchecked: "Nenhuma compra para conferir",
+};
+
+function emptyView({ payment, day }: PurchaseListView): EmptyPurchases | undefined {
+  return day === ""
+    ? views[payment].empty
+    : { title: `${noneOnDay[payment]} em ${formatDay(day)}`, detail: "Escolha outro dia ou limpe o filtro." };
+}
+
+async function loadPurchases({ payment, day, page }: PurchaseListView): Promise<PurchasePage | undefined> {
   try {
-    return await listPurchases({ page, size: purchasesPerPage, payment: paymentStatusOf(payment) });
+    return await listPurchases({ page, size: purchasesPerPage, payment: paymentStatusOf(payment), day });
   } catch (error) {
     if (error instanceof ApiUnavailableError) {
       return undefined;
@@ -40,7 +62,6 @@ async function loadPurchases({ payment, page }: PurchaseListView): Promise<Purch
 }
 
 async function PurchaseList({ view }: { view: PurchaseListView }) {
-  await connection();
   const found = await loadPurchases(view);
   if (!found) {
     return (
@@ -55,7 +76,7 @@ async function PurchaseList({ view }: { view: PurchaseListView }) {
   }
   return (
     <>
-      <PurchaseTable purchases={found.purchases} empty={views[view.payment].empty} />
+      <PurchaseTable purchases={found.purchases} empty={emptyView(view)} />
       <PageNav
         label="Páginas de compras"
         page={view.page}
@@ -71,12 +92,21 @@ function PurchaseListFallback() {
 }
 
 async function Purchases({ searchParams }: { searchParams: PageProps<"/purchases">["searchParams"] }) {
-  const { payment, page } = await searchParams;
-  const view: PurchaseListView = { payment: choosePaymentFilter(payment), page: choosePage(page) };
+  const { payment, day, page } = await searchParams;
+  await connection();
+  const today = todayInStore();
+  const view: PurchaseListView = {
+    payment: choosePaymentFilter(payment),
+    day: choosePurchaseDay(day, today),
+    page: choosePage(page),
+  };
   return (
     <>
       <p className="text-ink-muted">{views[view.payment].description}</p>
-      <PaymentFilterNav chosen={view.payment} />
+      <div className="flex flex-wrap items-center gap-4">
+        <PaymentFilterNav chosen={view.payment} day={view.day} />
+        <PurchaseDayFilter payment={view.payment} day={view.day} today={today} />
+      </div>
       <Suspense key={purchasesHref(view)} fallback={<PurchaseListFallback />}>
         <PurchaseList view={view} />
       </Suspense>

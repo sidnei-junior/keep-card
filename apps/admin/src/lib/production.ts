@@ -1,3 +1,4 @@
+import { isCalendarDay } from "./calendar-day";
 import { type ProductColor } from "./product-colors";
 
 export type ProductionRow = {
@@ -19,7 +20,6 @@ type RowProduct = {
 
 type RecordedDay = { entries: { productId: string; quantity: number; unitCost: number }[] };
 
-const isoDay = /^\d{4}-\d{2}-\d{2}$/u;
 const maxQuantity = 9999;
 const wholeNumber = /^\d+$/u;
 const shortDay = new Intl.DateTimeFormat("pt-BR", {
@@ -30,10 +30,6 @@ const shortDay = new Intl.DateTimeFormat("pt-BR", {
 });
 
 export const quantityField = (productId: string) => `quantity-${productId}`;
-
-function isCalendarDay(text: string): boolean {
-  return isoDay.test(text) && new Date(`${text}T00:00:00Z`).toISOString().startsWith(text);
-}
 
 /** The day asked for in the URL; anything invalid or after today falls back to today. */
 export function chooseDay(requested: string | string[] | undefined, today: string): string {
