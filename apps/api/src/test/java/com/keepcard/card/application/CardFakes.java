@@ -183,6 +183,21 @@ final class CardFakes {
         }
 
         @Override
+        public Paged<Purchase> findPage(PurchaseFilter filter, int page, int size) {
+            var matching = newestFirst()
+                    .filter(purchase ->
+                            filter.customerId() == null || purchase.customerId().equals(filter.customerId()))
+                    .filter(purchase ->
+                            filter.payment() == null || (purchase.isActive() && purchase.payment() == filter.payment()))
+                    .filter(purchase ->
+                            filter.day() == null || purchase.purchasedOn().equals(filter.day()))
+                    .toList();
+            var items =
+                    matching.stream().skip((long) (page - 1) * size).limit(size).toList();
+            return new Paged<>(items, matching.size());
+        }
+
+        @Override
         public List<Purchase> findRecentPaid(int limit) {
             return newestFirst()
                     .filter(purchase -> purchase.isActive() && purchase.payment() == Purchase.Payment.PAID)

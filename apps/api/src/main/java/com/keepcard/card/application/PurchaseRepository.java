@@ -64,6 +64,16 @@ public interface PurchaseRepository {
     List<Purchase> findRecentPaid(int limit);
 
     /**
+     * Lists one page of the purchases that match a filter, newest first (by day, then registration time).
+     *
+     * @param filter which purchases
+     * @param page the page number, starting at 1
+     * @param size most purchases in the page
+     * @return the page and how many purchases match
+     */
+    Paged<Purchase> findPage(PurchaseFilter filter, int page, int size);
+
+    /**
      * Sums what each product sold on each day, ignoring cancelled purchases.
      *
      * @param from first day

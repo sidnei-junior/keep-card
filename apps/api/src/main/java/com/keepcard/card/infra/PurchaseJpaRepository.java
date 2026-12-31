@@ -8,10 +8,12 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 
 /** Spring Data access to {@link PurchaseEntity}. */
-public interface PurchaseJpaRepository extends JpaRepository<PurchaseEntity, UUID> {
+public interface PurchaseJpaRepository
+        extends JpaRepository<PurchaseEntity, UUID>, JpaSpecificationExecutor<PurchaseEntity> {
 
     /**
      * Lists a customer's purchases, newest first.

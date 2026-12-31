@@ -258,6 +258,45 @@ class AdminPurchaseApiTests {
     }
 
     @Test
+    void pagesThroughPurchasesAndFiltersThemByDay() {
+        var customerId = customer();
+        var uva = product(100, true);
+        for (var day : new String[] {"2026-11-10", "2026-11-11", "2026-11-12"}) {
+            assertThat(post("""
+                            {"customerId": "%s", "purchasedOn": "%s", "items": [{"productId": "%s", "quantity": 1}]}
+                            """.formatted(customerId, day, uva))).hasStatus(HttpStatus.CREATED);
+        }
+        var mine = PURCHASES + "?customerId=" + customerId;
+
+        assertThat(get(mine + "&page=1&size=2")).hasStatusOk().bodyJson().isLenientlyEqualTo("""
+                        {"page": 1, "size": 2, "total": 3,
+                         "purchases": [{"purchasedOn": "2026-11-12"}, {"purchasedOn": "2026-11-11"}]}
+                        """);
+        assertThat(get(mine + "&page=2&size=2")).hasStatusOk().bodyJson().isLenientlyEqualTo("""
+                        {"page": 2, "size": 2, "total": 3, "purchases": [{"purchasedOn": "2026-11-10"}]}
+                        """);
+        assertThat(get(mine + "&page=1&day=2026-11-11&payment=UNCHECKED"))
+                .hasStatusOk()
+                .bodyJson()
+                .isLenientlyEqualTo("""
+                        {"page": 1, "size": 50, "total": 1, "purchases": [{"purchasedOn": "2026-11-11"}]}
+                        """);
+        assertThat(get(mine + "&page=1&payment=PAID"))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.total")
+                .isEqualTo(0);
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {"page=0", "page=1000001", "page=one", "page=1&size=0", "page=1&size=101", "page=1&day=11/11/2026"
+            })
+    void rejectsInvalidPagesAndDays(String query) {
+        assertThat(get(PURCHASES + "?" + query)).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
     void registersAPurchaseForANewCustomer() {
         var uva = product(100, true);
 
