@@ -3,6 +3,7 @@ import "server-only";
 import { adminFetch, adminGetJson, ApiUnavailableError } from "./admin-api";
 import type { CardOwner } from "./cards-api";
 import type { PurchaseInput } from "./purchase-form";
+import { queryOf } from "./query";
 
 export type PurchaseItem = {
   productId: string;
@@ -32,16 +33,18 @@ export type CardState = { id: string; number: number; stamps: number; redeemed: 
 
 export const purchasesPath = "/api/admin/purchases";
 
-export function listPurchases(customerId?: string, payment?: PaymentStatus): Promise<Purchase[]> {
-  const params = new URLSearchParams();
-  if (customerId) {
-    params.set("customerId", customerId);
-  }
-  if (payment) {
-    params.set("payment", payment);
-  }
-  const query = params.size > 0 ? `?${params}` : "";
-  return adminGetJson(`${purchasesPath}${query}`);
+export type PurchasePage = { purchases: Purchase[]; page: number; size: number; total: number };
+
+export function listPurchases({
+  page,
+  size,
+  payment = "",
+}: {
+  page: number;
+  size: number;
+  payment?: PaymentStatus | "";
+}): Promise<PurchasePage> {
+  return adminGetJson(`${purchasesPath}?${queryOf({ page: String(page), size: String(size), payment })}`);
 }
 
 export async function getPurchase(id: string): Promise<Purchase | undefined> {

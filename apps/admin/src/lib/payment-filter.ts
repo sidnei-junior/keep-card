@@ -19,7 +19,3 @@ export function paymentStatusOf(filter: PaymentFilter): PaymentStatus | undefine
   }
   return filter === "paid" ? "PAID" : "UNCHECKED";
 }
-
-export function paymentFilterHref(filter: PaymentFilter): string {
-  return filter === "all" ? "/purchases" : `/purchases?payment=${filter}`;
-}

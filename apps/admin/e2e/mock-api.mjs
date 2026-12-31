@@ -57,6 +57,22 @@ const purchases = [
     createdAt: "2026-11-30T15:00:00Z",
     updatedAt: "2026-11-30T15:00:00Z",
   },
+  ...Array.from({ length: 60 }, (_, index) => {
+    const registeredAt = new Date(Date.UTC(2025, 0, 60 - index, 15)).toISOString();
+    return {
+      id: `u-old-${60 - index}`,
+      customer: cards[1].customer,
+      purchasedOn: registeredAt.slice(0, 10),
+      status: "CANCELLED",
+      paymentStatus: "UNCHECKED",
+      paidAt: null,
+      items: [{ productId: "p-1", productName: "Dindin Uva", unitPrice: 300, stampValue: 100, quantity: 1 }],
+      total: 300,
+      stamps: 100,
+      createdAt: registeredAt,
+      updatedAt: registeredAt,
+    };
+  }),
 ];
 
 const cardCapacity = 1000;
@@ -428,17 +444,18 @@ createServer(async (request, response) => {
         ? send(response, 200, purchase)
         : send(response, 404, { status: 404, code: "purchase-not-found" });
     }
-    const customerId = url.searchParams.get("customerId");
     const payment = url.searchParams.get("payment");
-    return send(
-      response,
-      200,
-      purchases.filter(
-        (purchase) =>
-          (!customerId || purchase.customer.id === customerId) &&
-          (!payment || (purchase.status === "ACTIVE" && purchase.paymentStatus === payment)),
-      ),
-    );
+    const page = Number(url.searchParams.get("page"));
+    const size = Number(url.searchParams.get("size"));
+    const matching = purchases
+      .filter((purchase) => !payment || (purchase.status === "ACTIVE" && purchase.paymentStatus === payment))
+      .toSorted((a, b) => b.purchasedOn.localeCompare(a.purchasedOn));
+    return send(response, 200, {
+      purchases: matching.slice((page - 1) * size, page * size),
+      page,
+      size,
+      total: matching.length,
+    });
   }
   if (request.method === "GET" && request.url?.startsWith("/api/admin/insights/sales?")) {
     const month = new URL(request.url, "http://mock").searchParams.get("month");
