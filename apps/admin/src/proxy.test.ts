@@ -30,5 +30,13 @@ describe("proxy", () => {
     const response = proxy(request(path, session));
 
     expect(response.headers.get("location")).toBe(location);
+    expect(response.cookies.get(sessionCookieName)).toBeUndefined();
+  });
+
+  it.each([true, false])("clears a rejected session and opens login (cookie: %s)", (session) => {
+    const response = proxy(request("/login?session=expired", session));
+
+    expect(response.headers.get("location")).toBe("http://admin.test/login");
+    expect(response.cookies.get(sessionCookieName)).toMatchObject({ value: "", path: "/" });
   });
 });

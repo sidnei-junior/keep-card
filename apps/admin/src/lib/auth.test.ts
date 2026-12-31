@@ -29,13 +29,25 @@ describe("requireAdmin", () => {
   });
 
   it.each([
-    { name: "no cookie", token: undefined, account: undefined },
-    { name: "token rejected by the API", token: "expired", account: undefined },
-    { name: "customer account", token: "token-2", account: { ...admin, role: "CUSTOMER" as const } },
-  ])("redirects to login with $name", async ({ token, account }) => {
+    { name: "no cookie", token: undefined, account: undefined, path: "/login" },
+    { name: "token rejected by the API", token: "expired", account: undefined, path: "/login?session=expired" },
+    {
+      name: "customer account",
+      token: "token-2",
+      account: { ...admin, role: "CUSTOMER" as const },
+      path: "/login?session=expired",
+    },
+  ])("redirects to $path with $name", async ({ token, account, path }) => {
     vi.mocked(readSessionToken).mockResolvedValue(token);
     vi.mocked(fetchAccount).mockResolvedValue(account);
 
-    await expect(requireAdmin()).rejects.toThrow("redirect:/login");
+    await expect(requireAdmin()).rejects.toThrow(new Error(`redirect:${path}`));
+  });
+
+  it("keeps the session when the API cannot answer", async () => {
+    vi.mocked(readSessionToken).mockResolvedValue("token-1");
+    vi.mocked(fetchAccount).mockResolvedValue("unavailable");
+
+    await expect(requireAdmin()).resolves.toBeUndefined();
   });
 });
