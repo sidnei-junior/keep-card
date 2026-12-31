@@ -158,3 +158,29 @@ test("admin filters the purchases still unpaid", async ({ page }) => {
   await expect(page).toHaveURL(/\/purchases$/);
   await expect(page.getByRole("row", { name: /6× Dindin Uva/ })).toBeVisible();
 });
+
+test("admin pages back to the oldest purchases", async ({ page }) => {
+  await page.goto("/purchases");
+  const pages = page.getByRole("navigation", { name: "Páginas de compras" });
+  await expect(pages).toContainText("Página 1 de 2");
+  await expect(page.getByRole("row", { name: /01\/01\/2025/ })).toHaveCount(0);
+
+  await pages.getByRole("link", { name: "Próxima" }).click();
+  await expect(page).toHaveURL(/\/purchases\?page=2$/);
+  await expect(pages).toContainText("Página 2 de 2");
+  await expect(page.getByRole("row", { name: /01\/01\/2025/ })).toBeVisible();
+
+  await pages.getByRole("link", { name: "Anterior" }).click();
+  await expect(page).toHaveURL(/\/purchases$/);
+
+  await page.goto("/purchases?page=9");
+  await expect(page).toHaveURL(/\/purchases\?page=2$/);
+  await expect(pages).toContainText("Página 2 de 2");
+
+  await page
+    .getByRole("navigation", { name: "Filtrar por pagamento" })
+    .getByRole("link", { name: "Pagas", exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/purchases\?payment=paid$/);
+  await expect(page.getByRole("row", { name: /30\/11\/2026/ })).toBeVisible();
+});

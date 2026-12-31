@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { choosePaymentFilter, paymentFilterHref, paymentStatusOf } from "./payment-filter";
+import { choosePaymentFilter, paymentStatusOf } from "./payment-filter";
 
 describe("payment filter", () => {
   it.each([
@@ -14,11 +14,10 @@ describe("payment filter", () => {
   });
 
   it.each([
-    { filter: "all" as const, status: undefined, href: "/purchases" },
-    { filter: "paid" as const, status: "PAID", href: "/purchases?payment=paid" },
-    { filter: "unchecked" as const, status: "UNCHECKED", href: "/purchases?payment=unchecked" },
-  ])("asks the API for $status and links $filter to $href", ({ filter, status, href }) => {
+    { filter: "all" as const, status: undefined },
+    { filter: "paid" as const, status: "PAID" },
+    { filter: "unchecked" as const, status: "UNCHECKED" },
+  ])("asks the API for $status when $filter is chosen", ({ filter, status }) => {
     expect(paymentStatusOf(filter)).toBe(status);
-    expect(paymentFilterHref(filter)).toBe(href);
   });
 });

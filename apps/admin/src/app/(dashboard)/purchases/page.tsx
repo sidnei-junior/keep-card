@@ -1,20 +1,25 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { PageNav } from "@/components/page-nav";
 import { PaymentFilterNav } from "@/components/payment-filter-nav";
 import { type EmptyPurchases, PurchaseTable } from "@/components/purchase-table";
 import { ApiUnavailableError } from "@/lib/admin-api";
 import { choosePaymentFilter, type PaymentFilter, paymentStatusOf } from "@/lib/payment-filter";
-import { listPurchases, type Purchase } from "@/lib/purchases-api";
+import { choosePage, pageCount, type PurchaseListView, purchasesHref, purchasesPerPage } from "@/lib/purchase-list";
+import { listPurchases, type PurchasePage } from "@/lib/purchases-api";
 
 export const metadata: Metadata = { title: "Compras · keep·card" };
 
 const views: Record<PaymentFilter, { description: string; empty?: EmptyPurchases }> = {
-  all: { description: "As 50 compras mais recentes. Cada compra rende carimbos para o card do cliente." },
+  all: {
+    description: "Todas as compras, das mais novas às mais antigas. Cada compra rende carimbos para o card do cliente.",
+  },
   paid: {
-    description: "As 50 compras pagas mais recentes, sem as canceladas.",
+    description: "As compras pagas, das mais novas às mais antigas, sem as canceladas.",
     empty: { title: "Nenhuma compra paga", detail: "Marque uma compra como paga quando o dinheiro dela entrar." },
   },
   unchecked: {
@@ -23,9 +28,9 @@ const views: Record<PaymentFilter, { description: string; empty?: EmptyPurchases
   },
 };
 
-async function loadPurchases(filter: PaymentFilter): Promise<Purchase[] | undefined> {
+async function loadPurchases({ payment, page }: PurchaseListView): Promise<PurchasePage | undefined> {
   try {
-    return await listPurchases(undefined, paymentStatusOf(filter));
+    return await listPurchases({ page, size: purchasesPerPage, payment: paymentStatusOf(payment) });
   } catch (error) {
     if (error instanceof ApiUnavailableError) {
       return undefined;
@@ -34,16 +39,30 @@ async function loadPurchases(filter: PaymentFilter): Promise<Purchase[] | undefi
   }
 }
 
-async function PurchaseList({ filter }: { filter: PaymentFilter }) {
+async function PurchaseList({ view }: { view: PurchaseListView }) {
   await connection();
-  const purchases = await loadPurchases(filter);
-  if (purchases) {
-    return <PurchaseTable purchases={purchases} empty={views[filter].empty} />;
+  const found = await loadPurchases(view);
+  if (!found) {
+    return (
+      <p role="alert" className="rounded-card border border-line bg-surface p-6 font-bold text-alert">
+        Não foi possível carregar as compras. Tente de novo em instantes.
+      </p>
+    );
+  }
+  const pages = pageCount(found.total);
+  if (view.page > pages) {
+    redirect(purchasesHref({ ...view, page: pages }));
   }
   return (
-    <p role="alert" className="rounded-card border border-line bg-surface p-6 font-bold text-alert">
-      Não foi possível carregar as compras. Tente de novo em instantes.
-    </p>
+    <>
+      <PurchaseTable purchases={found.purchases} empty={views[view.payment].empty} />
+      <PageNav
+        label="Páginas de compras"
+        page={view.page}
+        pages={pages}
+        hrefOf={(page) => purchasesHref({ ...view, page })}
+      />
+    </>
   );
 }
 
@@ -52,13 +71,14 @@ function PurchaseListFallback() {
 }
 
 async function Purchases({ searchParams }: { searchParams: PageProps<"/purchases">["searchParams"] }) {
-  const filter = choosePaymentFilter((await searchParams).payment);
+  const { payment, page } = await searchParams;
+  const view: PurchaseListView = { payment: choosePaymentFilter(payment), page: choosePage(page) };
   return (
     <>
-      <p className="text-ink-muted">{views[filter].description}</p>
-      <PaymentFilterNav chosen={filter} />
-      <Suspense key={filter} fallback={<PurchaseListFallback />}>
-        <PurchaseList filter={filter} />
+      <p className="text-ink-muted">{views[view.payment].description}</p>
+      <PaymentFilterNav chosen={view.payment} />
+      <Suspense key={purchasesHref(view)} fallback={<PurchaseListFallback />}>
+        <PurchaseList view={view} />
       </Suspense>
     </>
   );

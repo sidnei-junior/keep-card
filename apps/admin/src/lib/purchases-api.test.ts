@@ -35,20 +35,15 @@ describe("purchases API", () => {
   });
 
   it.each([
-    { customerId: undefined, url: "http://localhost:8080/api/admin/purchases" },
-    { customerId: "c-9", url: "http://localhost:8080/api/admin/purchases?customerId=c-9" },
-    { payment: "UNCHECKED" as const, url: "http://localhost:8080/api/admin/purchases?payment=UNCHECKED" },
-    {
-      customerId: "c-9",
-      payment: "PAID" as const,
-      url: "http://localhost:8080/api/admin/purchases?customerId=c-9&payment=PAID",
-    },
-  ])("lists purchases from $url", async ({ customerId, payment, url }) => {
-    const fetchMock = vi.fn(() => Promise.resolve(json([purchase])));
+    { asked: { page: 1, size: 50 }, query: "page=1&size=50" },
+    { asked: { page: 2, size: 50, payment: "PAID" as const }, query: "page=2&size=50&payment=PAID" },
+  ])("lists purchases with $query", async ({ asked, query }) => {
+    const found = { purchases: [purchase], page: asked.page, size: 50, total: 51 };
+    const fetchMock = vi.fn(() => Promise.resolve(json(found)));
     vi.stubGlobal("fetch", fetchMock);
 
-    await expect(listPurchases(customerId, payment)).resolves.toEqual([purchase]);
-    expect(fetchMock).toHaveBeenCalledWith(url, expect.anything());
+    await expect(listPurchases(asked)).resolves.toEqual(found);
+    expect(fetchMock).toHaveBeenCalledWith(`http://localhost:8080/api/admin/purchases?${query}`, expect.anything());
   });
 
   it.each([
