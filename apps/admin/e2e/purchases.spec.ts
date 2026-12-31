@@ -184,3 +184,26 @@ test("admin pages back to the oldest purchases", async ({ page }) => {
   await expect(page).toHaveURL(/\/purchases\?payment=paid$/);
   await expect(page.getByRole("row", { name: /30\/11\/2026/ })).toBeVisible();
 });
+
+test("admin finds the purchases of one day", async ({ page }) => {
+  await page.goto("/purchases?page=2");
+  const day = page.getByLabel("Dia", { exact: true });
+
+  await day.fill("2025-01-15");
+  await expect(page).toHaveURL(/\/purchases\?day=2025-01-15$/);
+  await expect(page.getByRole("row", { name: /15\/01\/2025/ })).toBeVisible();
+  await expect(page.getByRole("row")).toHaveCount(2);
+  await expect(page.getByRole("navigation", { name: "Páginas de compras" })).toHaveCount(0);
+
+  const filters = page.getByRole("navigation", { name: "Filtrar por pagamento" });
+  await filters.getByRole("link", { name: "Pagas", exact: true }).click();
+  await expect(page).toHaveURL(/\/purchases\?payment=paid&day=2025-01-15$/);
+  await expect(page.getByRole("heading", { name: "Nenhuma compra paga em 15/01/2025" })).toBeVisible();
+
+  await day.fill("2026-11-30");
+  await expect(page.getByRole("row", { name: /30\/11\/2026/ })).toContainText("Paga");
+
+  await page.getByRole("link", { name: "Limpar dia" }).click();
+  await expect(page).toHaveURL(/\/purchases\?payment=paid$/);
+  await expect(day).toHaveValue("");
+});

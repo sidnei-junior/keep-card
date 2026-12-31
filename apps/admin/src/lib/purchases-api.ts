@@ -39,12 +39,14 @@ export function listPurchases({
   page,
   size,
   payment = "",
+  day = "",
 }: {
   page: number;
   size: number;
   payment?: PaymentStatus | "";
+  day?: string;
 }): Promise<PurchasePage> {
-  return adminGetJson(`${purchasesPath}?${queryOf({ page: String(page), size: String(size), payment })}`);
+  return adminGetJson(`${purchasesPath}?${queryOf({ page: String(page), size: String(size), payment, day })}`);
 }
 
 export async function getPurchase(id: string): Promise<Purchase | undefined> {

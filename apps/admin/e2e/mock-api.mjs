@@ -445,10 +445,12 @@ createServer(async (request, response) => {
         : send(response, 404, { status: 404, code: "purchase-not-found" });
     }
     const payment = url.searchParams.get("payment");
+    const day = url.searchParams.get("day");
     const page = Number(url.searchParams.get("page"));
     const size = Number(url.searchParams.get("size"));
     const matching = purchases
       .filter((purchase) => !payment || (purchase.status === "ACTIVE" && purchase.paymentStatus === payment))
+      .filter((purchase) => !day || purchase.purchasedOn === day)
       .toSorted((a, b) => b.purchasedOn.localeCompare(a.purchasedOn));
     return send(response, 200, {
       purchases: matching.slice((page - 1) * size, page * size),
