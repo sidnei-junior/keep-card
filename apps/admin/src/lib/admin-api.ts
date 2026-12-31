@@ -2,8 +2,8 @@ import "server-only";
 
 import { redirect } from "next/navigation";
 
-import { loginPath } from "./auth";
 import { apiBaseUrl } from "./config";
+import { loginPath, sessionExpiredPath } from "./routes";
 import { readSessionToken } from "./session";
 
 const requestTimeoutMs = 10_000;
@@ -32,7 +32,7 @@ export async function adminFetch(path: string, init: RequestInit = {}): Promise<
     throw new ApiUnavailableError(error);
   }
   if (unauthorized.has(response.status)) {
-    redirect(loginPath);
+    redirect(sessionExpiredPath);
   }
   return response;
 }

@@ -74,11 +74,13 @@ describe("fetchAccount", () => {
   });
 
   it.each([
-    { name: "rejected tokens", fetch: () => Promise.resolve(json({}, 401)) },
-    { name: "network failures", fetch: () => Promise.reject(new TypeError("fetch failed")) },
-  ])("returns undefined for $name", async ({ fetch }) => {
+    { name: "rejected tokens", fetch: () => Promise.resolve(json({}, 401)), result: undefined },
+    { name: "accounts that are gone", fetch: () => Promise.resolve(json({}, 404)), result: undefined },
+    { name: "server errors", fetch: () => Promise.resolve(json({}, 502)), result: "unavailable" },
+    { name: "network failures", fetch: () => Promise.reject(new TypeError("fetch failed")), result: "unavailable" },
+  ])("returns $result for $name", async ({ fetch, result }) => {
     vi.stubGlobal("fetch", vi.fn(fetch));
 
-    await expect(fetchAccount("token-1")).resolves.toBeUndefined();
+    await expect(fetchAccount("token-1")).resolves.toBe(result);
   });
 });

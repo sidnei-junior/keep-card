@@ -70,7 +70,7 @@ describe("products API", () => {
       vi.fn(() => Promise.resolve(json({}, status))),
     );
 
-    await expect(listProducts()).rejects.toThrow("redirect:/login");
+    await expect(listProducts()).rejects.toThrow("redirect:/login?session=expired");
   });
 
   it("sends visitors without a session to login", async () => {

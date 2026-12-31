@@ -5,11 +5,17 @@ export async function AdminMenu() {
   const admin = await requireAdmin();
   return (
     <div className="flex flex-col gap-2 rounded-xl bg-cream/10 p-3">
-      <span className="text-sm text-cream/80">Conectado como</span>
-      <span className="font-extrabold" data-testid="admin-name">
-        {admin.name}
-      </span>
-      <span className="truncate text-sm text-cream/80">{admin.email}</span>
+      {admin ? (
+        <>
+          <span className="text-sm text-cream/80">Conectado como</span>
+          <span className="font-extrabold" data-testid="admin-name">
+            {admin.name}
+          </span>
+          <span className="truncate text-sm text-cream/80">{admin.email}</span>
+        </>
+      ) : (
+        <span className="text-sm text-cream/80">Não foi possível carregar sua conta.</span>
+      )}
       <form action={logOut}>
         <button
           type="submit"

@@ -53,3 +53,42 @@ test("customer accounts cannot enter", async ({ page }) => {
 
   await expect(page.getByText("Esta conta não tem acesso ao painel.")).toBeVisible();
 });
+
+test("a session the API rejects opens the login once and can log in again", async ({ page, context }) => {
+  await page.goto("/login");
+  await context.addCookies([{ name: "keepcard_admin_token", value: "rejected", url: page.url() }]);
+
+  await page.goto("/purchases");
+  await expect(page.getByRole("heading", { level: 1, name: "Entrar no painel" })).toBeVisible();
+  await expect(page).toHaveURL(/\/login$/);
+  expect((await context.cookies()).map((cookie) => cookie.name)).not.toContain("keepcard_admin_token");
+
+  await logIn(page, admin.email, admin.password);
+  await expect(page).toHaveURL(/\/purchases$/);
+  await expect(page.getByTestId("admin-name")).toBeVisible();
+});
+
+test("a session rejected while moving through the panel opens the login", async ({ page, context }) => {
+  await logIn(page, admin.email, admin.password);
+  await expect(page.getByTestId("admin-name")).toBeVisible();
+  await context.addCookies([{ name: "keepcard_admin_token", value: "rejected", url: page.url() }]);
+
+  await page.getByRole("link", { name: "Produtos" }).click();
+
+  await expect(page.getByRole("heading", { level: 1, name: "Entrar no painel" })).toBeVisible();
+  await expect(page).toHaveURL(/\/login$/);
+});
+
+test("a session rejected while saving opens the login", async ({ page, context }) => {
+  await logIn(page, admin.email, admin.password);
+  await expect(page).toHaveURL(/\/purchases$/);
+  await page.goto("/production");
+  const save = page.getByRole("button", { name: /Salvar/ });
+  await expect(save).toBeVisible();
+  await context.addCookies([{ name: "keepcard_admin_token", value: "rejected", url: page.url() }]);
+
+  await save.click();
+
+  await expect(page.getByRole("heading", { level: 1, name: "Entrar no painel" })).toBeVisible();
+  await expect(page).toHaveURL(/\/login$/);
+});

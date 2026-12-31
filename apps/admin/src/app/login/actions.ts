@@ -3,8 +3,7 @@
 import { redirect } from "next/navigation";
 
 import { type LoginError, logInAdmin } from "@/lib/auth-api";
-import { loginPath } from "@/lib/auth";
-import { homePath } from "@/lib/routes";
+import { homePath, loginPath } from "@/lib/routes";
 import { clearSession, saveSession } from "@/lib/session";
 
 export type LoginState = { error?: string; email?: string };

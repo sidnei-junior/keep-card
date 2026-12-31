@@ -13,6 +13,7 @@ export type LoginResult =
   { ok: true; accessToken: string; expiresAt: Date; account: Account } | { ok: false; error: LoginError };
 
 const requestTimeoutMs = 10_000;
+const rejectedStatuses = new Set([401, 403, 404]);
 
 /**
  * Logs in against the API and accepts only admin accounts, so a customer token never becomes an admin session.
@@ -42,14 +43,18 @@ export async function logInAdmin(email: string, password: string): Promise<Login
   return { ok: true, accessToken: body.accessToken, expiresAt: new Date(body.expiresAt), account: body.account };
 }
 
-export async function fetchAccount(token: string): Promise<Account | undefined> {
+/** Reads who owns a token: `undefined` when the API rejects it, `"unavailable"` when the API cannot tell. */
+export async function fetchAccount(token: string): Promise<Account | "unavailable" | undefined> {
   try {
     const response = await fetch(`${apiBaseUrl()}/api/auth/me`, {
       headers: { Authorization: `Bearer ${token}` },
       signal: AbortSignal.timeout(requestTimeoutMs),
     });
-    return response.ok ? await response.json() : undefined;
+    if (rejectedStatuses.has(response.status)) {
+      return undefined;
+    }
+    return response.ok ? await response.json() : "unavailable";
   } catch {
-    return undefined;
+    return "unavailable";
   }
 }
